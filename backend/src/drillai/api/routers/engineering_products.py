@@ -14,11 +14,13 @@ from drillai.core.audit import record_audit
 from drillai.core.errors import ValidationFailed
 from drillai.core.idempotency import complete, replay_or_reserve
 from drillai.db.models import ApprovalRequest, Artifact, ArtifactVersion
-from drillai.documents.scope import DocumentScope
+from drillai.documents.scope import DocumentScope, DocumentScopeResolver
 from drillai.engineering.exports import product_export_payload, render_product_json, render_product_markdown
 from drillai.engineering.products import ProductPayloadError, parse_product_payload
 from drillai.engineering.service import EngineeringProductService
+from drillai.engines.service import execute_engine
 from drillai.security.actions import authorize
+from drillai.units.registry import convert
 
 router = APIRouter(tags=["engineering-products"])
 
@@ -37,6 +39,18 @@ class EngineeringProductCreate(_StrictModel):
     operation_id: str | None = Field(default=None, max_length=64)
     payload: dict[str, Any]
     linked_program_version_id: str | None = Field(default=None, max_length=64)
+
+
+class CapacityDraftRequest(_StrictModel):
+    """A deliberately narrow, explicitly declared single-section capacity scenario."""
+
+    title: str = Field(min_length=1, max_length=300)
+    code: str | None = Field(default=None, max_length=120)
+    project_id: str | None = Field(default=None, max_length=64)
+    wellbore_id: str = Field(min_length=1, max_length=64)
+    payload: dict[str, Any]
+    string_od_m: float = Field(gt=0, allow_inf_nan=False)
+    string_id_m: float = Field(gt=0, allow_inf_nan=False)
 
 
 class EngineeringProductRevision(_StrictModel):
@@ -238,6 +252,86 @@ async def create_engineering_product(
         after={"state": version.state, "content_hash": version.content_hash},
         details={"operation": "create", "schema_key": version.schema_key, "schema_version": version.schema_version},
     )
+    await complete(session, org_id=org_id, key=idempotency_key, scope=replay_scope, response=response)
+    return response
+
+
+@router.post(
+    "/wells/{well_id}/engineering-products/generate-capacity-draft",
+    summary="Create a limited single-section capacity-backed program draft",
+    status_code=201,
+)
+async def generate_capacity_program_draft(
+    well_id: str,
+    payload: CapacityDraftRequest,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[AuthContext, Depends(require("artifact.draft"))],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=160)] = None,
+) -> dict[str, Any]:
+    """Generate one deterministic scenario from declared inputs; never approve or infer missing data."""
+    authorize(auth.principal, "artifact.draft", context={"well_id": well_id, "kind": "program"})
+    authorize(auth.principal, "engine.run", required_permission="engine.run")
+    model = _parse_payload("program", payload.payload)
+    if len(model.sections) != 1 or not model.sections[0].section_id:
+        raise ValidationFailed("capacity draft requires exactly one explicitly identified well section")
+    section = model.sections[0]
+    values = (section.hole_diameter, section.planned_md_from, section.planned_md_to)
+    if any(q.state != "known" or q.dimension.value != "length" for q in values):
+        raise ValidationFailed("capacity draft requires known length values for hole diameter and section MD bounds")
+    hole, top, bottom = (convert(float(q.value), q.unit, "m") for q in values)
+    if top != 0 or bottom <= 0:
+        raise ValidationFailed("this single-section scenario requires a surface-to-bottom interval starting at zero MD")
+    if payload.string_id_m >= payload.string_od_m or payload.string_od_m >= hole:
+        raise ValidationFailed("declared string ID must be smaller than OD, and OD smaller than hole diameter")
+    org_id = auth.org_id or ""
+    scope = await DocumentScopeResolver(session, org_id=org_id).resolve(DocumentScope(
+        project_id=payload.project_id, well_id=well_id, wellbore_id=payload.wellbore_id,
+        section_id=section.section_id,
+    ))
+    replay_scope = f"engineering_product.generate_capacity:{well_id}"
+    replay = await replay_or_reserve(session, org_id=org_id, key=idempotency_key, scope=replay_scope,
+                                     payload=payload.model_dump(mode="json"))
+    if replay is not None:
+        return replay
+    execution = await execute_engine(
+        session, engine_key="wellbore.capacity", org_id=org_id, subject_kind="well", subject_id=well_id,
+        project_id=scope.project_id, well_id=scope.well_id, wellbore_id=scope.wellbore_id,
+        section_id=scope.section_id, input_source_kind="program_capacity_scenario",
+        triggered_by="api", triggered_by_id=auth.principal.id,
+        inputs={"current_depth_si": bottom, "elements": [
+            {"kind": "hole", "from_depth_si": top, "to_depth_si": bottom, "od_si": hole},
+            {"kind": "drillpipe", "from_depth_si": top, "to_depth_si": bottom,
+             "od_si": payload.string_od_m, "id_si": payload.string_id_m},
+        ]},
+    )
+    if not execution.is_feasible or not execution.engine_run_id:
+        raise ValidationFailed("capacity scenario did not produce a feasible persisted result")
+    body = model.model_dump(mode="json")
+    body["design_basis"].append({
+        "topic": "single_section_capacity_scenario",
+        "statement": (
+            f"Declared uniform surface-to-bottom geometry: calculated annular volume "
+            f"{execution.outputs['annulus_volume_si']:.9g} m3 and string volume "
+            f"{execution.outputs['string_volume_si']:.9g} m3. This is a scenario, not field verification."
+        ),
+        "basis": "assumption",
+        "reason": "Uniform geometry and operator-entered dimensions are scenario inputs, not independently verified field evidence.",
+        "source_references": [{"kind": "engine_run", "id": execution.engine_run_id}],
+    })
+    generated = _parse_payload("program", body)
+    artifact, version = await _service(session, auth).create(
+        kind="program", title=payload.title, code=payload.code,
+        scope=DocumentScope(project_id=scope.project_id, well_id=scope.well_id,
+                            wellbore_id=scope.wellbore_id, section_id=scope.section_id),
+        payload_model=generated, linked_program_version_id=None, actor_id=auth.principal.id,
+    )
+    await _audit(session, request, auth, action="artifact.draft", permission="artifact.draft",
+                 artifact=artifact, version=version, after={"state": version.state, "content_hash": version.content_hash},
+                 details={"operation": "generate_capacity_draft", "engine_run_id": execution.engine_run_id})
+    response = {"artifact": _artifact_json(artifact), "version": _version_json(version),
+                "calculation": execution.to_payload(),
+                "limitations": ["Single declared uniform hole and drillpipe; no casing, BHA, pumps or field verification."]}
     await complete(session, org_id=org_id, key=idempotency_key, scope=replay_scope, response=response)
     return response
 

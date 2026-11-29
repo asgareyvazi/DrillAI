@@ -23,6 +23,7 @@ import ProgramsProceduresWorkspace from './ProgramsProceduresWorkspace'
 const apiMock = vi.hoisted(() => ({
   listEngineeringProducts: vi.fn(),
   createEngineeringProduct: vi.fn(),
+  generateCapacityProgramDraft: vi.fn(),
   getEngineeringProduct: vi.fn(),
   listEngineeringProductVersions: vi.fn(),
   getEngineeringProductVersion: vi.fn(),
@@ -458,6 +459,37 @@ async function timedProgramInteraction<T>(stage: number, action: () => Promise<T
 }
 
 describe('ProgramsProceduresWorkspace', () => {
+  it('sends the optional declared capacity scenario to the generation API and shows server rejection', async () => {
+    const user = userEvent.setup()
+    apiMock.generateCapacityProgramDraft.mockRejectedValue(new Error('Section inputs are incomplete'))
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'Create product' }))
+    await user.type(screen.getByTestId('product-title'), 'Synthetic capacity scenario')
+    await user.selectOptions(screen.getByTestId('product-wellbore'), wellbore.id)
+    await user.click(screen.getByLabelText('Calculate capacity and create a section-scoped program draft'))
+    await user.click(screen.getByTestId('product-save'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter finite positive string diameters')
+    expect(apiMock.generateCapacityProgramDraft).not.toHaveBeenCalled()
+    await user.type(screen.getByLabelText('Declared uniform string OD (m)'), '0.127')
+    await user.type(screen.getByLabelText('Declared uniform string ID (m)'), '0.1')
+    await user.click(screen.getByTestId('product-save'))
+    await waitFor(() => expect(apiMock.generateCapacityProgramDraft).toHaveBeenCalledTimes(1))
+    expect(apiMock.generateCapacityProgramDraft.mock.calls[0]).toEqual([
+      well.id,
+      expect.objectContaining({ title: 'Synthetic capacity scenario', project_id: well.project_id,
+        wellbore_id: wellbore.id, string_od_m: 0.127, string_id_m: 0.1 }),
+      expect.any(String),
+    ])
+    expect((await screen.findAllByRole('alert')).some((item) => item.textContent?.includes('Section inputs are incomplete'))).toBe(true)
+    expect(apiMock.createEngineeringProduct).not.toHaveBeenCalled()
+    const created = makeStore()
+    store = created
+    apiMock.generateCapacityProgramDraft.mockResolvedValue({ artifact: created.artifact, version: created.versions[0] })
+    await user.click(screen.getByTestId('product-save'))
+    await waitFor(() => expect(apiMock.generateCapacityProgramDraft).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByTestId('engineering-product-editor')).not.toBeInTheDocument())
+  })
+
   it('only offers applicable approved programs for the selected wellbore', async () => {
     const base = makeStore()
     const approved = (id: string, title: string, bore: string | null, sectionId: string | null = null) => ({
@@ -466,7 +498,7 @@ describe('ProgramsProceduresWorkspace', () => {
     })
     const items = [approved('same', 'Applicable bore program', wellbore.id),
       approved('broad', 'Well-wide program', null), approved('other', 'Other bore program', 'wb_other'),
-      approved('section', 'Section only program', wellbore.id, 'sec_other')]
+      approved('section', 'Section only program', wellbore.id, section.id)]
     apiMock.listEngineeringProducts.mockResolvedValue({ items, total: items.length } as never)
     const user = userEvent.setup()
     renderWorkspace()
@@ -477,6 +509,14 @@ describe('ProgramsProceduresWorkspace', () => {
     expect(screen.getByRole('option', { name: /Well-wide program/ })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /Other bore program/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('option', { name: /Section only program/ })).not.toBeInTheDocument()
+    await user.selectOptions(await screen.findByLabelText(/Procedure section scope \(optional\)/), section.id)
+    const pinned = screen.getByLabelText(/Exact approved drilling-program revision \(required for review\)/)
+    expect(screen.getByRole('option', { name: /Section only program/ })).toBeInTheDocument()
+    await user.selectOptions(pinned, 'ver_section')
+    await user.type(screen.getByTestId('product-title'), 'Section-scoped procedure')
+    await user.click(screen.getByTestId('product-save'))
+    await waitFor(() => expect(apiMock.createEngineeringProduct).toHaveBeenCalledTimes(1))
+    expect(apiMock.createEngineeringProduct.mock.calls[0]?.[1]).toMatchObject({ section_id: section.id, linked_program_version_id: 'ver_section' })
   })
 
   it('authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown', async () => {

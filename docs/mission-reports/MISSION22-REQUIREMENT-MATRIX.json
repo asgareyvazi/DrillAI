@@ -1,0 +1,66 @@
+{
+  "overall": "PARTIAL",
+  "qualification": "Statuses describe this bounded increment, not a declaration of completion or field acceptance.",
+  "requirements": [
+    {
+      "phases": "0–6",
+      "requirement": "Forensic baseline and preserved workspace",
+      "status": "PARTIAL",
+      "remaining": "Finish post-push reconciliation and CI attachment."
+    },
+    {
+      "phases": "7–20",
+      "requirement": "Programs and Procedures",
+      "status": "PARTIAL",
+      "remaining": "Broaden the explicitly opt-in single-section capacity UI and API into a complete generation workflow; add real generator browser journeys, multilingual export and concurrency coverage."
+    },
+    {
+      "phases": "21–27",
+      "requirement": "DDR and NPT",
+      "status": "PARTIAL",
+      "remaining": "Complete manual workflow, chronology, review, scope and multiwell tests."
+    },
+    {
+      "phases": "28–53",
+      "requirement": "Drilling engineering",
+      "status": "PARTIAL",
+      "remaining": "Implement and independently validate remaining roadmap engines and integrations."
+    },
+    {
+      "phases": "54–59",
+      "requirement": "OCR",
+      "status": "PARTIAL",
+      "remaining": "Pass immutable deployment thresholds and evaluate independent adjudicated holdout."
+    },
+    {
+      "phases": "60–69",
+      "requirement": "Security",
+      "status": "PARTIAL",
+      "remaining": "Prove escaped process containment on Linux and Windows, document deadline, isolation, egress and rotation."
+    },
+    {
+      "phases": "70–74",
+      "requirement": "Data, telemetry and AI",
+      "status": "PARTIAL",
+      "remaining": "Complete provenance, authentic interoperability and independent retrieval evaluation."
+    },
+    {
+      "phases": "75–80",
+      "requirement": "Historical audit and assurance",
+      "status": "PARTIAL",
+      "remaining": "Resolve canonical register, earliest functional history, references and integration."
+    },
+    {
+      "phases": "81–88",
+      "requirement": "UX, installation and acceptance",
+      "status": "PARTIAL",
+      "remaining": "Complete supported platforms, competitive review, full regression and reliability analysis."
+    },
+    {
+      "phases": "89–92",
+      "requirement": "Release evidence",
+      "status": "PARTIAL",
+      "remaining": "Complete roadmap, preserved workspace closure and exact-final-SHA release gates."
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____ test_program_rejects_changed_engine_payload_with_unchanged_stored_hash ____
+
+client = <httpx.AsyncClient object at 0x7ff625ce7a90>
+db = <drillai.db.session.Database object at 0x7ff625c90410>
+
+    async def test_program_rejects_changed_engine_payload_with_unchanged_stored_hash(client, db):
+        """Persisted engine hashes must be checked against the actual input/output, not trusted labels."""
+        from drillai.db.models import EngineRun
+    
+        project, well, bore, section = await _create_well(client, name="Engine provenance integrity")
+        for field in ("inputs", "outputs"):
+            run_response = await client.post(
+                "/api/v1/registry/engines/drilling.mse/run", headers=headers("engineer"),
+                json={"project_id": project, "well_id": well, "wellbore_id": bore,
+                      "inputs": {"wob_si": 100000, "torque_si": 2650, "rpm_si": 96,
+                                 "rop_si": 18, "bit_diameter_si": 0.2032}},
+            )
+            assert run_response.status_code == 200, run_response.text
+            run_id = run_response.json()["engine_run_id"]
+            payload = _program_payload(section)
+            payload["design_basis"][0]["source_references"] = [{"kind": "engine_run", "id": run_id}]
+            created = await client.post(
+                f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+                json={"kind": "program", "title": f"Program with {field} evidence", "project_id": project,
+                      "wellbore_id": bore, "payload": payload},
+            )
+            assert created.status_code == 201, created.text
+            artifact, version = created.json()["artifact"], created.json()["version"]
+            path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+            validation = await client.post(f"{path}/validate", headers=headers("engineer"))
+            assert validation.status_code == 200, validation.text
+            assert validation.json()["validation"]["state"] in {"passed", "warnings"}
+            async with db.session() as session:
+                row = (await session.execute(select(EngineRun).where(EngineRun.id == run_id))).scalar_one()
+                setattr(row, field, {**getattr(row, field), "tampered": True})
+                await session.commit()
+            submitted = await client.post(f"{path}/submit", headers=headers("drilling_supervisor"))
+>           assert submitted.status_code in {409, 422}, submitted.text
+E           AssertionError: {"artifact":{"id":"art_01M8KBREQHTD3VPEN8FAF4XPDG","org_id":"org_01M8KBRE50DG68SYTVDH9MQ63F","kind":"program","title":"Program with inputs evidence","code":null,"status":"in_review","current_version":1,"owner":"usr_dev_engineer","project_id":"prj_01M8KBRE54T30768VH7QV88J7Y","well_id":"wel_01M8KBRE5M3CHF9NC1879Y55Q8","wellbore_id":"wlb_01M8KBRE64DHKHHB0TW5HFPYF0","section_id":null,"operation_id":null,"domain_pack":"drilling_engineering","created_at":"2026-11-29T09:56:39.793620+00:00","updated_at":"2026-11-29T09:56:39.831852+00:00"},"version":{"id":"artv_01M8KBREQKSH589W032R25KKCA","artifact_id":"art_01M8KBREQHTD3VPEN8FAF4XPDG","version":1,"state":"in_review","schema_key":"drilling_program","schema_version":1,"payload":{"purpose":"Synthetic authoring-workflow fixture; not a field program.","objectives":[{"sequence":1,"statement":"Retain the explicitly entered synthetic target.","target_formation":null,"target_md":null,"source_references":[]}],"design_basis":[{"topic":"synthetic_fixture","statement":"No field data was supplied to this test.","basis":"unknown","reason":"Test fixture intentionally contains no operating evidence.","source_references":[{"kind":"engine_run","id":"eng_01M8KBREJ8DZK8TYB5VZCJ5PJK"}]}],"sections":[{"sequence":1,"name":"Synthetic test section","section_id":"sec_01M8KBRE6J9R9CH2EQNNZ1EBGZ","hole_diameter":{"state":"known","dimension":"length","value":8.5,"unit":"in","source_kind":"operator_entered","source_ref":null,"reason":null,"observations":[],"value_si":0.21589999999999998,"canonical_unit":"m","entered_by":"usr_dev_engineer","entered_at":"2026-11-29T09:56:39.785285+00:00"},"planned_md_from":{"state":"known","dimension":"length","value":0.0,"unit":"m","source_kind":"operator_entered","source_ref":null,"reason":null,"observations":[],"value_si":0.0,"canonical_unit":"m","entered_by":"usr_dev_engineer","entered_at":"2026-11-29T09:56:39.785285+00:00"},"planned_md_to":{"state":"known","dimension":"length","value":2000.0,"unit":"m","source_kind":"operator_entered","source_ref":null,"reason":null,"observations":[],"value_si":2000.0,"canonical_unit":"m","entered_by":"usr_dev_engineer","entered_at":"2026-11-29T09:56:39.785285+00:00"},"mud_density_min":{"state":"known","dimension":"density","value":9.0,"unit":"ppg","source_kind":"operator_entered","source_ref":null,"reason":null,"observations":[],"value_si":1078.4378458520696,"canonical_unit":"kg/m3","entered_by":"usr_dev_engineer","entered_at":"2026-11-29T09:56:39.785285+00:00"},"mud_density_max":{"state":"known","dimension":"density","value":12.0,"unit":"ppg","source_kind":"operator_entered","source_ref":null,"reason":null,"observations":[],"value_si":1437.9171278027595,"canonical_unit":"kg/m3","entered_by":"usr_dev_engineer","entered_at":"2026-11-29T09:56:39.785285+00:00"},"operating_parameters":[{"key":"flow_rate","label":"Synthetic test flow rate","value":{"state":"known","dimension":"volume_flow","value":800.0,"unit":"gpm","source_kind":"operator_entered","source_ref":null,"reason":null,"observations":[],"value_si":0.05047215712,"canonical_unit":"m3/s","entered_by":"usr_dev_engineer","entered_at":"2026-11-29T09:56:39.785285+00:00"},"applicability":null,"source_references":[]}],"planned_operations":[{"sequence":1,"activity":"Synthetic test activity","purpose":"Workflow coverage only; not an operating instruction.","acceptance_criteria":["Use only approved, independently reviewed design inputs."],"planned_duration":null,"source_references":[]}],"source_references":[]}],"risks":[],"assumptions":[]},"authored_by":"usr_dev_engineer","authored_at":"2026-11-29T09:56:39.785285+00:00","reviewed_by":null,"reviewed_at":null,"approved_by":null,"approved_at":null,"approval_request_id":null,"change_reason":"Initial draft","supersedes_version_id":null,"content_hash":"677ade65f163b29d1c5519a3b0a4450d2064db24bf25d498d38c987ea7d19f4e","validation_summary":{"source_lineage":[{"kind":"engine_run","id":"eng_01M8KBREJ8DZK8TYB5VZCJ5PJK","engine_key":"drilling.mse","engine_version":"1.1.1","outputs_hash":"2e3fd6ca0f71b192342aa61a3b3d1734ed562e7a8d58006c6e219616e137bcf3","scope":{"project_id":"prj_01M8KBRE54T30768VH7QV88J7Y","well_id":"wel_01M8KBRE5M3CHF9NC1879Y55Q8","wellbore_id":"wlb_01M8KBRE64DHKHHB0TW5HFPYF0","section_id":null,"operation_id":null}}],"linked_program":null,"validation":{"state":"warnings","validated_at":"2026-11-29T09:56:39.812275+00:00","validated_by":"usr_dev_engineer","content_hash":"677ade65f163b29d1c5519a3b0a4450d2064db24bf25d498d38c987ea7d19f4e","ruleset":"drillai.program-structure.v2","engine_finding_count":0,"engine_run_snapshots":[{"id":"eng_01M8KBREJ8DZK8TYB5VZCJ5PJK","status":"succeeded","outputs_hash":"2e3fd6ca0f71b192342aa61a3b3d1734ed562e7a8d58006c6e219616e137bcf3","result_fingerprint":"7ffbb98eba05568a20e1f81fb62828b3cb67a74a88e979b8a39ff8919138a83a"}],"attached_engine_findings_fingerprint":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","linked_program_state":null,"field_acceptance":"not_established","findings":[{"code":"design_basis_not_verified","severity":"warning","message":"Design basis is marked as an assumption, unknown or conflicting; it is not treated as verified evidence.","path":"design_basis.0","details":{"basis":"unknown"}}]}},"engine_run_ids":["eng_01M8KBREJ8DZK8TYB5VZCJ5PJK"],"created_at":"2026-11-29T09:56:39.795707+00:00"},"approval_request":{"id":"apr_01M8KBRERXKKWRVY50FZ5QG9J4","kind":"engineering_artifact","subject_kind":"engineering_artifact_version","subject_id":"artv_01M8KBREQKSH589W032R25KKCA","status":"pending","title":"Review program: Program with inputs evidence v1","required_role":"drilling_supervisor","requested_by":"usr_dev_drilling_supervisor","requested_at":"2026-11-29T09:56:39.831852+00:00","request_payload":{"artifact_id":"art_01M8KBREQHTD3VPEN8FAF4XPDG","artifact_version_id":"artv_01M8KBREQKSH589W032R25KKCA","version":1,"content_hash":"677ade65f163b29d1c5519a3b0a4450d2064db24bf25d498d38c987ea7d19f4e","schema_key":"drilling_program","schema_version":1},"decided_by":null,"decided_at":null,"decision_note":null}}
+E           assert 202 in {409, 422}
+E            +  where 202 = <Response [202 Accepted]>.status_code
+
+tests/api/test_engineering_products_api.py:992: AssertionError
+=========================== short test summary info ============================
+FAILED tests/api/test_engineering_products_api.py::test_program_rejects_changed_engine_payload_with_unchanged_stored_hash
+1 failed in 4.60s

@@ -1074,7 +1074,7 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
     if (entry.version.id === historicalProgramARevision1.version.id) {
       expect(database.approval_history).toHaveLength(2)
       expect(database.approval_history).toEqual(expect.arrayContaining([
-        expect.objectContaining({ status: 'cancelled', withdrawal: expect.objectContaining({ reason: 'Synthetic review restart; no operational authorization.' }), withdrawn_validation: expect.objectContaining({ ruleset: 'drillai.program-structure.v2' }) }),
+        expect.objectContaining({ status: 'cancelled', withdrawal: expect.objectContaining({ reason: 'Synthetic review restart; no operational authorization.' }), withdrawn_validation: expect.objectContaining({ ruleset: 'drillai.program-structure.v3' }) }),
         expect.objectContaining({ id: entry.version.approval_request_id, status: 'approved' }),
       ]))
     }

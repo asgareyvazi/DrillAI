@@ -487,7 +487,7 @@ async def test_program_cannot_submit_with_outdated_validation_ruleset(client, db
     assert rejected.status_code == 409, rejected.text
     refreshed = await client.post(path + "/validate", headers=headers("engineer"))
     assert refreshed.status_code == 200, refreshed.text
-    assert refreshed.json()["validation"]["ruleset"] == "drillai.program-structure.v2"
+    assert refreshed.json()["validation"]["ruleset"] == "drillai.program-structure.v3"
     accepted = await client.post(path + "/submit", headers=headers("drilling_supervisor"))
     assert accepted.status_code == 202, accepted.text
 
@@ -525,7 +525,7 @@ async def test_in_review_program_rejects_outdated_rules_until_revalidated(client
     assert withdrawn.json()["approval_request"]["id"] == old_approval_id
     revalidated = await client.post(path + "/validate", headers=headers("engineer"))
     assert revalidated.status_code == 200, revalidated.text
-    assert revalidated.json()["validation"]["ruleset"] == "drillai.program-structure.v2"
+    assert revalidated.json()["validation"]["ruleset"] == "drillai.program-structure.v3"
     resubmitted = await client.post(path + "/submit", headers=headers("drilling_supervisor"))
     assert resubmitted.status_code == 202, resubmitted.text
     assert resubmitted.json()["approval_request"]["id"] != old_approval_id
@@ -570,7 +570,7 @@ async def test_withdrawal_preserves_review_history_and_requires_new_authorizatio
         assert old.status == "cancelled"
         assert old.request_payload["review"]["notes"] == "Synthetic review to retain in history."
         assert old.request_payload["withdrawal"]["reason"] == "Restart review after revised validation."
-        assert old.request_payload["withdrawn_validation"]["ruleset"] == "drillai.program-structure.v2"
+        assert old.request_payload["withdrawn_validation"]["ruleset"] == "drillai.program-structure.v3"
         audit = (await session.execute(select(AuditLog).where(
             AuditLog.org_id == artifact["org_id"], AuditLog.resource_id == version["id"],
             AuditLog.action == "artifact.withdraw",
@@ -955,3 +955,171 @@ async def test_program_scope_coverage_direction_including_section_and_operation(
             SimpleNamespace(**{**full, field: f"{field}-other"}), scope,
         )
     assert EngineeringProductService._program_scope_applies(SimpleNamespace(**full), scope)
+
+
+async def test_program_rejects_changed_engine_payload_with_unchanged_stored_hash(client, db):
+    """Persisted engine hashes must be checked against the actual input/output, not trusted labels."""
+    from drillai.db.models import EngineRun
+
+    project, well, bore, section = await _create_well(client, name="Engine provenance integrity")
+    for field in ("inputs", "outputs"):
+        run_response = await client.post(
+            "/api/v1/registry/engines/drilling.mse/run", headers=headers("engineer"),
+            json={"project_id": project, "well_id": well, "wellbore_id": bore,
+                  "inputs": {"wob_si": 100000, "torque_si": 2650, "rpm_si": 96,
+                             "rop_si": 18, "bit_diameter_si": 0.2032}},
+        )
+        assert run_response.status_code == 200, run_response.text
+        run_id = run_response.json()["engine_run_id"]
+        payload = _program_payload(section)
+        payload["design_basis"][0]["source_references"] = [{"kind": "engine_run", "id": run_id}]
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+            json={"kind": "program", "title": f"Program with {field} evidence", "project_id": project,
+                  "wellbore_id": bore, "payload": payload},
+        )
+        assert created.status_code == 201, created.text
+        artifact, version = created.json()["artifact"], created.json()["version"]
+        path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        validation = await client.post(f"{path}/validate", headers=headers("engineer"))
+        assert validation.status_code == 200, validation.text
+        assert validation.json()["validation"]["state"] in {"passed", "warnings"}
+        async with db.session() as session:
+            row = (await session.execute(select(EngineRun).where(EngineRun.id == run_id))).scalar_one()
+            setattr(row, field, {**getattr(row, field), "tampered": True})
+            await session.commit()
+        submitted = await client.post(f"{path}/submit", headers=headers("drilling_supervisor"))
+        assert submitted.status_code in {409, 422}, submitted.text
+        exported = await client.get(f"{path}/exports/json", headers=headers("engineer"))
+        assert exported.status_code in {409, 422}, exported.text
+        created_again = await client.post(
+            f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+            json={"kind": "program", "title": f"Reject corrupted {field}", "project_id": project,
+                  "wellbore_id": bore, "payload": payload},
+        )
+        assert created_again.status_code in {409, 422}, created_again.text
+
+
+async def test_generate_single_section_capacity_draft_uses_persisted_engine_result(client, db):
+    import math
+
+    from drillai.db.models import EngineRun
+
+    project, well, bore, section = await _create_well(client, name="Generated capacity draft")
+    body = {"title": "Synthetic calculated draft", "code": "SYN-CAPACITY", "project_id": project, "wellbore_id": bore,
+            "payload": _program_payload(section), "string_od_m": 0.127, "string_id_m": 0.1}
+    endpoint = f"/api/v1/wells/{well}/engineering-products/generate-capacity-draft"
+    request_headers = headers("engineer", **{"Idempotency-Key": "synthetic-generated-capacity"})
+    response = await client.post(endpoint, json=body, headers=request_headers)
+    assert response.status_code == 201, response.text
+    data = response.json()
+    replay = await client.post(endpoint, json=body, headers=request_headers)
+    assert replay.status_code == 201 and replay.json() == data
+    conflict = await client.post(endpoint, json={**body, "string_od_m": 0.13}, headers=request_headers)
+    assert conflict.status_code == 409, conflict.text
+    assert data["artifact"]["status"] == "draft"
+    assert data["artifact"]["code"] == "SYN-CAPACITY"
+    run_id = data["calculation"]["engine_run_id"]
+    assert data["version"]["engine_run_ids"] == [run_id]
+    async with db.session() as session:
+        run = (await session.execute(select(EngineRun).where(EngineRun.id == run_id))).scalar_one()
+        assert run.engine_key == "wellbore.capacity" and run.wellbore_id == bore
+        # Independent cylindrical annulus volume, SI. Not independent field qualification.
+        assert run.outputs["annulus_volume_si"] == pytest.approx(math.pi / 4 * (0.2159**2 - 0.127**2) * 2000)
+    path = f"/api/v1/engineering-products/{data['artifact']['id']}/versions/{data['version']['id']}"
+    validated = await client.post(path + "/validate", headers=headers("engineer"))
+    assert validated.status_code == 200, validated.text
+    assert validated.json()["validation"]["field_acceptance"] == "not_established"
+    missing = _program_payload(section)
+    missing["sections"][0]["hole_diameter"] = {"state": "unknown", "dimension": "length", "reason": "Not supplied"}
+    rejected = await client.post(endpoint, json={**body, "payload": missing}, headers=headers("engineer"))
+    assert rejected.status_code == 422, rejected.text
+    invalid_geometry = await client.post(endpoint, json={**body, "string_id_m": 0.13}, headers=headers("engineer"))
+    assert invalid_geometry.status_code == 422, invalid_geometry.text
+    other_project, other_well, other_bore, other_section = await _create_well(client, name="Other scope")
+    out_of_scope = _program_payload(other_section)
+    wrong = await client.post(endpoint, json={**body, "payload": out_of_scope}, headers=headers("engineer"))
+    assert wrong.status_code in {404, 422}, wrong.text
+    assert other_project != project and other_well != well and other_bore != bore
+    async with db.session() as session:
+        rows = (await session.execute(select(EngineRun).where(EngineRun.id == run_id))).scalars().all()
+        assert len(rows) == 1
+
+
+async def test_program_binds_engine_input_digest_and_assumptions_even_if_labels_change(client, db):
+    from drillai.core.serialization import content_hash
+    from drillai.db.models import EngineRun
+
+    project, well, bore, section = await _create_well(client, name="Engine basis snapshot")
+    for field in ("inputs", "assumptions"):
+        run = await client.post(
+            "/api/v1/registry/engines/drilling.mse/run", headers=headers("engineer"),
+            json={"project_id": project, "well_id": well, "wellbore_id": bore,
+                  "inputs": {"wob_si": 100000, "torque_si": 2650, "rpm_si": 96,
+                             "rop_si": 18, "bit_diameter_si": 0.2032}},
+        )
+        assert run.status_code == 200, run.text
+        run_id = run.json()["engine_run_id"]
+        payload = _program_payload(section)
+        payload["design_basis"][0]["source_references"] = [{"kind": "engine_run", "id": run_id}]
+        created = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+                                    json={"kind": "program", "title": "Bound engine basis", "project_id": project,
+                                          "wellbore_id": bore, "payload": payload})
+        assert created.status_code == 201, created.text
+        artifact, version = created.json()["artifact"], created.json()["version"]
+        path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        async with db.session() as session:
+            row = (await session.execute(select(EngineRun).where(EngineRun.id == run_id))).scalar_one()
+            if field == "inputs":
+                row.inputs = {**row.inputs, "wob_si": 12345}
+                row.inputs_hash = content_hash(row.inputs)
+            else:
+                row.assumptions = [*(row.assumptions or []), "changed after authoring"]
+            await session.commit()
+        validation = await client.post(f"{path}/validate", headers=headers("engineer"))
+        assert validation.status_code == 409, validation.text
+        exported = await client.get(f"{path}/exports/json", headers=headers("engineer"))
+        assert exported.status_code == 409, exported.text
+
+
+async def test_legacy_engine_lineage_remains_readable_and_revision_upgrades_basis(client, db):
+    from drillai.db.models import ArtifactVersion
+    from drillai.engineering.service import EngineeringProductService
+
+    project, well, bore, section = await _create_well(client, name="Legacy engine lineage")
+    run = await client.post(
+        "/api/v1/registry/engines/drilling.mse/run", headers=headers("engineer"),
+        json={"project_id": project, "well_id": well, "wellbore_id": bore,
+              "inputs": {"wob_si": 100000, "torque_si": 2650, "rpm_si": 96,
+                         "rop_si": 18, "bit_diameter_si": 0.2032}},
+    )
+    assert run.status_code == 200, run.text
+    payload = _program_payload(section)
+    payload["design_basis"][0]["source_references"] = [{"kind": "engine_run", "id": run.json()["engine_run_id"]}]
+    created = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+                                json={"kind": "program", "title": "Legacy basis", "project_id": project,
+                                      "wellbore_id": bore, "payload": payload})
+    assert created.status_code == 201, created.text
+    artifact, version = created.json()["artifact"], created.json()["version"]
+    async with db.session() as session:
+        row = (await session.execute(select(ArtifactVersion).where(ArtifactVersion.id == version["id"]))).scalar_one()
+        summary = dict(row.validation_summary)
+        lineage = [dict(item) for item in summary["source_lineage"]]
+        lineage[0].pop("record_fingerprint")
+        summary["source_lineage"] = lineage
+        row.validation_summary = summary
+        row.content_hash = EngineeringProductService._content_hash(
+            schema_key=row.schema_key, schema_version=row.schema_version, payload=row.payload,
+            source_lineage=lineage, linked_program=summary.get("linked_program"),
+        )
+        await session.commit()
+    path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+    export = await client.get(path + "/exports/json", headers=headers("engineer"))
+    assert export.status_code == 200, export.text
+    validation = await client.post(path + "/validate", headers=headers("engineer"))
+    assert validation.status_code == 200 and validation.json()["validation"]["ruleset"] == "drillai.program-structure.v3"
+    revision = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+                                 json={"expected_current_version": 1, "change_reason": "Upgrade legacy basis",
+                                       "payload": payload})
+    assert revision.status_code == 201, revision.text
+    assert revision.json()["version"]["validation_summary"]["source_lineage"][0]["record_fingerprint"]

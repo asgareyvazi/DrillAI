@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from drillai.core.errors import Conflict, NotFound, ValidationFailed
+from drillai.core.serialization import content_hash
 from drillai.db.base import utc_now
 from drillai.db.models import (
     ApprovalRequest,
@@ -30,8 +31,8 @@ from drillai.engineering.products import (
 )
 
 _VALIDATION_RULESETS = {
-    "program": "drillai.program-structure.v2",
-    "procedure": "drillai.procedure-structure.v2",
+    "program": "drillai.program-structure.v3",
+    "procedure": "drillai.procedure-structure.v3",
 }
 
 
@@ -310,7 +311,9 @@ class EngineeringProductService:
             section_id=artifact.section_id,
             operation_id=artifact.operation_id,
         )
-        current_lineage = await self._resolve_source_lineage(version.payload or {}, scope)
+        current_lineage = await self._resolve_source_lineage(
+            version.payload or {}, scope, stored_lineage=summary.get("source_lineage") or [],
+        )
         if current_lineage != (summary.get("source_lineage") or []):
             raise Conflict("the revision source lineage changed; refusing to export an unverified snapshot")
         expected_hash = self._content_hash(
@@ -346,7 +349,9 @@ class EngineeringProductService:
             section_id=artifact.section_id,
             operation_id=artifact.operation_id,
         )
-        source_lineage = await self._resolve_source_lineage(version.payload or {}, scope)
+        source_lineage = await self._resolve_source_lineage(
+            version.payload or {}, scope, stored_lineage=summary.get("source_lineage") or [],
+        )
         stored_lineage = summary.get("source_lineage") or []
         if source_lineage != stored_lineage:
             raise Conflict("the revision source lineage changed; create a new revision and validate it again")
@@ -450,6 +455,30 @@ class EngineeringProductService:
         await self.session.flush()
         return validation
 
+    @staticmethod
+    def _verify_engine_content(run: EngineRun) -> None:
+        """Do not treat stored digest labels as proof that their referenced JSON is unchanged."""
+        try:
+            # Reject non-finite or non-JSON values rather than hashing a non-standard representation.
+            json.dumps({"inputs": run.inputs, "outputs": run.outputs}, allow_nan=False)
+            valid = content_hash(run.inputs) == run.inputs_hash and content_hash(run.outputs) == run.outputs_hash
+        except (TypeError, ValueError, OverflowError):
+            valid = False
+        if not valid:
+            raise Conflict("the registered engine run's input or output content does not match its stored hash",
+                           details={"engine_run_id": run.id})
+
+    @staticmethod
+    def _engine_record_fingerprint(run: EngineRun) -> str:
+        """Bind the engineering basis, not just the mutable output-hash column."""
+        return content_hash({
+            "engine_key": run.engine_key, "engine_version": run.engine_version,
+            "inputs_hash": run.inputs_hash, "outputs_hash": run.outputs_hash,
+            "units": run.units, "assumptions": run.assumptions, "limitations": run.limitations,
+            "status": run.status, "is_feasible": run.is_feasible,
+            "constraint_violations": run.constraint_violations, "warnings": run.warnings,
+        })
+
     async def _engine_validation_data(
         self,
         artifact: Artifact,
@@ -494,11 +523,18 @@ class EngineeringProductService:
                 section_id=artifact.section_id,
                 operation_id=artifact.operation_id,
             )
+            self._verify_engine_content(run)
             run_fingerprint = hashlib.sha256(
                 json.dumps(
                     {
                         "status": run.status,
+                        "engine_key": run.engine_key,
+                        "engine_version": run.engine_version,
+                        "inputs_hash": run.inputs_hash,
                         "outputs_hash": run.outputs_hash,
+                        "units": run.units,
+                        "assumptions": run.assumptions,
+                        "limitations": run.limitations,
                         "is_feasible": run.is_feasible,
                         "constraint_violations": run.constraint_violations or [],
                         "warnings": run.warnings or [],
@@ -611,7 +647,9 @@ class EngineeringProductService:
             section_id=artifact.section_id,
             operation_id=artifact.operation_id,
         )
-        current_lineage = await self._resolve_source_lineage(version.payload or {}, scope)
+        current_lineage = await self._resolve_source_lineage(
+            version.payload or {}, scope, stored_lineage=summary.get("source_lineage") or [],
+        )
         expected_hash = self._content_hash(
             schema_key=version.schema_key,
             schema_version=version.schema_version,
@@ -1157,7 +1195,15 @@ class EngineeringProductService:
         self,
         payload: dict[str, Any],
         scope: DocumentScope,
+        *,
+        stored_lineage: list[dict[str, Any]] | None = None,
     ) -> list[dict[str, Any]]:
+        # Existing revisions have a narrower legacy lineage and must retain their original content
+        # hash. New revisions bind the complete engine basis; v3 revalidation fingerprints legacy runs.
+        legacy_ids = {
+            item.get("id") for item in (stored_lineage or [])
+            if isinstance(item, dict) and item.get("kind") == "engine_run" and "record_fingerprint" not in item
+        }
         refs: set[tuple[str, str]] = set()
 
         def walk(value: Any) -> None:
@@ -1231,6 +1277,7 @@ class EngineeringProductService:
                     raise NotFound(f"source engine run {identifier!r} not found")
                 if row.status != "succeeded":
                     raise ValidationFailed("only successful registered-engine runs can support an authored quantity", details={"engine_run_id": identifier, "status": row.status})
+                self._verify_engine_content(row)
                 validate_source_scope(
                     row,
                     project_id=scope.project_id,
@@ -1246,6 +1293,7 @@ class EngineeringProductService:
                         "engine_key": row.engine_key,
                         "engine_version": row.engine_version,
                         "outputs_hash": row.outputs_hash,
+                        **({} if row.id in legacy_ids else {"record_fingerprint": self._engine_record_fingerprint(row)}),
                         "scope": {
                             "project_id": row.project_id,
                             "well_id": row.well_id,

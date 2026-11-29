@@ -1,0 +1,12 @@
+{
+  "phase": "end-precommit",
+  "sha256": "66bebdd2774e414606cd0004013d2fbb1cdb7b5e7b45b050d38b5b6e6c1734b6",
+  "counts": {
+    "directory": 109,
+    "tracked": 1099,
+    "ignored": 6,
+    "untracked": 24
+  },
+  "nested": [],
+  "errors": []
+}

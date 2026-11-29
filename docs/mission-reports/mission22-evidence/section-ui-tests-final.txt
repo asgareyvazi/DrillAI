@@ -1,0 +1,117 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m/tmp/drillai-m22.PGD414mg/clone/frontend[39m
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=0 setup_ms=0
+::notice title=Program test timing::stage=0 render_ms=19
+::notice title=Program test timing::stage=1 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=1 elapsed_ms=99
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=2 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=2 elapsed_ms=136
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=3 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=3 elapsed_ms=76
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=4 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=4 elapsed_ms=24
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=5 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=5 elapsed_ms=215
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=6 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=6 elapsed_ms=73
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=7 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=7 elapsed_ms=281
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=8 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=8 elapsed_ms=76
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=9 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=9 elapsed_ms=255
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=10 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=10 elapsed_ms=80
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=11 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=11 elapsed_ms=542
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=12 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=12 elapsed_ms=382
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=13 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=13 elapsed_ms=340
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=14 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=14 elapsed_ms=38
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=15 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=15 elapsed_ms=3
+
+ [32m✓[39m src/pages/engineering/ProgramsProceduresWorkspace.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 11659[2mms[22m[39m
+   [32m✓[39m ProgramsProceduresWorkspace [2m(7)[22m
+     [33m[2m✓[22m[39m sends the optional declared capacity scenario to the generation API and shows server rejection[33m 1205[2mms[22m[39m
+     [33m[2m✓[22m[39m only offers applicable approved programs for the selected wellbore[33m 684[2mms[22m[39m
+     [33m[2m✓[22m[39m authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown[33m 2668[2mms[22m[39m
+     [33m[2m✓[22m[39m authors controlled prerequisites, ordered steps, verification and stop-work response without turning the procedure into a free-text canvas[33m 4730[2mms[22m[39m
+     [33m[2m✓[22m[39m requires current validation, records independent review, decides an exact revision, creates a compare-and-swap revision and exports Markdown[33m 1882[2mms[22m[39m
+     [33m[2m✓[22m[39m withdraws a pending review with a reason and requires validation again[33m 428[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m   Start at [22m 10:20:14
+[2m   Duration [22m 13.81s[2m (tests 87%, environment 6%, import 4%, transform 2%, setup 2%)[22m
+
+
+> drillai-frontend@0.1.0 typecheck
+> tsc -b --noEmit
+
+
+> drillai-frontend@0.1.0 lint
+> eslint .
+

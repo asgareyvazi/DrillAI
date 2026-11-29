@@ -100,9 +100,11 @@ type ProductSave = {
   title?: string
   code?: string
   wellboreId?: string
+  sectionId?: string
   payload: Record<string, unknown>
   linkedProgramVersionId?: string
   changeReason?: string
+  capacityScenario?: { stringOdM: number; stringIdM: number }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -602,6 +604,7 @@ function ProductEditor({
   const [title, setTitle] = useState(artifact?.title ?? '')
   const [code, setCode] = useState(artifact?.code ?? '')
   const [wellboreId, setWellboreId] = useState(artifact?.wellbore_id ?? '')
+  const [procedureSectionId, setProcedureSectionId] = useState(artifact?.section_id ?? '')
   const productSections = useQuery({
     queryKey: ['sections-for-product-editor', wellboreId],
     queryFn: ({ signal }) => drillingApi.listSections(wellboreId, signal),
@@ -611,6 +614,9 @@ function ProductEditor({
     text(row(initialVersion?.validation_summary.linked_program).version_id),
   )
   const [changeReason, setChangeReason] = useState('')
+  const [calculateCapacity, setCalculateCapacity] = useState(false)
+  const [stringOdM, setStringOdM] = useState('')
+  const [stringIdM, setStringIdM] = useState('')
   const [draft, setDraft] = useState<ProductDraft>(() =>
     initialVersion ? draftFromPayload(initialVersion.payload) : emptyProductDraft(),
   )
@@ -624,13 +630,24 @@ function ProductEditor({
       if (mode === 'create' && !wellboreId) throw new Error(t('engineeringProducts.wellboreRequired'))
       if (mode === 'revise' && !changeReason.trim()) throw new Error(t('engineeringProducts.changeReasonRequired'))
       const payload = buildPayload(kind, draft)
+      let capacityScenario: ProductSave['capacityScenario']
+      if (mode === 'create' && kind === 'program' && calculateCapacity) {
+        const od = Number(stringOdM)
+        const id = Number(stringIdM)
+        if (!stringOdM.trim() || !stringIdM.trim() || !Number.isFinite(od) || !Number.isFinite(id) || id <= 0 || od <= id) {
+          throw new Error(t('engineeringProducts.capacityDimensionsError'))
+        }
+        capacityScenario = { stringOdM: od, stringIdM: id }
+      }
       void onSave({
         title: title.trim(),
         code: code.trim() || undefined,
         wellboreId: mode === 'create' ? wellboreId : undefined,
+        sectionId: mode === 'create' && kind === 'procedure' ? procedureSectionId || undefined : undefined,
         payload,
         linkedProgramVersionId: kind === 'procedure' ? linkedProgramVersionId || undefined : undefined,
         changeReason: changeReason.trim(),
+        capacityScenario,
       }).catch((error: unknown) => setFormError(error instanceof Error ? error.message : String(error)))
     } catch (error) {
       setFormError(error instanceof Error ? error.message : String(error))
@@ -646,11 +663,10 @@ function ProductEditor({
   const updateRisk = (index: number, patch: Partial<RiskDraft>) =>
     setDraft((value) => ({ ...value, risks: value.risks.map((item, i) => i === index ? { ...item, ...patch } : item) }))
   const sectionOptions = productSections.data?.items ?? []
-  // New procedures are wellbore-scoped; an existing revision may have a narrower API-created scope.
-  // Keep any existing pinned choice visible without silently replacing it; the API remains authoritative.
+  // Keep an existing pinned choice visible without silently replacing it; the API remains authoritative.
   const applicablePrograms = approvedProgramVersions.filter(({ artifact: program }) =>
     (!program.wellbore_id || program.wellbore_id === wellboreId)
-    && (!program.section_id || program.section_id === artifact?.section_id)
+    && (!program.section_id || program.section_id === procedureSectionId)
     && (!program.operation_id || program.operation_id === artifact?.operation_id),
   )
 
@@ -668,9 +684,15 @@ function ProductEditor({
             <input className={CONTROL} data-testid="product-code" value={code} onChange={(event) => setCode(event.target.value)} />
           </Field>}
           {mode === 'create' && <Field label={t('engineeringProducts.wellbore')} hint={t('engineeringProducts.wellboreScopeHint')}>
-            <select className={CONTROL} data-testid="product-wellbore" value={wellboreId} onChange={(event) => setWellboreId(event.target.value)}>
+            <select className={CONTROL} data-testid="product-wellbore" value={wellboreId} onChange={(event) => { setWellboreId(event.target.value); setProcedureSectionId(''); setLinkedProgramVersionId('') }}>
               <option value="">{t('engineeringProducts.selectWellbore')}</option>
               {wellbores.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
+            </select>
+          </Field>}
+          {mode === 'create' && kind === 'procedure' && <Field label={t('engineeringProducts.procedureSection')} hint={t('engineeringProducts.procedureSectionHint')}>
+            <select className={CONTROL} value={procedureSectionId} onChange={(event) => { setProcedureSectionId(event.target.value); setLinkedProgramVersionId('') }}>
+              <option value="">{t('engineeringProducts.wellboreWide')}</option>
+              {sectionOptions.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
             </select>
           </Field>}
           {mode === 'revise' && <Field label={t('engineeringProducts.changeReason')}>
@@ -850,6 +872,15 @@ function ProductEditor({
         </>
       )}
 
+      {mode === 'create' && kind === 'program' && (
+        <Card title={t('engineeringProducts.capacityScenarioTitle')} subtitle={t('engineeringProducts.capacityScenarioHint')}>
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={calculateCapacity} onChange={(event) => setCalculateCapacity(event.target.checked)} />{t('engineeringProducts.capacityScenarioEnable')}</label>
+          {calculateCapacity && <div className="mt-3 grid gap-3 md:grid-cols-2">
+            <Field label={t('engineeringProducts.capacityStringOd')}><input className={CONTROL} type="number" min="0" step="any" value={stringOdM} onChange={(event) => setStringOdM(event.target.value)} /></Field>
+            <Field label={t('engineeringProducts.capacityStringId')}><input className={CONTROL} type="number" min="0" step="any" value={stringIdM} onChange={(event) => setStringIdM(event.target.value)} /></Field>
+          </div>}
+        </Card>
+      )}
       {formError && <p role="alert" className="rounded border border-danger/40 bg-red-50 p-2 text-xs text-danger dark:bg-red-950/20">{formError}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" disabled={saving} data-testid="product-save">{saving ? t('common.saving') : mode === 'create' ? t('engineeringProducts.createDraft') : t('engineeringProducts.createRevision')}</Button>
@@ -1004,12 +1035,21 @@ export default function ProgramsProceduresWorkspace() {
   const createMutation = useMutation({
     mutationFn: (input: ProductSave) => {
       if (!well.data) throw new Error(t('engineeringProducts.wellNotReady'))
+      if (input.capacityScenario) {
+        if (kind !== 'program' || !input.wellboreId) throw new Error(t('engineeringProducts.wellboreRequired'))
+        return drillingApi.generateCapacityProgramDraft(wellId, {
+          title: input.title ?? '', code: input.code || null, project_id: well.data.project_id,
+          wellbore_id: input.wellboreId, payload: input.payload,
+          string_od_m: input.capacityScenario.stringOdM, string_id_m: input.capacityScenario.stringIdM,
+        }, globalThis.crypto?.randomUUID?.() ?? `capacity-${Date.now()}`)
+      }
       const body: EngineeringProductCreatePayload = {
         kind,
         title: input.title ?? '',
         code: input.code || null,
         project_id: well.data.project_id,
         wellbore_id: input.wellboreId,
+        section_id: input.sectionId || null,
         payload: input.payload,
         linked_program_version_id: input.linkedProgramVersionId ?? null,
       }
