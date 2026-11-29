@@ -458,6 +458,27 @@ async function timedProgramInteraction<T>(stage: number, action: () => Promise<T
 }
 
 describe('ProgramsProceduresWorkspace', () => {
+  it('only offers applicable approved programs for the selected wellbore', async () => {
+    const base = makeStore()
+    const approved = (id: string, title: string, bore: string | null, sectionId: string | null = null) => ({
+      artifact: { ...base.artifact, id, title, status: 'approved' as const, wellbore_id: bore, section_id: sectionId },
+      current_version: { ...base.versions[0]!, id: `ver_${id}`, artifact_id: id, state: 'approved' as const },
+    })
+    const items = [approved('same', 'Applicable bore program', wellbore.id),
+      approved('broad', 'Well-wide program', null), approved('other', 'Other bore program', 'wb_other'),
+      approved('section', 'Section only program', wellbore.id, 'sec_other')]
+    apiMock.listEngineeringProducts.mockResolvedValue({ items, total: items.length } as never)
+    const user = userEvent.setup()
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'Controlled procedure' }))
+    await user.click(screen.getByRole('button', { name: 'Create product' }))
+    await user.selectOptions(screen.getByTestId('product-wellbore'), wellbore.id)
+    expect(screen.getByRole('option', { name: /Applicable bore program/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Well-wide program/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Other bore program/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Section only program/ })).not.toBeInTheDocument()
+  })
+
   it('authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown', async () => {
     const setupStart = performance.now()
     const user = userEvent.setup()

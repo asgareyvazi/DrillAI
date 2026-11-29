@@ -593,7 +593,7 @@ function ProductEditor({
   initialVersion?: EngineeringProductVersion
   wellbores: Wellbore[]
   unitItems: UnitRow[]
-  approvedProgramVersions: Array<{ title: string; artifactId: string; version: EngineeringProductVersion }>
+  approvedProgramVersions: Array<{ title: string; artifactId: string; artifact: EngineeringProductArtifact; version: EngineeringProductVersion }>
   onSave: (input: ProductSave) => Promise<void>
   saving: boolean
   onCancel: () => void
@@ -646,6 +646,13 @@ function ProductEditor({
   const updateRisk = (index: number, patch: Partial<RiskDraft>) =>
     setDraft((value) => ({ ...value, risks: value.risks.map((item, i) => i === index ? { ...item, ...patch } : item) }))
   const sectionOptions = productSections.data?.items ?? []
+  // New procedures are wellbore-scoped; an existing revision may have a narrower API-created scope.
+  // Keep any existing pinned choice visible without silently replacing it; the API remains authoritative.
+  const applicablePrograms = approvedProgramVersions.filter(({ artifact: program }) =>
+    (!program.wellbore_id || program.wellbore_id === wellboreId)
+    && (!program.section_id || program.section_id === artifact?.section_id)
+    && (!program.operation_id || program.operation_id === artifact?.operation_id),
+  )
 
   return (
     <form onSubmit={submit} className="space-y-4" data-testid="engineering-product-editor">
@@ -672,8 +679,8 @@ function ProductEditor({
           {kind === 'procedure' && <Field label={t('engineeringProducts.linkedProgramRevision')} hint={t('engineeringProducts.programLinkHint')}>
             <select className={CONTROL} value={linkedProgramVersionId} onChange={(event) => setLinkedProgramVersionId(event.target.value)}>
               <option value="">{t('engineeringProducts.noProgramLink')}</option>
-              {approvedProgramVersions.map((item) => <option key={item.version.id} value={item.version.id}>{item.title} · v{item.version.version} · {item.version.id}</option>)}
-              {linkedProgramVersionId && !approvedProgramVersions.some((item) => item.version.id === linkedProgramVersionId) && (
+              {applicablePrograms.map((item) => <option key={item.version.id} value={item.version.id}>{item.title} · v{item.version.version} · {item.version.id}</option>)}
+              {linkedProgramVersionId && !applicablePrograms.some((item) => item.version.id === linkedProgramVersionId) && (
                 <option value={linkedProgramVersionId}>{t('engineeringProducts.existingPinnedRevision')} · {linkedProgramVersionId}</option>
               )}
             </select>
@@ -982,7 +989,7 @@ export default function ProgramsProceduresWorkspace() {
   const detail = useQuery({ queryKey: ['engineering-product-version', selectedId, activeVersionId], queryFn: ({ signal }) => drillingApi.getEngineeringProductVersion(selectedId!, activeVersionId!, signal), enabled: Boolean(selectedId && activeVersionId) })
   const approvedProgramVersions = useMemo(() => (products.data?.items ?? []).flatMap((item) => {
     if (item.artifact.kind !== 'program' || item.current_version?.state !== 'approved') return []
-    return [{ title: item.artifact.title, artifactId: item.artifact.id, version: item.current_version }]
+    return [{ title: item.artifact.title, artifactId: item.artifact.id, artifact: item.artifact, version: item.current_version }]
   }), [products.data])
 
   const refresh = async (artifactId?: string, versionId?: string) => {

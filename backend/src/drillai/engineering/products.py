@@ -555,8 +555,14 @@ def product_validation_findings(
         if not conditions:
             findings.append(PayloadValidationIssue("stop_work_conditions_missing", "error", "At least one explicit stop-work condition and human escalation role is required before submission.", "stop_work_conditions"))
         findings.extend(_sequence_issues(conditions, "stop_work_conditions"))
-        if linked_program_state is not None and linked_program_state != "approved":
-            findings.append(PayloadValidationIssue("linked_program_revision_not_currently_approved", "error", "The exact referenced drilling-program revision is no longer approved; the reference was not rewritten.", "linked_program_version_id", {"referenced_state": linked_program_state}))
+        if linked_program_state is None:
+            findings.append(PayloadValidationIssue(
+                "linked_program_revision_required", "error",
+                "A controlled procedure requires an explicitly linked, approved program revision before review.",
+                "linked_program_version_id",
+            ))
+        elif linked_program_state != "approved":
+            findings.append(PayloadValidationIssue("linked_program_revision_not_currently_approved", "error", "The exact referenced drilling-program revision is no longer approved or applicable; the reference was not rewritten.", "linked_program_version_id", {"referenced_state": linked_program_state}))
     else:
         findings.append(PayloadValidationIssue("unsupported_product_kind", "error", "No deterministic validation rules are registered for this product kind."))
 

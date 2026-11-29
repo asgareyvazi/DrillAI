@@ -839,3 +839,119 @@ async def test_postgres_review_then_competing_withdrawal_preserves_history(isola
     finally:
         release_review.set()
         await app.state.database.dispose()
+
+
+async def test_unlinked_procedure_is_a_draft_but_cannot_enter_review(client, db):
+    project, well, bore, _ = await _create_well(client, name="Unlinked procedure")
+    created = await client.post(
+        f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+        json={"kind": "procedure", "title": "Unlinked synthetic draft", "project_id": project,
+              "wellbore_id": bore, "payload": _procedure_payload()},
+    )
+    assert created.status_code == 201, created.text
+    artifact, version = created.json()["artifact"], created.json()["version"]
+    path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+    validated = await client.post(f"{path}/validate", headers=headers("engineer"))
+    assert validated.status_code == 200, validated.text
+    assert validated.json()["validation"]["state"] == "blocked"
+    assert any(f["code"] == "linked_program_revision_required" for f in validated.json()["validation"]["findings"])
+    submitted = await client.post(f"{path}/submit", headers=headers("drilling_supervisor"))
+    assert submitted.status_code == 422, submitted.text
+    async with db.session() as session:
+        stored = (await session.execute(select(Artifact).where(Artifact.id == artifact["id"]))).scalar_one()
+        assert stored.status == "draft"
+
+
+async def test_procedure_program_link_rejects_other_wellbore_and_preserves_same_bore(client):
+    project, well, bore, section = await _create_well(client, name="Program bore isolation")
+    created = await client.post(
+        f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+        json={"kind": "program", "title": "Bore-specific program", "project_id": project,
+              "wellbore_id": bore, "payload": _program_payload(section)},
+    )
+    assert created.status_code == 201, created.text
+    program = created.json()
+    await _approve(client, program["artifact"]["id"], program["version"]["id"])
+    second = await client.post(f"/api/v1/wells/{well}/wellbores", headers=headers("well_manager"),
+                               json={"name": "Other bore", "purpose": "sidetrack", "parent_wellbore_id": bore})
+    assert second.status_code == 201, second.text
+    body = {"kind": "procedure", "title": "Synthetic controlled procedure", "project_id": project,
+            "payload": _procedure_payload(), "linked_program_version_id": program["version"]["id"]}
+    wrong = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+                              json={**body, "wellbore_id": second.json()["id"]})
+    assert wrong.status_code == 422, wrong.text
+    no_bore = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"), json=body)
+    assert no_bore.status_code == 422, no_bore.text
+    correct = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+                                json={**body, "wellbore_id": bore})
+    assert correct.status_code == 201, correct.text
+    await _approve(client, correct.json()["artifact"]["id"], correct.json()["version"]["id"])
+
+
+async def test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validation(client, db):
+    project, well, bore, section = await _create_well(client, name="Legacy link revalidation")
+    created = await client.post(
+        f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+        json={"kind": "program", "title": "Legacy scoped program", "project_id": project,
+              "wellbore_id": bore, "payload": _program_payload(section)},
+    )
+    assert created.status_code == 201, created.text
+    program = created.json()
+    await _approve(client, program["artifact"]["id"], program["version"]["id"])
+    procedure = await client.post(
+        f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+        json={"kind": "procedure", "title": "Legacy scoped procedure", "project_id": project,
+              "wellbore_id": bore, "payload": _procedure_payload(),
+              "linked_program_version_id": program["version"]["id"]},
+    )
+    assert procedure.status_code == 201, procedure.text
+    artifact, version = procedure.json()["artifact"], procedure.json()["version"]
+    path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+    valid = await client.post(f"{path}/validate", headers=headers("engineer"))
+    assert valid.status_code == 200 and valid.json()["validation"]["state"] in {"passed", "warnings"}
+    # Simulate a legacy, already-persisted mismatched link; the new authoring path rejects it.
+    second = await client.post(f"/api/v1/wells/{well}/wellbores", headers=headers("well_manager"),
+                               json={"name": "Legacy other bore", "purpose": "sidetrack", "parent_wellbore_id": bore})
+    assert second.status_code == 201, second.text
+    async with db.session() as session:
+        persisted = (await session.execute(select(Artifact).where(Artifact.id == artifact["id"]))).scalar_one()
+        persisted.wellbore_id = second.json()["id"]
+        await session.commit()
+    readback = await client.get(f"/api/v1/engineering-products/{artifact['id']}", headers=headers("engineer"))
+    assert readback.status_code == 200 and readback.json()["linked_program_current_state"] == "missing"
+    exported = await client.get(f"{path}/exports/json", headers=headers("engineer"))
+    assert exported.status_code == 200, exported.text
+    assert exported.json()["revision"]["linked_program_current_state"] == "missing"
+    assert exported.json()["revision"]["linked_program_snapshot"]["version_id"] == program["version"]["id"]
+    revision = await client.post(
+        f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+        json={"expected_current_version": 1, "change_reason": "Legacy mismatch test", "payload": _procedure_payload()},
+    )
+    assert revision.status_code == 422, revision.text
+    submit = await client.post(f"{path}/submit", headers=headers("drilling_supervisor"))
+    assert submit.status_code == 409, submit.text
+    validated = await client.post(f"{path}/validate", headers=headers("engineer"))
+    assert validated.status_code == 200 and validated.json()["validation"]["state"] == "blocked"
+    assert any(f["code"] == "linked_program_revision_not_currently_approved"
+               for f in validated.json()["validation"]["findings"])
+
+
+async def test_program_scope_coverage_direction_including_section_and_operation():
+    from types import SimpleNamespace
+
+    from drillai.documents.scope import DocumentScope
+    from drillai.engineering.service import EngineeringProductService
+
+    dimensions = ("project_id", "well_id", "wellbore_id", "section_id", "operation_id")
+    full = {field: f"{field}-a" for field in dimensions}
+    scope = DocumentScope(**full)
+    for field in dimensions:
+        wider = {**full, field: None}
+        assert EngineeringProductService._program_scope_applies(SimpleNamespace(**wider), scope)
+        assert not EngineeringProductService._program_scope_applies(
+            SimpleNamespace(**full), DocumentScope(**wider),
+        )
+        assert not EngineeringProductService._program_scope_applies(
+            SimpleNamespace(**{**full, field: f"{field}-other"}), scope,
+        )
+    assert EngineeringProductService._program_scope_applies(SimpleNamespace(**full), scope)

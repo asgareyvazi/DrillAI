@@ -31,7 +31,7 @@ from drillai.engineering.products import (
 
 _VALIDATION_RULESETS = {
     "program": "drillai.program-structure.v2",
-    "procedure": "drillai.procedure-structure.v1",
+    "procedure": "drillai.procedure-structure.v2",
 }
 
 
@@ -144,8 +144,7 @@ class EngineeringProductService:
         source_lineage = await self._resolve_source_lineage(normalized, resolved)
         program_link = await self._resolve_program_link(
             linked_program_version_id,
-            expected_well_id=resolved.well_id,
-            expected_project_id=resolved.project_id,
+            expected_scope=resolved,
         ) if kind == "procedure" and linked_program_version_id else None
         if kind == "program" and linked_program_version_id is not None:
             raise ValidationFailed("a drilling program cannot reference another program revision")
@@ -244,8 +243,7 @@ class EngineeringProductService:
                 selected_program_version_id = prior_link.get("version_id")
             program_link = await self._resolve_program_link(
                 selected_program_version_id,
-                expected_well_id=artifact.well_id,
-                expected_project_id=artifact.project_id,
+                expected_scope=resolved_scope,
             ) if selected_program_version_id else None
         elif linked_program_was_supplied and linked_program_version_id is not None:
             raise ValidationFailed("a drilling program cannot reference another program revision")
@@ -327,7 +325,7 @@ class EngineeringProductService:
         linked_snapshot = summary.get("linked_program")
         linked_program_state = None
         if isinstance(linked_snapshot, dict):
-            linked_version = await self._get_linked_program_version(linked_snapshot)
+            linked_version = await self._get_linked_program_version(linked_snapshot, scope)
             linked_program_state = linked_version.state if linked_version else "missing"
         return {
             "source_lineage": current_lineage,
@@ -355,7 +353,7 @@ class EngineeringProductService:
         linked_snapshot = summary.get("linked_program")
         linked_state: str | None = None
         if linked_snapshot:
-            linked_version = await self._get_linked_program_version(linked_snapshot)
+            linked_version = await self._get_linked_program_version(linked_snapshot, scope)
             linked_state = linked_version.state if linked_version else "missing"
         engine_findings, engine_snapshots = await self._engine_validation_data(artifact, version, source_lineage)
         attached_engine_findings = await self.engine_findings(version)
@@ -624,7 +622,7 @@ class EngineeringProductService:
         linked_snapshot = summary.get("linked_program")
         current_linked_state = None
         if linked_snapshot:
-            linked_version = await self._get_linked_program_version(linked_snapshot)
+            linked_version = await self._get_linked_program_version(linked_snapshot, scope)
             current_linked_state = linked_version.state if linked_version else "missing"
         current_engine_findings, current_engine_snapshots = await self._engine_validation_data(
             artifact, version, current_lineage
@@ -959,7 +957,12 @@ class EngineeringProductService:
         snapshot = (version.validation_summary or {}).get("linked_program")
         if not isinstance(snapshot, dict):
             return None, None
-        linked_version = await self._get_linked_program_version(snapshot)
+        artifact = await self.get(version.artifact_id)
+        scope = DocumentScope(
+            project_id=artifact.project_id, well_id=artifact.well_id, wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id, operation_id=artifact.operation_id,
+        )
+        linked_version = await self._get_linked_program_version(snapshot, scope)
         return snapshot, linked_version.state if linked_version else "missing"
 
     async def approval_history_for_version(self, version: ArtifactVersion) -> list[ApprovalRequest]:
@@ -1046,8 +1049,7 @@ class EngineeringProductService:
         self,
         version_id: str | None,
         *,
-        expected_well_id: str | None,
-        expected_project_id: str | None,
+        expected_scope: DocumentScope,
     ) -> dict[str, Any] | None:
         if version_id is None:
             return None
@@ -1071,10 +1073,11 @@ class EngineeringProductService:
                 "a controlled procedure can link only to an approved drilling-program revision",
                 details={"version_id": linked_version.id, "state": linked_version.state},
             )
-        if linked_artifact.well_id and expected_well_id != linked_artifact.well_id:
-            raise ValidationFailed("the linked program belongs to a different well", details={"program_well_id": linked_artifact.well_id, "procedure_well_id": expected_well_id})
-        if linked_artifact.project_id and expected_project_id != linked_artifact.project_id:
-            raise ValidationFailed("the linked program belongs to a different project", details={"program_project_id": linked_artifact.project_id, "procedure_project_id": expected_project_id})
+        if not self._program_scope_applies(linked_artifact, expected_scope):
+            raise ValidationFailed(
+                "the linked program's scope does not cover the procedure scope",
+                details={"program_id": linked_artifact.id},
+            )
         return {
             "artifact_id": linked_artifact.id,
             "version_id": linked_version.id,
@@ -1086,14 +1089,25 @@ class EngineeringProductService:
             "linked_at": utc_now().isoformat(),
         }
 
-    async def _get_linked_program_version(self, snapshot: dict[str, Any]) -> ArtifactVersion | None:
+    @staticmethod
+    def _program_scope_applies(program: Artifact, procedure_scope: DocumentScope) -> bool:
+        # A program can cover a narrower procedure, never the reverse or another branch.
+        # A missing procedure dimension is not evidence of applicability to a scoped program.
+        return all(
+            getattr(program, field) is None or getattr(program, field) == getattr(procedure_scope, field)
+            for field in ("project_id", "well_id", "wellbore_id", "section_id", "operation_id")
+        )
+
+    async def _get_linked_program_version(
+        self, snapshot: dict[str, Any], scope: DocumentScope,
+    ) -> ArtifactVersion | None:
         version_id = snapshot.get("version_id")
         artifact_id = snapshot.get("artifact_id")
         if not isinstance(version_id, str) or not isinstance(artifact_id, str):
             return None
         result = (
             await self.session.execute(
-                select(ArtifactVersion)
+                select(ArtifactVersion, Artifact)
                 .join(Artifact, Artifact.id == ArtifactVersion.artifact_id)
                 .where(
                     ArtifactVersion.id == version_id,
@@ -1103,10 +1117,14 @@ class EngineeringProductService:
                     Artifact.kind == "program",
                 )
             )
-        ).scalar_one_or_none()
-        if result is None or result.content_hash != snapshot.get("content_hash"):
+        ).one_or_none()
+        if result is None:
             return None
-        return result
+        linked_version, linked_artifact = result
+        if (linked_version.content_hash != snapshot.get("content_hash")
+                or not self._program_scope_applies(linked_artifact, scope)):
+            return None
+        return linked_version
 
     async def _validate_product_scope(self, kind: str, payload: dict[str, Any], scope: Any) -> None:
         """Resolve every explicit well-section reference; never trust client-supplied IDs by shape."""

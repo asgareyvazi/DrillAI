@@ -1,0 +1,35 @@
+{
+  "overall": "PARTIAL",
+  "controls": [
+    {
+      "control": "default POSIX subprocess groups",
+      "status": "NOT_ACCEPTED",
+      "evidence": "ordinary descendants tested; setsid escape remains unresolved"
+    },
+    {
+      "control": "Linux PID namespace",
+      "status": "PARTIAL",
+      "evidence": "opt-in fail-closed, real escaped-child test conditional on host namespace support; not default deployment proof"
+    },
+    {
+      "control": "Windows Job Objects and document deadline",
+      "status": "NOT_ACCEPTED",
+      "evidence": "not implemented/proven in this run"
+    },
+    {
+      "control": "DNS policy and revocation",
+      "status": "PARTIAL",
+      "evidence": "dual snapshot guard; in-flight revocation and layered egress not established"
+    },
+    {
+      "control": "tenant/provider privacy and secrets",
+      "status": "PARTIAL",
+      "evidence": "focused boundary tests; full isolation, rotation and concurrent revocation not established"
+    },
+    {
+      "control": "concurrent independent review",
+      "status": "PARTIAL",
+      "evidence": "prior SQLite and PostgreSQL tests, not complete multiprocess proof"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "level": "failure",
+    "message": "Process completed with exit code 1."
+  },
+  {
+    "level": "failure",
+    "message": "Playwright execution verification failed%3A Playwright process exited 1\nPlaywright failure context%3A\nfailed test location%3A chromium connectors-platform.spec.ts%3A1577\nError%3A every HTTP or transport failure must be explicitly accounted for%3A unprovoked GET http%3A//127.0.0.1%3A5199/src/main.tsx -> net%3A%3AERR_NO_BUFFER_SPACE (script)"
+  }
+]
