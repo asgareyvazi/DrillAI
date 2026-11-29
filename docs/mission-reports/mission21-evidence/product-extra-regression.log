@@ -1,0 +1,132 @@
+............sFFFF                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_unlinked_procedure_is_a_draft_but_cannot_enter_review __________
+
+client = <httpx.AsyncClient object at 0x7f98ef535290>
+db = <drillai.db.session.Database object at 0x7f98ef620c90>
+
+    async def test_unlinked_procedure_is_a_draft_but_cannot_enter_review(client, db):
+        project, well, bore, _ = await _create_well(client, name="Unlinked procedure")
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+            json={"kind": "procedure", "title": "Unlinked synthetic draft", "project_id": project,
+                  "wellbore_id": bore, "payload": _procedure_payload()},
+        )
+        assert created.status_code == 201, created.text
+        artifact, version = created.json()["artifact"], created.json()["version"]
+        path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        validated = await client.post(f"{path}/validate", headers=headers("engineer"))
+        assert validated.status_code == 200, validated.text
+>       assert validated.json()["validation"]["state"] == "blocked"
+E       AssertionError: assert 'warnings' == 'blocked'
+E         
+E         - blocked
+E         + warnings
+
+tests/api/test_engineering_products_api.py:856: AssertionError
+__ test_procedure_program_link_rejects_other_wellbore_and_preserves_same_bore __
+
+client = <httpx.AsyncClient object at 0x7f98ee6d84d0>
+
+    async def test_procedure_program_link_rejects_other_wellbore_and_preserves_same_bore(client):
+        project, well, bore, section = await _create_well(client, name="Program bore isolation")
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+            json={"kind": "program", "title": "Bore-specific program", "project_id": project,
+                  "wellbore_id": bore, "payload": _program_payload(section)},
+        )
+        assert created.status_code == 201, created.text
+        program = created.json()
+        await _approve(client, program["artifact"]["id"], program["version"]["id"])
+        second = await client.post(f"/api/v1/wells/{well}/wellbores", headers=headers("well_manager"),
+                                   json={"name": "Other bore", "purpose": "sidetrack", "parent_wellbore_id": bore})
+        assert second.status_code == 201, second.text
+        body = {"kind": "procedure", "title": "Synthetic controlled procedure", "project_id": project,
+                "payload": _procedure_payload(), "linked_program_version_id": program["version"]["id"]}
+        wrong = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+                                  json={**body, "wellbore_id": second.json()["id"]})
+>       assert wrong.status_code == 422, wrong.text
+E       AssertionError: {"artifact":{"id":"art_01M8K4F0BP0QZ6N0MS44G4TZ3D","org_id":"org_01M8K4F08M43MVDGYH219Y8YK4","kind":"procedure","title":"Synthetic controlled procedure","code":null,"status":"draft","current_version":1,"owner":"usr_dev_engineer","project_id":"prj_01M8K4F08N09WJ4FZ9DB9X5GKD","well_id":"wel_01M8K4F08XEC5Y5XKVTQ7F84KK","wellbore_id":"wlb_01M8K4F0BE3XJRA4GVWWNWR620","section_id":null,"operation_id":null,"domain_pack":"drilling_engineering","created_at":"2026-11-29T07:49:10.134535+00:00","updated_at":"2026-11-29T07:49:10.134533+00:00"},"version":{"id":"artv_01M8K4F0BQ1DE2H1ZSZJXC2G73","artifact_id":"art_01M8K4F0BP0QZ6N0MS44G4TZ3D","version":1,"state":"draft","schema_key":"controlled_procedure","schema_version":1,"payload":{"purpose":"Synthetic controlled-procedure workflow fixture.","scope_statement":"Test-only scope; not an operating procedure.","prerequisites":[{"sequence":1,"requirement":"A human reviewer verifies the exact revision reference.","verification":"Compare the version ID and content hash in the controlled record.","source_references":[]}],"steps":[{"sequence":1,"title":"Verify the test record","instruction":"Read the versioned test record only; do not perform field work.","responsible_role":"test_reviewer","preconditions":["The fixture identifies itself as synthetic."],"hazards":["The test record could be mistaken for an approved field instruction."],"control_measures":["Keep the synthetic/not-accepted label visible."],"verification_criteria":["The immutable revision ID and hash are present."],"response_if_not_met":"Stop this test workflow and record the mismatch.","hold_point":true,"source_references":[]}],"stop_work_conditions":[{"sequence":1,"trigger":"A reader treats the synthetic record as field authorization.","immediate_response":"Stop; this record grants no operational authority.","escalation_role":"test_reviewer","source_references":[]}],"source_references":[]},"authored_by":"usr_dev_engineer","authored_at":"2026-11-29T07:49:10.132467+00:00","reviewed_by":null,"reviewed_at":null,"approved_by":null,"approved_at":null,"approval_request_id":null,"change_reason":"Initial draft","supersedes_version_id":null,"content_hash":"7a178cb9bcf6feb93a47224f9b1abfe0abc66fff7612b1a983fef81f81b7fcd2","validation_summary":{"source_lineage":[],"linked_program":{"artifact_id":"art_01M8K4F09QTSTG9ARXGYBRRZS4","version_id":"artv_01M8K4F09S9S3P9SN6J26T6D0X","version":1,"title":"Bore-specific program","code":null,"content_hash":"02bc885ce6ba6e0fc8ed1c50ba3e83824222d63256be386c5ecab6e5a03e8250","state_at_link":"approved","linked_at":"2026-11-29T07:49:10.134184+00:00"},"validation":null},"engine_run_ids":[],"created_at":"2026-11-29T07:49:10.135109+00:00"}}
+E       assert 201 == 422
+E        +  where 201 = <Response [201 Created]>.status_code
+
+tests/api/test_engineering_products_api.py:882: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-11-29T07:49:10.100418+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author/requester cannot perform the independent review", "request_id": "req_01M8K4F0AFJY0BGKSX8Z6T7JKN", "http_path": "/api/v1/engineering-products/art_01M8K4F09QTSTG9ARXGYBRRZS4/versions/artv_01M8K4F09S9S3P9SN6J26T6D0X/review", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8K4F09QTSTG9ARXGYBRRZS4/versions/artv_01M8K4F09S9S3P9SN6J26T6D0X/review"}
+{"ts": "2026-11-29T07:49:10.112749+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author, submitter and reviewer must not decide their own review", "request_id": "req_01M8K4F0AWRXMF25WQY7D3KB4S", "http_path": "/api/v1/engineering-products/art_01M8K4F09QTSTG9ARXGYBRRZS4/versions/artv_01M8K4F09S9S3P9SN6J26T6D0X/decision", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8K4F09QTSTG9ARXGYBRRZS4/versions/artv_01M8K4F09S9S3P9SN6J26T6D0X/decision"}
+------------------------------ Captured log call -------------------------------
+INFO     drillai.api.app:app.py:375 request rejected
+INFO     drillai.api.app:app.py:375 request rejected
+__ test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validation ___
+
+client = <httpx.AsyncClient object at 0x7f98ee9497d0>
+db = <drillai.db.session.Database object at 0x7f98ee925410>
+
+    async def test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validation(client, db):
+        project, well, bore, section = await _create_well(client, name="Legacy link revalidation")
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+            json={"kind": "program", "title": "Legacy scoped program", "project_id": project,
+                  "wellbore_id": bore, "payload": _program_payload(section)},
+        )
+        assert created.status_code == 201, created.text
+        program = created.json()
+        await _approve(client, program["artifact"]["id"], program["version"]["id"])
+        procedure = await client.post(
+            f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+            json={"kind": "procedure", "title": "Legacy scoped procedure", "project_id": project,
+                  "wellbore_id": bore, "payload": _procedure_payload(),
+                  "linked_program_version_id": program["version"]["id"]},
+        )
+        assert procedure.status_code == 201, procedure.text
+        artifact, version = procedure.json()["artifact"], procedure.json()["version"]
+        path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        valid = await client.post(f"{path}/validate", headers=headers("engineer"))
+        assert valid.status_code == 200 and valid.json()["validation"]["state"] in {"passed", "warnings"}
+        # Simulate a legacy, already-persisted mismatched link; the new authoring path rejects it.
+        second = await client.post(f"/api/v1/wells/{well}/wellbores", headers=headers("well_manager"),
+                                   json={"name": "Legacy other bore", "purpose": "sidetrack", "parent_wellbore_id": bore})
+        assert second.status_code == 201, second.text
+        async with db.session() as session:
+            persisted = (await session.execute(select(Artifact).where(Artifact.id == artifact["id"]))).scalar_one()
+            persisted.wellbore_id = second.json()["id"]
+            await session.commit()
+        readback = await client.get(f"/api/v1/engineering-products/{artifact['id']}", headers=headers("engineer"))
+>       assert readback.status_code == 200 and readback.json()["linked_program_current_state"] == "missing"
+E       AssertionError: assert (200 == 200 and 'approved' == 'missing'
+E        +  where 200 = <Response [200 OK]>.status_code
+E         
+E         - missing
+E         + approved)
+
+tests/api/test_engineering_products_api.py:921: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-11-29T07:49:10.228350+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author/requester cannot perform the independent review", "request_id": "req_01M8K4F0EFFHPB78Y3AQPGP325", "http_path": "/api/v1/engineering-products/art_01M8K4F0DQ1T4W3DJV3Q3X06PC/versions/artv_01M8K4F0DSP64EAGAYM92ZZETA/review", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8K4F0DQ1T4W3DJV3Q3X06PC/versions/artv_01M8K4F0DSP64EAGAYM92ZZETA/review"}
+{"ts": "2026-11-29T07:49:10.240736+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author, submitter and reviewer must not decide their own review", "request_id": "req_01M8K4F0EWWMFXRQPCVDT2KJ43", "http_path": "/api/v1/engineering-products/art_01M8K4F0DQ1T4W3DJV3Q3X06PC/versions/artv_01M8K4F0DSP64EAGAYM92ZZETA/decision", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8K4F0DQ1T4W3DJV3Q3X06PC/versions/artv_01M8K4F0DSP64EAGAYM92ZZETA/decision"}
+------------------------------ Captured log call -------------------------------
+INFO     drillai.api.app:app.py:375 request rejected
+INFO     drillai.api.app:app.py:375 request rejected
+____ test_program_scope_coverage_direction_including_section_and_operation _____
+
+    async def test_program_scope_coverage_direction_including_section_and_operation():
+        from types import SimpleNamespace
+    
+        from drillai.documents.scope import DocumentScope
+        from drillai.engineering.service import EngineeringProductService
+    
+        dimensions = ("project_id", "well_id", "wellbore_id", "section_id", "operation_id")
+        full = {field: f"{field}-a" for field in dimensions}
+        scope = DocumentScope(**full)
+        for field in dimensions:
+            wider = {**full, field: None}
+>           assert EngineeringProductService._program_scope_applies(SimpleNamespace(**wider), scope)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: type object 'EngineeringProductService' has no attribute '_program_scope_applies'
+
+tests/api/test_engineering_products_api.py:950: AttributeError
+=========================== short test summary info ============================
+FAILED tests/api/test_engineering_products_api.py::test_unlinked_procedure_is_a_draft_but_cannot_enter_review
+FAILED tests/api/test_engineering_products_api.py::test_procedure_program_link_rejects_other_wellbore_and_preserves_same_bore
+FAILED tests/api/test_engineering_products_api.py::test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validation
+FAILED tests/api/test_engineering_products_api.py::test_program_scope_coverage_direction_including_section_and_operation
+4 failed, 12 passed, 1 skipped in 6.20s

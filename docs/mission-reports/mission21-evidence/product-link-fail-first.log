@@ -1,0 +1,60 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+__________ test_unlinked_procedure_is_a_draft_but_cannot_enter_review __________
+
+client = <httpx.AsyncClient object at 0x7f75af7f8150>
+db = <drillai.db.session.Database object at 0x7f75af7b3250>
+
+    async def test_unlinked_procedure_is_a_draft_but_cannot_enter_review(client, db):
+        project, well, bore, _ = await _create_well(client, name="Unlinked procedure")
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+            json={"kind": "procedure", "title": "Unlinked synthetic draft", "project_id": project,
+                  "wellbore_id": bore, "payload": _procedure_payload()},
+        )
+        assert created.status_code == 201, created.text
+        artifact, version = created.json()["artifact"], created.json()["version"]
+        path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        validated = await client.post(f"{path}/validate", headers=headers("engineer"))
+        assert validated.status_code == 200, validated.text
+>       assert validated.json()["validation"]["state"] == "blocked"
+E       AssertionError: assert 'warnings' == 'blocked'
+E         
+E         - blocked
+E         + warnings
+
+tests/api/test_engineering_products_api.py:856: AssertionError
+__ test_procedure_program_link_rejects_other_wellbore_and_preserves_same_bore __
+
+client = <httpx.AsyncClient object at 0x7f75adf75c90>
+
+    async def test_procedure_program_link_rejects_other_wellbore_and_preserves_same_bore(client):
+        project, well, bore, section = await _create_well(client, name="Program bore isolation")
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+            json={"kind": "program", "title": "Bore-specific program", "project_id": project,
+                  "wellbore_id": bore, "payload": _program_payload(section)},
+        )
+        assert created.status_code == 201, created.text
+        program = created.json()
+        await _approve(client, program["artifact"]["id"], program["version"]["id"])
+        second = await client.post(f"/api/v1/wells/{well}/wellbores", headers=headers("well_manager"),
+                                   json={"name": "Other bore", "purpose": "sidetrack"})
+>       assert second.status_code == 201, second.text
+E       AssertionError: {"error":{"code":"platform.validation_failed","message":"a sidetrack wellbore must name the wellbore it was drilled from","retryable":false,"details":{"field":"parent_wellbore_id","purpose":"sidetrack","derived_purposes":["bypass","reentry","sidetrack"]},"trace_id":"req_01M8K43GXKFVF4J4JYM6F85G0H"}}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/api/test_engineering_products_api.py:877: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-11-29T07:42:53.843391+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author/requester cannot perform the independent review", "request_id": "req_01M8K43GWCS3QG7XB0PBCC4CJ8", "http_path": "/api/v1/engineering-products/art_01M8K43GVHJGNGRVCEP9GVV7R7/versions/artv_01M8K43GVJGD47SEVGJJBWJGT6/review", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8K43GVHJGNGRVCEP9GVV7R7/versions/artv_01M8K43GVJGD47SEVGJJBWJGT6/review"}
+{"ts": "2026-11-29T07:42:53.860904+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author, submitter and reviewer must not decide their own review", "request_id": "req_01M8K43GWYPDNE86MHBK4HAXVP", "http_path": "/api/v1/engineering-products/art_01M8K43GVHJGNGRVCEP9GVV7R7/versions/artv_01M8K43GVJGD47SEVGJJBWJGT6/decision", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8K43GVHJGNGRVCEP9GVV7R7/versions/artv_01M8K43GVJGD47SEVGJJBWJGT6/decision"}
+{"ts": "2026-11-29T07:42:53.878302+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a sidetrack wellbore must name the wellbore it was drilled from", "request_id": "req_01M8K43GXKFVF4J4JYM6F85G0H", "http_path": "/api/v1/wells/wel_01M8K43GTJS19C41XJTEC4WJHK/wellbores", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M8K43GTJS19C41XJTEC4WJHK/wellbores"}
+------------------------------ Captured log call -------------------------------
+INFO     drillai.api.app:app.py:375 request rejected
+INFO     drillai.api.app:app.py:375 request rejected
+INFO     drillai.api.app:app.py:375 request rejected
+=========================== short test summary info ============================
+FAILED tests/api/test_engineering_products_api.py::test_unlinked_procedure_is_a_draft_but_cannot_enter_review
+FAILED tests/api/test_engineering_products_api.py::test_procedure_program_link_rejects_other_wellbore_and_preserves_same_bore
+2 failed, 13 deselected in 3.78s
