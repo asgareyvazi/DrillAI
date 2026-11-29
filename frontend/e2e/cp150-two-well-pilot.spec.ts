@@ -839,7 +839,7 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
   expect(rejectedCrossWellLink.status(), 'a procedure in well A must not link a well B program revision').toBe(422)
   const rejectedLinkBody = await rejectedCrossWellLink.json() as { error: { code: string; message: string } }
   expect(rejectedLinkBody.error.code).toBe('platform.validation_failed')
-  expect(rejectedLinkBody.error.message).toContain('different well')
+  expect(rejectedLinkBody.error.message).toBe("the linked program's scope does not cover the procedure scope")
   expect(rejectedLinkBody.error.message).not.toContain(wellB.well_name)
 
   await selectRole(page, 'engineer')
