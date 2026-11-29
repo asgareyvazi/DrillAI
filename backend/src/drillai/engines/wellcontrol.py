@@ -36,7 +36,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from drillai.engines.contract import ConstraintViolation, EngineResult, EngineSpec, FunctionEngine
 from drillai.engines.registry import register_engine
@@ -79,9 +79,21 @@ class KillSheetInput(BaseModel):
     input_provenance: dict[str, str] | None = None
     schedule_points: int = Field(
         default=5,
-        description="number of interpolated pressure-schedule points",
+        ge=0,
+        le=100,
+        strict=True,
+        description="number of interpolated pressure-schedule points; bounded for resource safety",
         json_schema_extra={"unit": "1"},
     )
+
+    @model_validator(mode="after")
+    def validate_shoe_geometry(self) -> KillSheetInput:
+        if self.casing_shoe_tvd_si is not None and self.casing_shoe_tvd_si > self.tvd_si:
+            raise ValueError("the shoe model requires casing shoe TVD at or above the bit TVD")
+        if (self.strokes_to_bit is not None and self.strokes_surface_to_bit is not None
+                and self.strokes_to_bit != self.strokes_surface_to_bit):
+            raise ValueError("strokes_to_bit and strokes_surface_to_bit must agree when both are supplied")
+        return self
 
 
 class KillSheetRow(BaseModel):
@@ -166,6 +178,13 @@ def compute_kill_sheet(inputs: KillSheetInput) -> EngineResult:
     ann_strokes = inputs.annulus_strokes
     total_kill_strokes: float | None = None
     schedule: list[KillSheetRow] = []
+    if not strokes_to_bit or strokes_to_bit <= 0 or not ann_strokes or ann_strokes <= 0:
+        warnings.append("strokes_to_bit and annulus_strokes must both be positive for a complete kill schedule")
+        violations.append(ConstraintViolation(
+            name="kill_schedule_incomplete",
+            message="The complete kill schedule and total circulation time cannot be established from missing strokes.",
+            severity="error",
+        ))
 
     if strokes_to_bit and strokes_to_bit > 0:
         if inputs.method == "wait_and_weight":
@@ -212,8 +231,6 @@ def compute_kill_sheet(inputs: KillSheetInput) -> EngineResult:
                         mud_weight_si=kill_mw,
                     )
                 )
-            else:
-                total_kill_strokes = strokes_to_bit
         else:
             # True two-circulation Driller's Method:
             # Circulation 1: circulate out the influx with original mud holding constant drillpipe pressure = ICP
@@ -250,32 +267,32 @@ def compute_kill_sheet(inputs: KillSheetInput) -> EngineResult:
                         mud_weight_si=inputs.current_mud_weight_si,
                     )
                 )
-            # Circulation 2: displace drillstring with kill mud stepping linearly ICP -> FCP over strokes_to_bit
-            for index in range(1, inputs.schedule_points + 1):
-                fraction = index / (inputs.schedule_points + 1)
-                strokes = c1_end + strokes_to_bit * fraction
-                pressure = icp - (icp - fcp) * fraction
-                mud_weight = inputs.current_mud_weight_si + (kill_mw - inputs.current_mud_weight_si) * fraction
+                # Circulation 2 starts only after a known circulation 1 displacement. Do not
+                # invent its stroke offset when annulus displacement is missing.
+                for index in range(1, inputs.schedule_points + 1):
+                    fraction = index / (inputs.schedule_points + 1)
+                    strokes = c1_end + strokes_to_bit * fraction
+                    pressure = icp - (icp - fcp) * fraction
+                    mud_weight = inputs.current_mud_weight_si + (kill_mw - inputs.current_mud_weight_si) * fraction
+                    schedule.append(
+                        KillSheetRow(
+                            phase="circulation_2_pump_kill_mud",
+                            strokes=round(strokes, 1),
+                            pressure_si=pressure,
+                            pressure_kpa=pressure / 1000.0,
+                            mud_weight_si=mud_weight,
+                        )
+                    )
+                c2_bit = c1_end + strokes_to_bit
                 schedule.append(
                     KillSheetRow(
-                        phase="circulation_2_pump_kill_mud",
-                        strokes=round(strokes, 1),
-                        pressure_si=pressure,
-                        pressure_kpa=pressure / 1000.0,
-                        mud_weight_si=mud_weight,
+                        phase="circulation_2_kill_mud_at_bit",
+                        strokes=round(c2_bit, 1),
+                        pressure_si=fcp,
+                        pressure_kpa=fcp / 1000.0,
+                        mud_weight_si=kill_mw,
                     )
                 )
-            c2_bit = c1_end + strokes_to_bit
-            schedule.append(
-                KillSheetRow(
-                    phase="circulation_2_kill_mud_at_bit",
-                    strokes=round(c2_bit, 1),
-                    pressure_si=fcp,
-                    pressure_kpa=fcp / 1000.0,
-                    mud_weight_si=kill_mw,
-                )
-            )
-            if ann_strokes and ann_strokes > 0:
                 total_kill_strokes = c2_bit + ann_strokes
                 schedule.append(
                     KillSheetRow(
@@ -286,8 +303,6 @@ def compute_kill_sheet(inputs: KillSheetInput) -> EngineResult:
                         mud_weight_si=kill_mw,
                     )
                 )
-            else:
-                total_kill_strokes = c2_bit
     else:
         warnings.append("strokes to bit not provided: pressure schedule cannot be tabulated")
 
@@ -303,24 +318,38 @@ def compute_kill_sheet(inputs: KillSheetInput) -> EngineResult:
             * GRAVITY
             * inputs.casing_shoe_tvd_si,
         )
-        shoe_pressure = inputs.current_mud_weight_si * GRAVITY * inputs.casing_shoe_tvd_si + (inputs.sicp_si or 0.0)
-        shoe_margin = inputs.shoe_fracture_mud_weight_si * GRAVITY * inputs.casing_shoe_tvd_si - shoe_pressure
-        if shoe_pressure > inputs.shoe_fracture_mud_weight_si * GRAVITY * inputs.casing_shoe_tvd_si:
-            violations.append(
-                ConstraintViolation(
-                    name="shoe_fracture_exceeded",
-                    message=(
-                        f"pressure at the casing shoe {shoe_pressure / 1e6:.2f} MPa exceeds the fracture pressure "
-                        f"{(inputs.shoe_fracture_mud_weight_si * GRAVITY * inputs.casing_shoe_tvd_si) / 1e6:.2f} MPa"
-                    ),
-                    severity="error",
-                    actual=shoe_pressure,
-                    unit="Pa",
-                    source="casing shoe",
+        if inputs.sicp_si is None:
+            warnings.append("SICP is missing: shoe pressure and shoe margin cannot be assessed")
+            violations.append(ConstraintViolation(
+                name="shoe_pressure_unassessed",
+                message="Missing SICP prevents the declared static shoe-pressure check.",
+                severity="error",
+            ))
+        else:
+            # This is an approximation using a uniform mud column, not an observed shoe pressure.
+            shoe_pressure = inputs.current_mud_weight_si * GRAVITY * inputs.casing_shoe_tvd_si + inputs.sicp_si
+            shoe_margin = inputs.shoe_fracture_mud_weight_si * GRAVITY * inputs.casing_shoe_tvd_si - shoe_pressure
+            if shoe_pressure > inputs.shoe_fracture_mud_weight_si * GRAVITY * inputs.casing_shoe_tvd_si:
+                violations.append(
+                    ConstraintViolation(
+                        name="shoe_fracture_exceeded",
+                        message=(
+                            f"estimated pressure at the casing shoe {shoe_pressure / 1e6:.2f} MPa exceeds the fracture pressure "
+                            f"{(inputs.shoe_fracture_mud_weight_si * GRAVITY * inputs.casing_shoe_tvd_si) / 1e6:.2f} MPa"
+                        ),
+                        severity="error",
+                        actual=shoe_pressure,
+                        unit="Pa",
+                        source="casing shoe",
+                    )
                 )
-            )
     else:
         warnings.append("casing shoe fracture data not supplied: MAASP and shoe margin are unavailable")
+        violations.append(ConstraintViolation(
+            name="shoe_pressure_unassessed",
+            message="Missing shoe depth or fracture data prevents the declared shoe-pressure check.",
+            severity="error",
+        ))
 
     mud_weight_margin = None
     if max_allowable_mw is not None:
@@ -370,6 +399,7 @@ def compute_kill_sheet(inputs: KillSheetInput) -> EngineResult:
         "kill mud weight = OMW + SIDPP/(g × TVD)",
         "MAASP = (fracture MW − OMW) × g × shoe TVD",
         "FCP = KRP × (KMW / OMW) assumes KRP is drillstring/bit friction dominated with negligible annular friction",
+        "shoe pressure is an estimated static uniform-mud-column model, not a measured downhole pressure",
         "mud_weight_margin_si is static shoe mud-weight margin (kg/m3), distinct from volumetric_kick_tolerance_si (m3)",
         "input provenance labels are operator declarations only; this engine does not verify source records or signatures",
     ]
@@ -409,13 +439,13 @@ def compute_kill_sheet(inputs: KillSheetInput) -> EngineResult:
         time_to_kill_si=time_to_kill,
         notes=notes,
     )
-    return EngineResult(outputs=outputs, warnings=warnings, violations=violations, assumptions_applied=notes[:5])
+    return EngineResult(outputs=outputs, warnings=warnings, violations=violations, assumptions_applied=notes[:6])
 
 
 KILL_SHEET_SPEC = EngineSpec(
     key="well_control.kill_sheet",
     name="Well control kill sheet (Wait-and-Weight & Driller's Method)",
-    version="1.2.0",
+    version="1.3.0",
     domain_pack="Well Control Pack",
     category="well_control",
     summary=(
@@ -435,6 +465,7 @@ KILL_SHEET_SPEC = EngineSpec(
         "kill rate pressure (KRP) measured at the slow kill rate and dominated by drillstring/bit friction",
         "no annular friction while shut in and negligible annular friction during kill circulation",
         "volumetric_kick_tolerance_si (when computed) uses a preliminary single-bubble unmigrated balance at the casing shoe",
+        "shoe pressure uses a uniform current-mud column and measured SICP; it is not a measured shoe pressure",
     ),
     limitations=(
         "does not model multi-phase gas expansion, real-gas Z-factor compressibility, or oil-based mud gas solubility",

@@ -25334,7 +25334,8 @@
         "single influx, steady-state shut-in pressures",
         "kill rate pressure (KRP) measured at the slow kill rate and dominated by drillstring/bit friction",
         "no annular friction while shut in and negligible annular friction during kill circulation",
-        "volumetric_kick_tolerance_si (when computed) uses a preliminary single-bubble unmigrated balance at the casing shoe"
+        "volumetric_kick_tolerance_si (when computed) uses a preliminary single-bubble unmigrated balance at the casing shoe",
+        "shoe pressure uses a uniform current-mud column and measured SICP; it is not a measured shoe pressure"
       ],
       "dependencies": [
         "wellbore.geometry",
@@ -25501,7 +25502,9 @@
           },
           "schedule_points": {
             "default": 5,
-            "description": "number of interpolated pressure-schedule points",
+            "description": "number of interpolated pressure-schedule points; bounded for resource safety",
+            "maximum": 100,
+            "minimum": 0,
             "title": "Schedule Points",
             "type": "integer",
             "unit": "1"
@@ -25949,7 +25952,7 @@
       "registry_self_declaration": "needs_field_validation",
       "source": "backend/src/drillai/engines/wellcontrol.py",
       "source_function": "compute_kill_sheet",
-      "source_sha256_lf": "00ad181423c078d74c72dac07a870aaecc2be5d7050f7f0993b86c5b6f560dc8",
+      "source_sha256_lf": "d4b22648b931bb3181d3be8a319dd57a1c79a6f389677eafa87022e16ad40614",
       "status": "NEEDS_FIELD_VALIDATION",
       "summary": "Kill mud weight, ICP/FCP, Wait-and-Weight (single-circulation) or Driller's-method (two-circulation) pressure schedule, MAASP, static shoe mud-weight margin, and preliminary single-bubble volumetric kick tolerance.",
       "ui": "frontend/src/pages/engineering/EngineeringWorkspace.tsx (generic runner)",
@@ -26286,7 +26289,7 @@
           },
           "schedule_points": {
             "canonical_unit": "1",
-            "description": "number of interpolated pressure-schedule points",
+            "description": "number of interpolated pressure-schedule points; bounded for resource safety",
             "description_status": "declared",
             "dimension": "dimensionless",
             "display_units": {
@@ -27809,7 +27812,7 @@
         "unknown_unit_policy": "unknown values are shown without conversion; no unit is inferred",
         "violation_fields": {}
       },
-      "version": "1.2.0"
+      "version": "1.3.0"
     },
     {
       "api": "/api/v1/registry/engines/{engine_key}/run",

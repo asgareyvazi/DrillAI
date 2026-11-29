@@ -102,9 +102,10 @@ def test_missing_shoe_data_is_announced(engines):
 
 
 def test_kill_time_from_strokes_and_rate(engines):
-    _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input())
+    _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input(annulus_strokes=1000.0))
     output = result.outputs
-    assert output.time_to_kill_si == pytest.approx(2000.0 * 0.02 / 0.02)
+    assert output.total_kill_strokes == pytest.approx(3000.0)
+    assert output.time_to_kill_si == pytest.approx(3000.0 * 0.02 / 0.02)
 
 
 def test_sicp_much_above_sidpp_is_challenged(engines):
@@ -340,3 +341,64 @@ def test_wall_thickness_that_leaves_no_bore_is_rejected(engines):
 
     with pytest.raises(EngineInputInvalid):
         engines.execute("tubulars.api_5c3", {"segments": [_segment(7.0, -0.1, 80_000)]})
+
+
+def test_missing_sicp_never_fabricates_shoe_pressure_or_margin(engines):
+    _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input(sicp_si=None))
+    assert result.outputs.maasp_si == pytest.approx((1800.0 - 1200.0) * GRAVITY * 1500.0)
+    assert result.outputs.shoe_pressure_at_kick_si is None
+    assert result.outputs.shoe_margin_si is None
+    assert any("SICP" in warning and "shoe" in warning for warning in result.warnings)
+    assert any(v.name == "shoe_pressure_unassessed" and v.severity == "error" for v in result.violations)
+    assert result.is_feasible is False
+
+
+def test_measured_zero_sicp_is_distinct_from_missing_sicp(engines):
+    _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input(sicp_si=0.0))
+    assert result.outputs.shoe_pressure_at_kick_si == pytest.approx(1200.0 * GRAVITY * 1500.0)
+    assert result.outputs.shoe_margin_si == pytest.approx((1800.0 - 1200.0) * GRAVITY * 1500.0)
+
+
+@pytest.mark.parametrize("method", ["wait_and_weight", "drillers_method"])
+def test_missing_annulus_strokes_never_claims_total_kill_time(engines, method):
+    _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input(method=method))
+    assert result.outputs.schedule
+    assert result.outputs.total_kill_strokes is None
+    assert result.outputs.time_to_kill_si is None
+    assert any("annulus_strokes" in warning for warning in result.warnings)
+    assert any(v.name == "kill_schedule_incomplete" and v.severity == "error" for v in result.violations)
+    assert result.is_feasible is False
+    if method == "drillers_method":
+        assert all(not row.phase.startswith("circulation_2_") for row in result.outputs.schedule)
+
+
+@pytest.mark.parametrize("schedule_points", [-1, 101, True])
+def test_kill_sheet_schedule_generation_is_bounded(engines, schedule_points):
+    from drillai.core.errors import EngineInputInvalid
+
+    with pytest.raises(EngineInputInvalid):
+        engines.execute("well_control.kill_sheet", _kill_sheet_input(schedule_points=schedule_points))
+
+
+def test_shoe_below_bit_is_not_silently_treated_as_valid_shoe_model(engines):
+    from drillai.core.errors import EngineInputInvalid
+
+    with pytest.raises(EngineInputInvalid):
+        engines.execute("well_control.kill_sheet", _kill_sheet_input(casing_shoe_tvd_si=2500.0))
+
+
+def test_conflicting_stroke_aliases_are_rejected_not_silently_preferred(engines):
+    from drillai.core.errors import EngineInputInvalid
+
+    with pytest.raises(EngineInputInvalid):
+        engines.execute("well_control.kill_sheet", _kill_sheet_input(strokes_surface_to_bit=2200.0))
+
+
+def test_equal_stroke_aliases_and_completed_two_cycle_time(engines):
+    _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input(
+        method="drillers_method", strokes_surface_to_bit=2000.0, annulus_strokes=1000.0,
+    ))
+    assert result.is_feasible
+    assert result.outputs.total_kill_strokes == pytest.approx(6000.0)
+    assert result.outputs.time_to_kill_si == pytest.approx(6000.0 * 0.02 / 0.02)
+    assert result.outputs.schedule[-1].strokes == pytest.approx(6000.0)

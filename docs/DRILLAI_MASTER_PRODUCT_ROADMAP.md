@@ -65,7 +65,7 @@ The following table is generated from the runtime registry and source files by `
 | `trajectory.minimum_curvature` | 1.3.0 | formula_derived | `backend/src/drillai/engines/trajectory.py` | `c6a6fb1063b9d69b87f9d5d284f38eb25b431b6cfe3f5525378727befc2d493c` |
 | `tubulars.api_5c3` | 1.1.0 | needs_field_validation | `backend/src/drillai/engines/tubulars.py` | `3bdc50ef9b0b7044710ea49ffca1d3ad55dbd4759571b96219f9590bb61f5a36` |
 | `twin.reconciliation` | 1.2.0 | formula_derived | `backend/src/drillai/engines/twin.py` | `5c56256b8f813f531e4aa9e1f771679f93e9297f332d3054e00cda56dc464386` |
-| `well_control.kill_sheet` | 1.2.0 | needs_field_validation | `backend/src/drillai/engines/wellcontrol.py` | `00ad181423c078d74c72dac07a870aaecc2be5d7050f7f0993b86c5b6f560dc8` |
+| `well_control.kill_sheet` | 1.3.0 | needs_field_validation | `backend/src/drillai/engines/wellcontrol.py` | `d4b22648b931bb3181d3be8a319dd57a1c79a6f389677eafa87022e16ad40614` |
 | `wellbore.capacity` | 1.4.0 | formula_derived | `backend/src/drillai/engines/fluids.py` | `ca7ee68be98a7c81a433746330ee0c99e3d759de83410d9ec791deff0e445363` |
 <!-- END GENERATED ENGINE REGISTRY -->
 

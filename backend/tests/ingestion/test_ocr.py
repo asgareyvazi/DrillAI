@@ -206,7 +206,8 @@ def test_tesseract_tsv_preserves_engine_word_order_and_calculates_line_evidence(
         _word(left=100, top=100, width=50, height=15, conf="90", text="mud"),
         _word(left=50, top=98, width=30, height=17, conf="80", text="weight"),
         _word(line=2, left=50, top=130, width=45, height=15, conf="100", text="12.4"),
-        ["4", "1", "1", "1", "1", "0", "10", "10", "20", "10", "-1", "parent row"],
+        # Tesseract emits empty text for non-word structural rows.
+        ["4", "1", "1", "1", "1", "0", "10", "10", "20", "10", "-1", ""],
     ]
 
     lines = parse_tesseract_tsv(_tsv(rows))
@@ -387,7 +388,7 @@ def test_tesseract_cli_adapter_uses_stdin_and_bounds_child_output(tmp_path: Path
         languages="eng,fas", executable=str(script), timeout_seconds=5, max_output_bytes=1024
     )
     assert provider.availability() == (True, None)
-    assert provider.version == "tesseract-cli-tsv-v12; tesseract 5.3.0"
+    assert provider.version == "tesseract-cli-tsv-v13; tesseract 5.3.0"
     lines = provider.recognize(b"png-contract")
     assert len(lines) == 1
     assert lines[0].text == "Drill"
@@ -639,7 +640,7 @@ def test_tesseract_diagnostics_verify_languages_and_capture_runtime_version(monk
     assert diagnostics["available_languages"] == ["eng"]
     assert diagnostics["missing_languages"] == ["fas"]
     assert diagnostics["reason"] == "Tesseract is missing configured language data: fas"
-    assert provider.version == "tesseract-cli-tsv-v12; tesseract 5.4.1"
+    assert provider.version == "tesseract-cli-tsv-v13; tesseract 5.4.1"
 
 
 def test_tesseract_diagnostic_version_rejects_path_or_untrusted_process_text(monkeypatch) -> None:
@@ -708,9 +709,9 @@ def test_tesseract_runtime_diagnostics_are_cached_across_provider_instances(monk
     second = second_provider.diagnostics()
     second["available_languages"].append("tampered")
 
-    assert first_version == "tesseract-cli-tsv-v12; tesseract 5.4.1"
+    assert first_version == "tesseract-cli-tsv-v13; tesseract 5.4.1"
     assert calls == ["--version", "--list-langs"]
-    assert second_provider.version == "tesseract-cli-tsv-v12; tesseract 5.4.1"
+    assert second_provider.version == "tesseract-cli-tsv-v13; tesseract 5.4.1"
     assert first["available_languages"] == ["eng", "fas"]
 
 
@@ -962,3 +963,25 @@ def test_malformed_word_evidence_marks_pdf_page_failed_without_partial_text():
     assert parsed.pages[0].text == ""
     assert parsed.metadata["ocr_required_pages"] == [1]
     assert any("invalid word evidence" in warning for warning in parsed.warnings)
+
+
+@pytest.mark.parametrize("level", ["", "0", "6", "five", " 5", "05"])
+def test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid(level):
+    row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+    row[0] = level
+    with pytest.raises(OcrUnavailable, match="level"):
+        parse_tesseract_tsv(_tsv([_word(left=1, top=1, width=10, height=10, conf="90", text="valid"), row]))
+
+
+@pytest.mark.parametrize("level", ["1", "2", "3", "4"])
+def test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it(level):
+    row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+    row[0] = level
+    with pytest.raises(OcrUnavailable, match="parent"):
+        parse_tesseract_tsv(_tsv([row]))
+
+
+def test_tesseract_tsv_accepts_empty_parent_rows_and_preserves_valid_words():
+    parents = [[str(level), "1", "0", "0", "0", "0", "0", "0", "100", "100", "-1", ""] for level in range(1, 5)]
+    lines = parse_tesseract_tsv(_tsv([*parents, _word(left=1, top=2, width=30, height=10, conf="88", text="Drill")]))
+    assert [line.text for line in lines] == ["Drill"]

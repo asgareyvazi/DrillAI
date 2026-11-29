@@ -44,7 +44,7 @@ DIAGNOSTIC_TIMEOUT_SECONDS = 3.0
 # Reaping must itself be bounded: a kill request is not proof that a child has exited.
 # This is a cleanup bound, not an end-to-end document deadline or process-tree guarantee.
 PROCESS_REAP_TIMEOUT_SECONDS = 1.0
-TESSERACT_ADAPTER_VERSION = "tesseract-cli-tsv-v12"
+TESSERACT_ADAPTER_VERSION = "tesseract-cli-tsv-v13"
 TESSERACT_PAGE_SEGMENTATION_MODE = 6
 TESSERACT_TWO_COLUMN_PAGE_SEGMENTATION_MODE = 11
 TESSERACT_LANGUAGE_ROUTING_POLICY = (
@@ -357,7 +357,12 @@ def parse_tesseract_tsv(data: bytes) -> list[OcrLine]:
             # token to a valid source box or silently omit an ambiguous word.
             if None in row:
                 raise OcrUnavailable("Tesseract returned a TSV row with ambiguous columns")
-            if row.get("level") != "5":
+            level = row.get("level")
+            if level not in {"1", "2", "3", "4", "5"}:
+                raise OcrUnavailable("Tesseract returned an invalid TSV level")
+            if level != "5":
+                if (row.get("text") or "").strip():
+                    raise OcrUnavailable("Tesseract returned unexpected text in a TSV parent row")
                 continue
             if any(row.get(column) is None for column in _REQUIRED_TSV_COLUMNS):
                 raise OcrUnavailable("Tesseract returned incomplete word evidence")

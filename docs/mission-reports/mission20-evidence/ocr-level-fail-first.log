@@ -1,0 +1,134 @@
+FFFFFFFFFF.                                                              [100%]
+=================================== FAILURES ===================================
+_ test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[] _
+
+level = ''
+
+    @pytest.mark.parametrize("level", ["", "0", "6", "five", " 5", "05"])
+    def test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="level"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:971: Failed
+_ test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[0] _
+
+level = '0'
+
+    @pytest.mark.parametrize("level", ["", "0", "6", "five", " 5", "05"])
+    def test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="level"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:971: Failed
+_ test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[6] _
+
+level = '6'
+
+    @pytest.mark.parametrize("level", ["", "0", "6", "five", " 5", "05"])
+    def test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="level"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:971: Failed
+_ test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[five] _
+
+level = 'five'
+
+    @pytest.mark.parametrize("level", ["", "0", "6", "five", " 5", "05"])
+    def test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="level"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:971: Failed
+_ test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[ 5] _
+
+level = ' 5'
+
+    @pytest.mark.parametrize("level", ["", "0", "6", "five", " 5", "05"])
+    def test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="level"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:971: Failed
+_ test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[05] _
+
+level = '05'
+
+    @pytest.mark.parametrize("level", ["", "0", "6", "five", " 5", "05"])
+    def test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="level"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:971: Failed
+____ test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it[1] _____
+
+level = '1'
+
+    @pytest.mark.parametrize("level", ["1", "2", "3", "4"])
+    def test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="parent"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:979: Failed
+____ test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it[2] _____
+
+level = '2'
+
+    @pytest.mark.parametrize("level", ["1", "2", "3", "4"])
+    def test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="parent"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:979: Failed
+____ test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it[3] _____
+
+level = '3'
+
+    @pytest.mark.parametrize("level", ["1", "2", "3", "4"])
+    def test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="parent"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:979: Failed
+____ test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it[4] _____
+
+level = '4'
+
+    @pytest.mark.parametrize("level", ["1", "2", "3", "4"])
+    def test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it(level):
+        row = _word(left=10, top=10, width=20, height=10, conf="90", text="lost")
+        row[0] = level
+>       with pytest.raises(OcrUnavailable, match="parent"):
+E       Failed: DID NOT RAISE OcrUnavailable
+
+tests/ingestion/test_ocr.py:979: Failed
+=========================== short test summary info ============================
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[0]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[6]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[five]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[ 5]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_malformed_level_even_when_other_words_are_valid[05]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it[1]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it[2]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it[3]
+FAILED tests/ingestion/test_ocr.py::test_tesseract_tsv_rejects_text_bearing_parent_without_dropping_it[4]
+10 failed, 1 passed, 39 deselected in 0.66s

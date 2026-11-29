@@ -1343,3 +1343,45 @@ async def test_power_law_pipe_api_persists_scoped_run_and_rejects_out_of_range(c
     assert matches[0]["outputs"] == body["result"]
     async with client._transport.app.state.database.session() as session:
         assert (await session.execute(select(func.count()).select_from(EngineRun))).scalar_one() == 1
+
+
+async def test_kill_sheet_api_preserves_incomplete_assessment_and_rejects_conflicts(client):
+    """Real HTTP and persisted audit never turn missing shut-in data into a safe result."""
+    from sqlalchemy import select
+
+    from drillai.db.models import EngineRun
+
+    _, well_id = await _create_project_and_well(client)
+    inputs = {
+        "tvd_si": 2000.0, "current_mud_weight_si": 1200.0, "sidpp_si": 3e6,
+        "slow_circulating_pressure_si": 5e6, "strokes_to_bit": 2000.0,
+        "casing_shoe_tvd_si": 1500.0, "shoe_fracture_mud_weight_si": 1800.0,
+        "pump_output_per_stroke_si": 0.02, "kill_rate_si": 0.02,
+    }
+    response = await client.post(
+        "/api/v1/registry/engines/well_control.kill_sheet/run", headers=headers(),
+        json={"well_id": well_id, "inputs": inputs},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["engine_version"] == "1.3.0"
+    assert body["is_feasible"] is False
+    assert body["result"]["shoe_pressure_at_kick_si"] is None
+    assert body["result"]["shoe_margin_si"] is None
+    assert body["result"]["total_kill_strokes"] is None
+    assert body["result"]["time_to_kill_si"] is None
+    assert {v["name"] for v in body["violations"]} >= {"shoe_pressure_unassessed", "kill_schedule_incomplete"}
+    async with client._transport.app.state.database.session() as session:
+        row = (await session.execute(select(EngineRun).where(EngineRun.id == body["engine_run_id"]))).scalar_one()
+        assert row.status == "succeeded_with_violations"
+        assert row.is_feasible is False
+        assert row.outputs["shoe_pressure_at_kick_si"] is None
+        assert row.outputs["time_to_kill_si"] is None
+        assert row.outputs_hash == body["outputs_hash"]
+    rejected = await client.post(
+        "/api/v1/registry/engines/well_control.kill_sheet/run", headers=headers(),
+        json={"well_id": well_id, "inputs": {**inputs, "strokes_surface_to_bit": 2200.0}},
+    )
+    assert rejected.status_code == 422, rejected.text
+    async with client._transport.app.state.database.session() as session:
+        assert len((await session.execute(select(EngineRun).where(EngineRun.well_id == well_id))).scalars().all()) == 1
