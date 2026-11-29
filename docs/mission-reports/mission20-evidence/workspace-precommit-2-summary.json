@@ -1,0 +1,31 @@
+{
+  "scope": "pre-second-commit working tree after staging; not a post-commit snapshot or CI certification",
+  "excluded": [
+    ".git and internals",
+    "this manifest and summary to avoid self-reference"
+  ],
+  "sha256": "cc69d439fd25e97e1ea362043e55c9ad948e581c7d3448300f87290072f094bb",
+  "counts": {
+    "tracked": 1022,
+    "directory": 105,
+    "untracked": 24
+  },
+  "errors": [],
+  "missing_start_paths_excluding_git": [],
+  "inherited_content_type_mode_or_size_changed": [
+    "README.md",
+    "backend/src/drillai/engines/wellcontrol.py",
+    "backend/src/drillai/ingestion/ocr.py",
+    "backend/tests/api/test_api.py",
+    "backend/tests/engines/test_safety_engines.py",
+    "backend/tests/ingestion/test_ocr.py",
+    "ci/test-inventory.json",
+    "docs/DRILLAI_MASTER_PRODUCT_ROADMAP.md",
+    "docs/ENGINEERING_CAPABILITY_CATALOGUE.en.md",
+    "docs/ENGINEERING_CAPABILITY_CATALOGUE.fa.md",
+    "docs/ENGINEERING_CAPABILITY_CATALOGUE.json",
+    "scripts/verify_synthetic_ocr_quality.py"
+  ],
+  "new_untracked_ignored_unknown_files": [],
+  "note": "Git internals and two self-referential output files excluded; original and first precommit snapshots retained. No tests executed on the original checkout after the first snapshot."
+}
