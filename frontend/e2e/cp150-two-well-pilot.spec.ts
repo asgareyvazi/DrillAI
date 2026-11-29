@@ -1154,5 +1154,49 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
     field_acceptance: 'not_established',
   })
 
+  // Real browser to API to persisted engine-backed draft for each isolated synthetic well.
+  for (const [index, fixture] of [wellA, wellB].entries()) {
+    const sectionResponse = await request.post(`/api/v1/wellbores/${fixture.wellbore_id}/sections`, {
+      headers: { 'X-Dev-Roles': 'engineer' },
+      data: { sequence: 1, name: `Synthetic capacity section ${index}`, hole_diameter_si: 0.2159,
+        planned_top_md_si: 0, planned_bottom_md_si: 100 },
+    })
+    expect(sectionResponse.status()).toBe(201)
+    const masterSection = await sectionResponse.json() as { id: string }
+    await page.goto(`/wells/${encodeURIComponent(fixture.well_id)}/engineering-products`)
+    await selectRole(page, 'engineer')
+    await page.getByRole('button', { name: 'Create product', exact: true }).click()
+    await page.getByTestId('product-title').fill(`Synthetic generated scenario ${index} ${runId}`)
+    await page.getByTestId('product-code').fill(`CP150-CAP-${index}-${runId}`)
+    await page.getByTestId('product-wellbore').selectOption(fixture.wellbore_id)
+    await page.getByRole('button', { name: 'Add section', exact: true }).click()
+    const section = page.getByTestId('program-section')
+    await section.getByLabel('Program section name').fill(`Synthetic capacity section ${index}`)
+    await section.getByLabel(/Linked master-data well section/).selectOption(masterSection.id)
+    for (const [i, value] of ['0.2159', '0', '100'].entries()) {
+      const quantity = section.getByTestId('quantity-editor').nth(i)
+      await quantity.getByLabel('Value state').selectOption('known')
+      await quantity.getByLabel('Entered value').fill(value)
+      await quantity.getByLabel('Registered unit').selectOption('m')
+    }
+    await page.getByLabel('Calculate capacity and create a section-scoped program draft').check()
+    await page.getByLabel('Declared uniform string OD (m)').fill('0.127')
+    await page.getByLabel('Declared uniform string ID (m)').fill('0.1')
+    const generatedResponsePromise = waitForApiResponse(page, 'POST', `/api/v1/wells/${fixture.well_id}/engineering-products/generate-capacity-draft`)
+    await page.getByTestId('product-save').click()
+    const generatedResponse = await generatedResponsePromise
+    expect(generatedResponse.status()).toBe(201)
+    const generated = await generatedResponse.json() as EngineeringProductMutationRead & {
+      calculation: { engine_run_id: string; result: { annulus_volume_si: number } }
+    }
+    expect(generated.artifact).toMatchObject({ well_id: fixture.well_id, wellbore_id: fixture.wellbore_id,
+      section_id: masterSection.id, status: 'draft', code: `CP150-CAP-${index}-${runId}` })
+    expect(generated.calculation.result.annulus_volume_si).toBeCloseTo(Math.PI / 4 * (0.2159 ** 2 - 0.127 ** 2) * 100, 6)
+    const stored = await apiGet<EngineeringProductMutationRead>(request,
+      `/engineering-products/${generated.artifact.id}/versions/${generated.version.id}`)
+    expect(stored.version.payload).toMatchObject({ design_basis: [expect.objectContaining({
+      basis: 'assumption', source_references: [expect.objectContaining({ kind: 'engine_run', id: generated.calculation.engine_run_id })],
+    })] })
+  }
   expectNoFailures(consoleErrors, failedResponses)
 })
