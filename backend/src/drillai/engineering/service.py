@@ -23,6 +23,11 @@ from drillai.db.models import (
 )
 from drillai.documents.access import document_not_quarantined_condition
 from drillai.documents.scope import DocumentScope, DocumentScopeResolver, validate_source_scope
+from drillai.engineering.capacity_scenario import (
+    capacity_input_basis_hash,
+    declared_hole_intervals,
+    generated_capacity_basis,
+)
 from drillai.engineering.products import (
     SCHEMA_KEYS,
     normalize_payload,
@@ -31,7 +36,7 @@ from drillai.engineering.products import (
 )
 
 _VALIDATION_RULESETS = {
-    "program": "drillai.program-structure.v3",
+    "program": "drillai.program-structure.v4",
     "procedure": "drillai.procedure-structure.v3",
 }
 
@@ -471,13 +476,47 @@ class EngineeringProductService:
     @staticmethod
     def _engine_record_fingerprint(run: EngineRun) -> str:
         """Bind the engineering basis, not just the mutable output-hash column."""
-        return content_hash({
+        basis = {
             "engine_key": run.engine_key, "engine_version": run.engine_version,
             "inputs_hash": run.inputs_hash, "outputs_hash": run.outputs_hash,
             "units": run.units, "assumptions": run.assumptions, "limitations": run.limitations,
             "status": run.status, "is_feasible": run.is_feasible,
             "constraint_violations": run.constraint_violations, "warnings": run.warnings,
-        })
+        }
+        # Keep pre-existing fingerprints valid; newly generated scenarios additionally bind their
+        # author-time quantity/source basis and its interpretation.
+        if run.input_source_kind == "program_capacity_scenario" and run.input_source_id:
+            basis.update(input_source_kind=run.input_source_kind, input_source_id=run.input_source_id)
+        return content_hash(basis)
+
+    @staticmethod
+    def _capacity_scenario_matches_revision(artifact: Artifact, version: ArtifactVersion, run: EngineRun) -> bool:
+        """A generated run is not evidence for a later revision with different section geometry."""
+        try:
+            expected = declared_hole_intervals(version.payload or {})
+            # Older Mission 22 runs have no author-time input-basis hash; only their geometry can be compared.
+            if run.input_source_id:
+                if run.input_source_id != capacity_input_basis_hash(version.payload or {}):
+                    return False
+                basis = generated_capacity_basis(len(expected), run.outputs or {}, run.id)
+                if (version.payload or {}).get("design_basis", []).count(basis) != 1:
+                    return False
+            inputs = run.inputs or {}
+            actual = [item for item in inputs.get("elements", []) if item.get("kind") == "hole"]
+            if run.engine_key != "wellbore.capacity" or len(expected) != len(actual):
+                return False
+            if inputs.get("current_depth_si") != expected[-1]["to_depth_si"]:
+                return False
+            for declared, saved in zip(expected, actual, strict=True):
+                if any(declared[key] != saved.get(key) for key in ("from_depth_si", "to_depth_si", "od_si")):
+                    return False
+                # Mission 22 single-section runs predate named intervals; the artifact scope pins them.
+                if (saved.get("name") != declared["name"]
+                        and not (len(expected) == 1 and not saved.get("name") and artifact.section_id == declared["name"])):
+                    return False
+            return True
+        except (ValidationFailed, KeyError, TypeError, ValueError):
+            return False
 
     async def _engine_validation_data(
         self,
@@ -524,12 +563,21 @@ class EngineeringProductService:
                 operation_id=artifact.operation_id,
             )
             self._verify_engine_content(run)
+            if (artifact.kind == "program" and run.input_source_kind == "program_capacity_scenario"
+                    and not self._capacity_scenario_matches_revision(artifact, version, run)):
+                findings.append({
+                    "rule_key": "capacity_scenario_geometry_stale", "severity": "error",
+                    "message": "The generated capacity scenario no longer matches this revision's inputs or generated basis; recalculate before review.",
+                    "details": {"engine_run_id": run.id},
+                })
             run_fingerprint = hashlib.sha256(
                 json.dumps(
                     {
                         "status": run.status,
                         "engine_key": run.engine_key,
                         "engine_version": run.engine_version,
+                        "input_source_kind": run.input_source_kind,
+                        "input_source_id": run.input_source_id,
                         "inputs_hash": run.inputs_hash,
                         "outputs_hash": run.outputs_hash,
                         "units": run.units,

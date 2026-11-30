@@ -24,6 +24,7 @@ const apiMock = vi.hoisted(() => ({
   listEngineeringProducts: vi.fn(),
   createEngineeringProduct: vi.fn(),
   generateCapacityProgramDraft: vi.fn(),
+  getProductCapacityScenarios: vi.fn(),
   getEngineeringProduct: vi.fn(),
   listEngineeringProductVersions: vi.fn(),
   getEngineeringProductVersion: vi.fn(),
@@ -459,6 +460,33 @@ async function timedProgramInteraction<T>(stage: number, action: () => Promise<T
 }
 
 describe('ProgramsProceduresWorkspace', () => {
+  it('displays persisted section volumes and warns when a capacity scenario is stale', async () => {
+    store = makeStore()
+    store.versions[0]!.engine_run_ids = ['run_capacity']
+    apiMock.getProductCapacityScenarios.mockResolvedValue({ items: [{ input_basis_bound: true, geometry_matches_revision: false, run: {
+      id: 'run_capacity', engine_key: 'wellbore.capacity', engine_version: 'test', inputs_hash: 'input-hash', outputs_hash: 'output-hash',
+      outputs: { annulus_volume_si: 3.5, string_volume_si: 1.2, intervals: [{ name: section.id, from_depth_si: 0,
+        to_depth_si: 100, annulus_volume_si: 3.5, string_volume_si: 1.2 }] },
+      assumptions: ['Unlined synthetic section'], limitations: ['No casing'], warnings: [],
+    } }] })
+    renderWorkspace()
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Synthetic program for UI test/ }))
+    expect(await screen.findByTestId('capacity-scenario-results')).toHaveTextContent('Historical scenario does not match this revision')
+    expect(screen.getByRole('table', { name: 'Capacity by declared section' })).toHaveTextContent('3.5')
+    expect(apiMock.getProductCapacityScenarios).toHaveBeenCalledWith('art_ui_1', 'ver_ui_1', expect.any(AbortSignal))
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Create revision' }))
+    await user.type(screen.getByTestId('product-change-reason'), 'Update scenario geometry')
+    await user.click(screen.getByLabelText('Recalculate capacity for this revision'))
+    await user.type(screen.getByLabelText('Declared uniform string OD (m)'), '0.127')
+    await user.type(screen.getByLabelText('Declared uniform string ID (m)'), '0.1')
+    await user.click(screen.getByTestId('product-save'))
+    await waitFor(() => expect(apiMock.reviseEngineeringProduct).toHaveBeenCalledTimes(1))
+    expect(apiMock.reviseEngineeringProduct.mock.calls[0]?.[1]).toMatchObject({
+      expected_current_version: 1, capacity_scenario: { string_od_m: 0.127, string_id_m: 0.1 },
+    })
+  })
+
   it('sends the optional declared capacity scenario to the generation API and shows server rejection', async () => {
     const user = userEvent.setup()
     apiMock.generateCapacityProgramDraft.mockRejectedValue(new Error('Section inputs are incomplete'))
@@ -466,7 +494,7 @@ describe('ProgramsProceduresWorkspace', () => {
     await user.click(await screen.findByRole('button', { name: 'Create product' }))
     await user.type(screen.getByTestId('product-title'), 'Synthetic capacity scenario')
     await user.selectOptions(screen.getByTestId('product-wellbore'), wellbore.id)
-    await user.click(screen.getByLabelText('Calculate capacity and create a section-scoped program draft'))
+    await user.click(screen.getByLabelText('Calculate capacity and create a program draft'))
     await user.click(screen.getByTestId('product-save'))
     expect(screen.getByRole('alert')).toHaveTextContent('Enter finite positive string diameters')
     expect(apiMock.generateCapacityProgramDraft).not.toHaveBeenCalled()

@@ -17,6 +17,7 @@ import type {
 import { PageHeader } from '../../components/layout/AppShell'
 import { Badge, Button, Card, EmptyState, ErrorState, Field, Json, Loading } from '../../components/common'
 import { useI18n } from '../../i18n'
+import { formatNumber } from '../../lib/format'
 
 const CONTROL = 'w-full rounded border border-graphite-300 bg-white px-2 py-1.5 text-sm dark:border-graphite-700 dark:bg-graphite-950'
 const TEXTAREA = `${CONTROL} min-h-16`
@@ -631,7 +632,7 @@ function ProductEditor({
       if (mode === 'revise' && !changeReason.trim()) throw new Error(t('engineeringProducts.changeReasonRequired'))
       const payload = buildPayload(kind, draft)
       let capacityScenario: ProductSave['capacityScenario']
-      if (mode === 'create' && kind === 'program' && calculateCapacity) {
+      if (kind === 'program' && calculateCapacity) {
         const od = Number(stringOdM)
         const id = Number(stringIdM)
         if (!stringOdM.trim() || !stringIdM.trim() || !Number.isFinite(od) || !Number.isFinite(id) || id <= 0 || od <= id) {
@@ -872,9 +873,10 @@ function ProductEditor({
         </>
       )}
 
-      {mode === 'create' && kind === 'program' && (
+      {kind === 'program' && (
         <Card title={t('engineeringProducts.capacityScenarioTitle')} subtitle={t('engineeringProducts.capacityScenarioHint')}>
-          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={calculateCapacity} onChange={(event) => setCalculateCapacity(event.target.checked)} />{t('engineeringProducts.capacityScenarioEnable')}</label>
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={calculateCapacity} onChange={(event) => setCalculateCapacity(event.target.checked)} />{t(mode === 'create' ? 'engineeringProducts.capacityScenarioEnable' : 'engineeringProducts.capacityScenarioRecalculate')}</label>
+          {mode === 'revise' && <p className="mt-2 text-xs text-graphite-500">{t('engineeringProducts.capacityRecalculateHint')}</p>}
           {calculateCapacity && <div className="mt-3 grid gap-3 md:grid-cols-2">
             <Field label={t('engineeringProducts.capacityStringOd')}><input className={CONTROL} type="number" min="0" step="any" value={stringOdM} onChange={(event) => setStringOdM(event.target.value)} /></Field>
             <Field label={t('engineeringProducts.capacityStringId')}><input className={CONTROL} type="number" min="0" step="any" value={stringIdM} onChange={(event) => setStringIdM(event.target.value)} /></Field>
@@ -978,6 +980,38 @@ function GroundedContextAssistant({ wellId }: { wellId: string }) {
   )
 }
 
+function CapacityScenarioResults({ artifactId, version }: { artifactId: string; version: EngineeringProductVersion }) {
+  const { t, locale } = useI18n()
+  const scenarios = useQuery({
+    queryKey: ['product-capacity-scenarios', artifactId, version.id],
+    queryFn: ({ signal }) => drillingApi.getProductCapacityScenarios(artifactId, version.id, signal),
+  })
+  if (scenarios.isLoading) return <Loading />
+  if (scenarios.error) return <ErrorState error={scenarios.error} onRetry={() => void scenarios.refetch()} />
+  if (!scenarios.data?.items.length) return null
+  const sections = rows(version.payload.sections)
+  const number = (value: unknown, precision = 3) => formatNumber(typeof value === 'number' && Number.isFinite(value) ? value : null, locale, precision)
+  return <Card title={t('engineeringProducts.capacityResultsTitle')} subtitle={t('engineeringProducts.capacityResultsHint')}>
+    <div className="space-y-4" data-testid="capacity-scenario-results">
+      {scenarios.data.items.map(({ run, input_basis_bound: bound, geometry_matches_revision: matches }) => {
+        const intervals = rows(run.outputs.intervals)
+        return <section key={run.id} className="space-y-2 rounded border border-graphite-200 p-3 dark:border-graphite-800">
+          <p role={matches ? undefined : 'alert'} className="text-xs font-medium">{matches ? t(bound ? 'engineeringProducts.capacityMatches' : 'engineeringProducts.capacityLegacyMatches') : t('engineeringProducts.capacityStale')}</p>
+          {!bound && <p className="text-xs">{t('engineeringProducts.capacityLegacyBasis')}</p>}
+          <div className="flex flex-wrap gap-4 text-xs"><span>{t('engineeringProducts.capacityAnnulusTotal')}: <bdi>{number(run.outputs.annulus_volume_si)} m³</bdi></span><span>{t('engineeringProducts.capacityStringTotal')}: <bdi>{number(run.outputs.string_volume_si)} m³</bdi></span></div>
+          <div className="overflow-x-auto"><table className="w-full text-start text-xs"><caption className="sr-only">{t('engineeringProducts.capacityIntervals')}</caption><thead><tr><th className="p-1 text-start">{t('engineeringProducts.capacityIntervalSection')}</th><th className="p-1 text-start">{t('engineeringProducts.capacityTopMd')}</th><th className="p-1 text-start">{t('engineeringProducts.capacityBottomMd')}</th><th className="p-1 text-start">{t('engineeringProducts.capacityAnnulusTotal')}</th><th className="p-1 text-start">{t('engineeringProducts.capacityStringTotal')}</th></tr></thead><tbody>
+            {intervals.map((interval, index) => {
+              const section = sections.find((item) => item.section_id === interval.name) ?? sections[index]
+              return <tr key={`${text(interval.name)}-${index}`} className="border-t border-graphite-200 dark:border-graphite-800"><td className="p-1">{text(section?.name) || text(interval.name) || '—'}</td><td className="p-1"><bdi>{number(interval.from_depth_si)} m</bdi></td><td className="p-1"><bdi>{number(interval.to_depth_si)} m</bdi></td><td className="p-1"><bdi>{number(interval.annulus_volume_si)} m³</bdi></td><td className="p-1"><bdi>{number(interval.string_volume_si)} m³</bdi></td></tr>
+            })}
+          </tbody></table></div>
+          <details><summary className="cursor-pointer text-xs">{t('engineeringProducts.capacityEvidence')}</summary><p className="break-all text-xs">{run.engine_key} · {run.engine_version} · {run.id}<br />{t('engineeringProducts.capacityInputHash')}: {run.inputs_hash}<br />{t('engineeringProducts.capacityOutputHash')}: {run.outputs_hash}</p><ul className="list-disc ps-4 text-xs">{[...run.assumptions, ...run.limitations, ...run.warnings].map((item, index) => <li key={index}>{item}</li>)}</ul></details>
+        </section>
+      })}
+    </div>
+  </Card>
+}
+
 function saveBlob(blob: Blob, filename: string): void {
   const href = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
@@ -1071,6 +1105,7 @@ export default function ProgramsProceduresWorkspace() {
         change_reason: input.changeReason ?? '',
         payload: input.payload,
         linked_program_version_id: selectedItem.artifact.kind === 'procedure' ? input.linkedProgramVersionId ?? null : null,
+        ...(input.capacityScenario ? { capacity_scenario: { string_od_m: input.capacityScenario.stringOdM, string_id_m: input.capacityScenario.stringIdM } } : {}),
       }, globalThis.crypto?.randomUUID?.() ?? `revision-${Date.now()}`)
     },
     onSuccess: async (result) => {
@@ -1245,6 +1280,7 @@ export default function ProgramsProceduresWorkspace() {
                     <div className="flex flex-wrap gap-2">{(versions.data?.items ?? []).map((version) => <Button key={version.id} size="sm" variant={activeVersionId === version.id ? 'primary' : 'default'} onClick={() => { setSelectedVersionId(version.id); setWithdrawalReason('') }}>v{version.version} · {version.state}</Button>)}</div>
                   )}
                 </Card>
+                {selectedVersion.engine_run_ids.length > 0 && <CapacityScenarioResults artifactId={selectedArtifact.id} version={selectedVersion} />}
                 <Card title={t('engineeringProducts.structuredPayload')}><Json value={selectedVersion.payload} /></Card>
                 <Card title={t('engineeringProducts.sourceLineage')}><Json value={selectedVersion.validation_summary.source_lineage ?? []} /></Card>
               </>

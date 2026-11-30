@@ -712,6 +712,10 @@ export const drillingApi = {
     api.post<{ artifact: EngineeringProductArtifact; version: EngineeringProductVersion; calculation: Record<string, unknown>; limitations: string[] }>(
       `/wells/${enc(wellId)}/engineering-products/generate-capacity-draft`, body, idempotencyHeader(idempotencyKey),
     ),
+  getProductCapacityScenarios: (artifactId: string, versionId: string, signal?: AbortSignal) =>
+    api.get<{ items: Array<{ run: EngineRunListItem; input_basis_bound: boolean; geometry_matches_revision: boolean }> }>(
+      `/engineering-products/${enc(artifactId)}/versions/${enc(versionId)}/capacity-scenarios`, { signal },
+    ),
   getEngineeringProduct: (artifactId: string, signal?: AbortSignal) =>
     api.get<EngineeringProductDetail>(`/engineering-products/${enc(artifactId)}`, { signal }),
   listEngineeringProductVersions: (artifactId: string, signal?: AbortSignal) =>

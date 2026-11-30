@@ -1074,7 +1074,7 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
     if (entry.version.id === historicalProgramARevision1.version.id) {
       expect(database.approval_history).toHaveLength(2)
       expect(database.approval_history).toEqual(expect.arrayContaining([
-        expect.objectContaining({ status: 'cancelled', withdrawal: expect.objectContaining({ reason: 'Synthetic review restart; no operational authorization.' }), withdrawn_validation: expect.objectContaining({ ruleset: 'drillai.program-structure.v3' }) }),
+        expect.objectContaining({ status: 'cancelled', withdrawal: expect.objectContaining({ reason: 'Synthetic review restart; no operational authorization.' }), withdrawn_validation: expect.objectContaining({ ruleset: 'drillai.program-structure.v4' }) }),
         expect.objectContaining({ id: entry.version.approval_request_id, status: 'approved' }),
       ]))
     }
@@ -1163,23 +1163,35 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
     })
     expect(sectionResponse.status()).toBe(201)
     const masterSection = await sectionResponse.json() as { id: string }
+    const lowerResponse = await request.post(`/api/v1/wellbores/${fixture.wellbore_id}/sections`, {
+      headers: { 'X-Dev-Roles': 'engineer' },
+      data: { sequence: 2, name: `Synthetic lower section ${index}`, hole_diameter_si: 0.19,
+        planned_top_md_si: 100, planned_bottom_md_si: 200 },
+    })
+    expect(lowerResponse.status()).toBe(201)
+    const lowerSection = await lowerResponse.json() as { id: string }
     await page.goto(`/wells/${encodeURIComponent(fixture.well_id)}/engineering-products`)
     await selectRole(page, 'engineer')
     await page.getByRole('button', { name: 'Create product', exact: true }).click()
     await page.getByTestId('product-title').fill(`Synthetic generated scenario ${index} ${runId}`)
     await page.getByTestId('product-code').fill(`CP150-CAP-${index}-${runId}`)
     await page.getByTestId('product-wellbore').selectOption(fixture.wellbore_id)
-    await page.getByRole('button', { name: 'Add section', exact: true }).click()
-    const section = page.getByTestId('program-section')
-    await section.getByLabel('Program section name').fill(`Synthetic capacity section ${index}`)
-    await section.getByLabel(/Linked master-data well section/).selectOption(masterSection.id)
-    for (const [i, value] of ['0.2159', '0', '100'].entries()) {
-      const quantity = section.getByTestId('quantity-editor').nth(i)
-      await quantity.getByLabel('Value state').selectOption('known')
-      await quantity.getByLabel('Entered value').fill(value)
-      await quantity.getByLabel('Registered unit').selectOption('m')
+    for (const spec of [
+      { id: masterSection.id, name: `Synthetic capacity section ${index}`, values: ['0.2159', '0', '100'] },
+      { id: lowerSection.id, name: `Synthetic lower section ${index}`, values: ['0.19', '100', '200'] },
+    ]) {
+      await page.getByRole('button', { name: 'Add section', exact: true }).click()
+      const section = page.getByTestId('program-section').last()
+      await section.getByLabel('Program section name').fill(spec.name)
+      await section.getByLabel(/Linked master-data well section/).selectOption(spec.id)
+      for (const [i, value] of spec.values.entries()) {
+        const quantity = section.getByTestId('quantity-editor').nth(i)
+        await quantity.getByLabel('Value state').selectOption('known')
+        await quantity.getByLabel('Entered value').fill(value)
+        await quantity.getByLabel('Registered unit').selectOption('m')
+      }
     }
-    await page.getByLabel('Calculate capacity and create a section-scoped program draft').check()
+    await page.getByLabel('Calculate capacity and create a program draft').check()
     await page.getByLabel('Declared uniform string OD (m)').fill('0.127')
     await page.getByLabel('Declared uniform string ID (m)').fill('0.1')
     const generatedResponsePromise = waitForApiResponse(page, 'POST', `/api/v1/wells/${fixture.well_id}/engineering-products/generate-capacity-draft`)
@@ -1190,13 +1202,38 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
       calculation: { engine_run_id: string; result: { annulus_volume_si: number } }
     }
     expect(generated.artifact).toMatchObject({ well_id: fixture.well_id, wellbore_id: fixture.wellbore_id,
-      section_id: masterSection.id, status: 'draft', code: `CP150-CAP-${index}-${runId}` })
-    expect(generated.calculation.result.annulus_volume_si).toBeCloseTo(Math.PI / 4 * (0.2159 ** 2 - 0.127 ** 2) * 100, 6)
+      section_id: null, status: 'draft', code: `CP150-CAP-${index}-${runId}` })
+    expect(generated.calculation.result.annulus_volume_si).toBeCloseTo(Math.PI / 4 * ((0.2159 ** 2 - 0.127 ** 2) * 100 + (0.19 ** 2 - 0.127 ** 2) * 100), 6)
+    await expect(page.getByTestId('capacity-scenario-results')).toContainText('Scenario inputs match this revision')
+    await expect(page.getByRole('table', { name: 'Capacity by declared section' })).toContainText(`Synthetic lower section ${index}`)
     const stored = await apiGet<EngineeringProductMutationRead>(request,
       `/engineering-products/${generated.artifact.id}/versions/${generated.version.id}`)
     expect(stored.version.payload).toMatchObject({ design_basis: [expect.objectContaining({
       basis: 'assumption', source_references: [expect.objectContaining({ kind: 'engine_run', id: generated.calculation.engine_run_id })],
     })] })
+    if (index === 0) {
+      const revisionPath = `/api/v1/engineering-products/${generated.artifact.id}/versions`
+      await page.getByRole('button', { name: 'Create revision', exact: true }).click()
+      await page.getByTestId('product-change-reason').fill('Synthetic revised hole geometry')
+      const lowerHole = page.getByTestId('program-section').last().getByTestId('quantity-editor').first()
+      await lowerHole.getByLabel('Entered value').fill('0.18')
+      let revisionResponse = waitForApiResponse(page, 'POST', revisionPath)
+      await page.getByTestId('product-save').click()
+      expect((await revisionResponse).status()).toBe(201)
+      await expect(page.getByTestId('capacity-scenario-results')).toContainText('Historical scenario does not match this revision')
+      await page.getByRole('button', { name: 'Create revision', exact: true }).click()
+      await page.getByTestId('product-change-reason').fill('Recalculate synthetic scenario')
+      await page.getByLabel('Recalculate capacity for this revision').check()
+      await page.getByLabel('Declared uniform string OD (m)').fill('0.127')
+      await page.getByLabel('Declared uniform string ID (m)').fill('0.1')
+      revisionResponse = waitForApiResponse(page, 'POST', revisionPath)
+      await page.getByTestId('product-save').click()
+      const refreshedResponse = await revisionResponse
+      expect(refreshedResponse.status()).toBe(201)
+      const refreshed = await refreshedResponse.json() as EngineeringProductMutationRead & { version: { engine_run_ids: string[] } }
+      expect(refreshed.version.engine_run_ids).not.toContain(generated.calculation.engine_run_id)
+      await expect(page.getByTestId('capacity-scenario-results')).toContainText('Scenario inputs match this revision')
+    }
   }
   expectNoFailures(consoleErrors, failedResponses)
 })

@@ -487,7 +487,7 @@ async def test_program_cannot_submit_with_outdated_validation_ruleset(client, db
     assert rejected.status_code == 409, rejected.text
     refreshed = await client.post(path + "/validate", headers=headers("engineer"))
     assert refreshed.status_code == 200, refreshed.text
-    assert refreshed.json()["validation"]["ruleset"] == "drillai.program-structure.v3"
+    assert refreshed.json()["validation"]["ruleset"] == "drillai.program-structure.v4"
     accepted = await client.post(path + "/submit", headers=headers("drilling_supervisor"))
     assert accepted.status_code == 202, accepted.text
 
@@ -525,7 +525,7 @@ async def test_in_review_program_rejects_outdated_rules_until_revalidated(client
     assert withdrawn.json()["approval_request"]["id"] == old_approval_id
     revalidated = await client.post(path + "/validate", headers=headers("engineer"))
     assert revalidated.status_code == 200, revalidated.text
-    assert revalidated.json()["validation"]["ruleset"] == "drillai.program-structure.v3"
+    assert revalidated.json()["validation"]["ruleset"] == "drillai.program-structure.v4"
     resubmitted = await client.post(path + "/submit", headers=headers("drilling_supervisor"))
     assert resubmitted.status_code == 202, resubmitted.text
     assert resubmitted.json()["approval_request"]["id"] != old_approval_id
@@ -570,7 +570,7 @@ async def test_withdrawal_preserves_review_history_and_requires_new_authorizatio
         assert old.status == "cancelled"
         assert old.request_payload["review"]["notes"] == "Synthetic review to retain in history."
         assert old.request_payload["withdrawal"]["reason"] == "Restart review after revised validation."
-        assert old.request_payload["withdrawn_validation"]["ruleset"] == "drillai.program-structure.v3"
+        assert old.request_payload["withdrawn_validation"]["ruleset"] == "drillai.program-structure.v4"
         audit = (await session.execute(select(AuditLog).where(
             AuditLog.org_id == artifact["org_id"], AuditLog.resource_id == version["id"],
             AuditLog.action == "artifact.withdraw",
@@ -1117,9 +1117,195 @@ async def test_legacy_engine_lineage_remains_readable_and_revision_upgrades_basi
     export = await client.get(path + "/exports/json", headers=headers("engineer"))
     assert export.status_code == 200, export.text
     validation = await client.post(path + "/validate", headers=headers("engineer"))
-    assert validation.status_code == 200 and validation.json()["validation"]["ruleset"] == "drillai.program-structure.v3"
+    assert validation.status_code == 200 and validation.json()["validation"]["ruleset"] == "drillai.program-structure.v4"
     revision = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
                                  json={"expected_current_version": 1, "change_reason": "Upgrade legacy basis",
                                        "payload": payload})
     assert revision.status_code == 201, revision.text
     assert revision.json()["version"]["validation_summary"]["source_lineage"][0]["record_fingerprint"]
+
+
+async def test_capacity_generator_models_two_declared_sections_with_persisted_lineage(client, db):
+    import copy
+    import math
+
+    from drillai.db.models import EngineRun
+
+    project, well, bore, section = await _create_well(client, name="Multi-section capacity scenario")
+    second = await client.post(f"/api/v1/wellbores/{bore}/sections", headers=headers("well_manager"),
+                               json={"sequence": 2, "name": "Synthetic lower section"})
+    assert second.status_code == 201, second.text
+    payload = _program_payload(section)
+    payload["sections"][0]["planned_md_to"] = _quantity(1000, "m")
+    lower = copy.deepcopy(payload["sections"][0])
+    lower.update(sequence=2, name="Synthetic lower section", section_id=second.json()["id"],
+                 hole_diameter=_quantity(0.19, "m"), planned_md_from=_quantity(1000, "m"),
+                 planned_md_to=_quantity(2000, "m"))
+    payload["sections"].append(lower)
+    body = {"title": "Synthetic multi-section scenario", "project_id": project, "wellbore_id": bore,
+            "payload": payload, "string_od_m": 0.127, "string_id_m": 0.1}
+    path = f"/api/v1/wells/{well}/engineering-products/generate-capacity-draft"
+    h = headers("engineer", **{"Idempotency-Key": "multi-section-scenario"})
+    response = await client.post(path, headers=h, json=body)
+    assert response.status_code == 201, response.text
+    data = response.json()
+    assert data["artifact"]["section_id"] is None
+    assert data["artifact"]["wellbore_id"] == bore
+    assert (await client.post(path, headers=h, json=body)).json() == data
+    run_id = data["calculation"]["engine_run_id"]
+    assert data["version"]["engine_run_ids"] == [run_id]
+    expected = math.pi / 4 * ((0.2159**2 - 0.127**2) * 1000 + (0.19**2 - 0.127**2) * 1000)
+    assert data["calculation"]["result"]["annulus_volume_si"] == pytest.approx(expected)
+    assert len(data["calculation"]["result"]["intervals"]) == 2
+    async with db.session() as session:
+        run = (await session.execute(select(EngineRun).where(EngineRun.id == run_id))).scalar_one()
+        assert run.wellbore_id == bore and run.section_id is None
+        assert len(run.inputs["elements"]) == 3
+    read_path = f"/api/v1/engineering-products/{data['artifact']['id']}/versions/{data['version']['id']}/capacity-scenarios"
+    read = await client.get(read_path, headers=headers("engineer"))
+    assert read.status_code == 200, read.text
+    assert read.json()["items"][0]["geometry_matches_revision"] is True
+    assert read.json()["items"][0]["run"]["id"] == run_id
+    basis = data["version"]["payload"]["design_basis"][-1]
+    assert basis["basis"] == "assumption"
+    assert basis["source_references"][0]["id"] == run_id
+    assert "casing" in " ".join(data["limitations"]).lower()
+    validation = await client.post(f"/api/v1/engineering-products/{data['artifact']['id']}/versions/{data['version']['id']}/validate", headers=headers("engineer"))
+    assert validation.status_code == 200, validation.text
+    assert validation.json()["validation"]["field_acceptance"] == "not_established"
+    async with db.session() as session:
+        changed = (await session.execute(select(EngineRun).where(EngineRun.id == run_id))).scalar_one()
+        changed.input_source_id = "0" * 64
+        await session.commit()
+    assert (await client.get(read_path, headers=headers("engineer"))).status_code == 409
+    assert (await client.post(f"/api/v1/engineering-products/{data['artifact']['id']}/versions/{data['version']['id']}/validate", headers=headers("engineer"))).status_code == 409
+
+
+async def test_capacity_generator_rejects_gaps_overlaps_duplicate_and_foreign_sections(client):
+    import copy
+
+    project, well, bore, section = await _create_well(client, name="Multi-section validation")
+    second = await client.post(f"/api/v1/wellbores/{bore}/sections", headers=headers("well_manager"),
+                               json={"sequence": 2, "name": "Synthetic lower section"})
+    assert second.status_code == 201, second.text
+    _, _, _, foreign = await _create_well(client, name="Foreign section")
+    payload = _program_payload(section)
+    payload["sections"][0]["planned_md_to"] = _quantity(1000, "m")
+    lower = copy.deepcopy(payload["sections"][0])
+    lower.update(sequence=2, name="Lower section", section_id=second.json()["id"],
+                 planned_md_from=_quantity(1000, "m"), planned_md_to=_quantity(2000, "m"))
+    payload["sections"].append(lower)
+    endpoint = f"/api/v1/wells/{well}/engineering-products/generate-capacity-draft"
+    for change in ("gap", "overlap", "duplicate", "foreign", "unknown"):
+        candidate = copy.deepcopy(payload)
+        row = candidate["sections"][1]
+        if change == "gap":
+            row["planned_md_from"] = _quantity(1100, "m")
+        if change == "overlap":
+            row["planned_md_from"] = _quantity(900, "m")
+        if change == "duplicate":
+            row["section_id"] = section
+        if change == "foreign":
+            row["section_id"] = foreign
+        if change == "unknown":
+            row["hole_diameter"] = {"state": "unknown", "dimension": "length", "reason": "Not supplied"}
+        response = await client.post(endpoint, headers=headers("engineer"), json={"title": "Reject invalid scenario",
+            "project_id": project, "wellbore_id": bore, "payload": candidate, "string_od_m": 0.127, "string_id_m": 0.1})
+        assert response.status_code in {404, 422}, (change, response.text)
+    products = await client.get(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"))
+    assert products.status_code == 200
+    assert products.json()["total"] == 0
+
+
+async def test_generated_capacity_revision_with_changed_geometry_cannot_reuse_old_result(client, db):
+    import copy
+    from types import SimpleNamespace
+
+    from drillai.core.serialization import content_hash
+    from drillai.db.models import EngineRun
+    from drillai.engineering.service import EngineeringProductService
+
+    project, well, bore, section = await _create_well(client, name="Stale capacity geometry")
+    payload = _program_payload(section)
+    generated = await client.post(f"/api/v1/wells/{well}/engineering-products/generate-capacity-draft",
+        headers=headers("engineer"), json={"title": "Synthetic capacity basis", "project_id": project,
+        "wellbore_id": bore, "payload": payload, "string_od_m": 0.127, "string_id_m": 0.1})
+    assert generated.status_code == 201, generated.text
+    artifact, version = generated.json()["artifact"], generated.json()["version"]
+    async with db.session() as session:
+        saved = (await session.execute(select(EngineRun).where(EngineRun.id == version["engine_run_ids"][0]))).scalar_one()
+        legacy = copy.copy(saved)
+        legacy.input_source_id = None
+        legacy.inputs = copy.deepcopy(saved.inputs)
+        legacy.inputs["elements"][0].pop("name")  # Mission 22 intervals predate named holes.
+        old_fingerprint = content_hash({key: getattr(legacy, key) for key in (
+            "engine_key", "engine_version", "inputs_hash", "outputs_hash", "units", "assumptions", "limitations",
+            "status", "is_feasible", "constraint_violations", "warnings")})
+        assert EngineeringProductService._engine_record_fingerprint(legacy) == old_fingerprint
+        assert EngineeringProductService._capacity_scenario_matches_revision(
+            SimpleNamespace(section_id=section), SimpleNamespace(payload=version["payload"]), legacy)
+    manual_basis = {"topic": "single_section_capacity_scenario", "statement": "Engineer note, not a generated result.",
+                    "basis": "unknown", "reason": "A manual note must not be discarded."}
+    payload["design_basis"].append(manual_basis)
+    payload["design_basis"].append(version["payload"]["design_basis"][-1])
+    payload["sections"][0]["hole_diameter"] = _quantity(0.2, "m")
+    revised = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+        json={"expected_current_version": 1, "change_reason": "Changed declared hole diameter", "payload": payload})
+    assert revised.status_code == 201, revised.text
+    version_id = revised.json()["version"]["id"]
+    path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version_id}"
+    read = await client.get(path + "/capacity-scenarios", headers=headers("engineer"))
+    assert read.status_code == 200, read.text
+    assert read.json()["items"][0]["geometry_matches_revision"] is False
+    validated = await client.post(path + "/validate", headers=headers("engineer"))
+    assert validated.status_code == 200, validated.text
+    assert validated.json()["validation"]["state"] == "blocked"
+    assert any(item["code"] == "capacity_scenario_geometry_stale" for item in validated.json()["validation"]["findings"])
+    exported = await client.get(path + "/exports/json", headers=headers("engineer"))
+    assert exported.status_code == 409, exported.text
+    submission = await client.post(path + "/submit", headers=headers("drilling_supervisor"))
+    assert submission.status_code in {409, 422}, submission.text
+    revise_path = f"/api/v1/engineering-products/{artifact['id']}/versions"
+    recalc_body = {"expected_current_version": 2, "change_reason": "Recalculate changed geometry", "payload": payload,
+                   "capacity_scenario": {"string_od_m": 0.127, "string_id_m": 0.1}}
+    conflict = await client.post(revise_path, headers=headers("engineer"), json={**recalc_body, "expected_current_version": 1})
+    assert conflict.status_code == 409, conflict.text
+    async with db.session() as session:
+        runs = (await session.execute(select(EngineRun.id).where(EngineRun.well_id == well))).scalars().all()
+        assert runs == version["engine_run_ids"]  # failed compare-and-swap did not persist its calculation
+    replay_headers = headers("engineer", **{"Idempotency-Key": "recalculate-capacity"})
+    recalculated = await client.post(revise_path, headers=replay_headers, json=recalc_body)
+    assert recalculated.status_code == 201, recalculated.text
+    assert (await client.post(revise_path, headers=replay_headers, json=recalc_body)).json() == recalculated.json()
+    refreshed = recalculated.json()["version"]
+    assert any(item["statement"] == manual_basis["statement"] for item in refreshed["payload"]["design_basis"])
+    assert len(refreshed["engine_run_ids"]) == 1
+    assert refreshed["engine_run_ids"][0] != version["engine_run_ids"][0]
+    refreshed_path = f"/api/v1/engineering-products/{artifact['id']}/versions/{refreshed['id']}"
+    check = await client.get(refreshed_path + "/capacity-scenarios", headers=headers("engineer"))
+    assert check.status_code == 200 and check.json()["items"][0]["geometry_matches_revision"] is True
+    checked = await client.post(refreshed_path + "/validate", headers=headers("engineer"))
+    assert checked.status_code == 200, checked.text
+    assert checked.json()["validation"]["state"] in {"passed", "warnings"}
+    assert (await client.get(refreshed_path + "/exports/json", headers=headers("engineer"))).status_code == 200
+    # Equivalent physical dimension entered in a different unit is a changed author-time basis.
+    payload["design_basis"][-1] = refreshed["payload"]["design_basis"][-1]
+    payload["sections"][0]["hole_diameter"] = _quantity(200, "mm")
+    unit_revision = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+        json={"expected_current_version": 3, "change_reason": "Change the declared unit", "payload": payload})
+    assert unit_revision.status_code == 201, unit_revision.text
+    unit_path = f"/api/v1/engineering-products/{artifact['id']}/versions/{unit_revision.json()['version']['id']}"
+    unit_check = await client.post(unit_path + "/validate", headers=headers("engineer"))
+    assert unit_check.status_code == 200, unit_check.text
+    assert unit_check.json()["validation"]["state"] == "blocked"
+    assert any(item["code"] == "capacity_scenario_geometry_stale" for item in unit_check.json()["validation"]["findings"])
+    payload["sections"][0]["hole_diameter"] = _quantity(0.2, "m")
+    payload["design_basis"][-1]["statement"] = "Fabricated capacity result"
+    altered = await client.post(revise_path, headers=headers("engineer"),
+        json={"expected_current_version": 4, "change_reason": "Change generated summary", "payload": payload})
+    assert altered.status_code == 201, altered.text
+    altered_path = f"/api/v1/engineering-products/{artifact['id']}/versions/{altered.json()['version']['id']}"
+    altered_validation = await client.post(altered_path + "/validate", headers=headers("engineer"))
+    assert altered_validation.status_code == 200, altered_validation.text
+    assert altered_validation.json()["validation"]["state"] == "blocked"
+    assert (await client.get(altered_path + "/exports/json", headers=headers("engineer"))).status_code == 409
