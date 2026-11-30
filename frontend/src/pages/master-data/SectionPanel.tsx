@@ -25,7 +25,6 @@ import { Badge, Button, Card, Drawer, EmptyState, ErrorState, Table } from '../.
 import { useActionGate } from '../../hooks/useActionGate'
 import { useI18n } from '../../i18n'
 import { formatNumber, formatStatus, humanise } from '../../lib/format'
-import { useSession } from '../../stores/session'
 import { FormField, Select, TextInput, numberOrNull, numberInput } from './form'
 
 type Row = WellSection & WithTransitions
@@ -79,7 +78,6 @@ function Depth({
   missing?: string
 }) {
   const { t, locale } = useI18n()
-  const { unitSystem } = useSession()
   return (
     <div className="rounded border border-graphite-100 bg-graphite-50/40 p-2 dark:border-graphite-800 dark:bg-graphite-900/60">
       <span className="block text-[11px] font-medium tracking-wide text-graphite-500 uppercase">
@@ -89,7 +87,7 @@ function Depth({
         <span className={`font-mono text-sm ${value === null ? 'text-graphite-400' : ''}`}>
           {value === null
             ? (missing ?? t('master.notRecorded'))
-            : `${formatNumber(value, locale, 1)} ${unitSystem === 'oilfield' ? 'ft' : 'm'}`}
+            : `${formatNumber(value, locale, 1)} m`}
         </span>
         <SemanticsTag semantics={semantics} field={field} />
       </span>
@@ -117,6 +115,18 @@ function SectionEditor({
     kind: section.kind as string,
     planned_top_md_si: numberInput(section.planned_top_md_si),
     planned_bottom_md_si: numberInput(section.planned_bottom_md_si),
+    hole_diameter_si: numberInput(section.hole_diameter_si),
+    casing_od_si: numberInput(section.casing_od_si),
+    casing_top_md_si: numberInput(section.casing_top_md_si),
+    casing_weight_si: numberInput(section.casing_weight_si),
+    casing_grade: section.casing_grade ?? '',
+    casing_connection: section.casing_connection ?? '',
+    cement_planned_top_md_si: numberInput(section.cement_planned_top_md_si),
+    mud_weight_min_si: numberInput(section.mud_weight_min_si),
+    mud_weight_max_si: numberInput(section.mud_weight_max_si),
+    pore_pressure_gradient_si: numberInput(section.pore_pressure_gradient_si),
+    fracture_gradient_si: numberInput(section.fracture_gradient_si),
+    pressure_source: section.pressure_source ?? '',
     actual_top_md_si: numberInput(section.actual_top_md_si),
     actual_bottom_md_si: numberInput(section.actual_bottom_md_si),
     current_md_si: numberInput(section.current_md_si),
@@ -131,10 +141,19 @@ function SectionEditor({
 
   const save = useMutation({
     mutationFn: () => {
-      const payload: SectionUpdatePayload = {}
+      const payload: SectionUpdatePayload = { expected_updated_at: section.updated_at }
       const numbers: Array<[keyof SectionUpdatePayload, keyof typeof form]> = [
         ['planned_top_md_si', 'planned_top_md_si'],
         ['planned_bottom_md_si', 'planned_bottom_md_si'],
+        ['hole_diameter_si', 'hole_diameter_si'],
+        ['casing_od_si', 'casing_od_si'],
+        ['casing_top_md_si', 'casing_top_md_si'],
+        ['casing_weight_si', 'casing_weight_si'],
+        ['cement_planned_top_md_si', 'cement_planned_top_md_si'],
+        ['mud_weight_min_si', 'mud_weight_min_si'],
+        ['mud_weight_max_si', 'mud_weight_max_si'],
+        ['pore_pressure_gradient_si', 'pore_pressure_gradient_si'],
+        ['fracture_gradient_si', 'fracture_gradient_si'],
         ['actual_top_md_si', 'actual_top_md_si'],
         ['actual_bottom_md_si', 'actual_bottom_md_si'],
         ['current_md_si', 'current_md_si'],
@@ -147,6 +166,9 @@ function SectionEditor({
       }
       if (form.name !== section.name) payload.name = form.name
       if (form.kind !== section.kind) payload.kind = form.kind
+      for (const key of ['casing_grade', 'casing_connection', 'pressure_source'] as const) {
+        if (form[key] !== (section[key] ?? '')) payload[key] = form[key] === '' ? null : form[key]
+      }
       if (form.hole_diameter_nominal !== (section.hole_diameter_nominal ?? '')) {
         payload.hole_diameter_nominal = form.hole_diameter_nominal === '' ? null : form.hole_diameter_nominal
       }
@@ -169,7 +191,7 @@ function SectionEditor({
   return (
     <Drawer open={open} title={`${t('master.edit')} — ${section.name}`} onClose={onClose} wide>
       <div className="space-y-4">
-        <p className="text-xs text-graphite-500">{t('master.semanticsNote')}</p>
+        <p className="text-xs text-graphite-500">{t('master.semanticsNote')} {t('master.sectionSiUnits')}</p>
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Depth label={t('master.plannedTop')} value={section.planned_top_md_si} semantics={section.semantics} field="planned_top_md_si" />
           <Depth label={t('master.plannedBottom')} value={section.planned_bottom_md_si} semantics={section.semantics} field="planned_bottom_md_si" />
@@ -209,6 +231,20 @@ function SectionEditor({
           <FormField label={t('master.plannedBottom')}>
             <TextInput type="number" value={form.planned_bottom_md_si} onChange={(value) => set('planned_bottom_md_si', value)} />
           </FormField>
+        </fieldset>
+
+        <fieldset className="grid gap-3 sm:grid-cols-2" data-testid="section-design-basis">
+          <legend className="mb-1 text-xs font-semibold">{t('master.sectionDesignBasis')}</legend>
+          {([
+            ['hole_diameter_si', 'designHoleDiameter'], ['casing_od_si', 'designCasingOd'],
+            ['casing_top_md_si', 'designCasingTop'], ['casing_weight_si', 'designCasingMass'],
+            ['cement_planned_top_md_si', 'designCementTop'], ['mud_weight_min_si', 'designMudMin'],
+            ['mud_weight_max_si', 'designMudMax'], ['pore_pressure_gradient_si', 'designPoreGradient'],
+            ['fracture_gradient_si', 'designFractureGradient'],
+          ] as const).map(([key, label]) => <FormField key={key} label={t(`master.${label}`)}><TextInput type="number" value={form[key]} onChange={(value) => set(key, value)} ltr /></FormField>)}
+          {([
+            ['casing_grade', 'designCasingGrade'], ['casing_connection', 'designCasingConnection'], ['pressure_source', 'designPressureSource'],
+          ] as const).map(([key, label]) => <FormField key={key} label={t(`master.${label}`)}><TextInput value={form[key]} onChange={(value) => set(key, value)} /></FormField>)}
         </fieldset>
 
         <fieldset className="grid gap-3 sm:grid-cols-2">
@@ -280,7 +316,6 @@ export function SectionPanel({
   onChanged: () => void
 }) {
   const { t, locale } = useI18n()
-  const { unitSystem } = useSession()
   const createGate = useActionGate('section.create')
   const lifecycleGate = useActionGate('section.lifecycle')
   const [editing, setEditing] = useState<Row | null>(null)
@@ -325,7 +360,7 @@ export function SectionPanel({
     )
   }
 
-  const unit = unitSystem === 'oilfield' ? 'ft' : 'm'
+  const unit = 'm'
 
   return (
     <div className="space-y-4">

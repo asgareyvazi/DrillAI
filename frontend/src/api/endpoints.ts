@@ -705,6 +705,12 @@ export const drillingApi = {
       body,
       idempotencyHeader(idempotencyKey),
     ),
+  generateWellDesignProgramDraft: (wellId: string, body: {
+    title: string; project_id?: string | null; wellbore_id: string; trajectory_id?: string | null
+  }, idempotencyKey?: string) =>
+    api.post<{ artifact: EngineeringProductArtifact; version: EngineeringProductVersion }>(
+      `/wells/${enc(wellId)}/engineering-products/generate-well-design-draft`, body, idempotencyHeader(idempotencyKey),
+    ),
   generateCapacityProgramDraft: (wellId: string, body: {
     title: string; code?: string | null; project_id?: string | null; wellbore_id: string
     payload: Record<string, unknown>; string_od_m: number; string_id_m: number

@@ -15,7 +15,7 @@ from drillai.api.serializers import engine_run_out
 from drillai.core.audit import record_audit
 from drillai.core.errors import Conflict, ValidationFailed
 from drillai.core.idempotency import complete, replay_or_reserve
-from drillai.db.models import ApprovalRequest, Artifact, ArtifactVersion, EngineRun
+from drillai.db.models import ApprovalRequest, Artifact, ArtifactVersion, EngineRun, Trajectory
 from drillai.documents.scope import DocumentScope, DocumentScopeResolver
 from drillai.engineering.capacity_scenario import (
     capacity_input_basis_hash,
@@ -26,8 +26,19 @@ from drillai.engineering.capacity_scenario import (
 from drillai.engineering.exports import product_export_payload, render_product_json, render_product_markdown
 from drillai.engineering.products import ProductPayloadError, parse_product_payload
 from drillai.engineering.service import EngineeringProductService
+from drillai.engineering.well_design import (
+    REQUIRED_DESIGN_BASIS,
+    declared_program_section,
+    load_design_sources,
+    make_snapshot,
+    missing_design_basis,
+    section_design_basis,
+    trajectory_basis,
+    unresolved_design_basis,
+)
 from drillai.engines.service import execute_engine
 from drillai.security.actions import authorize
+from drillai.security.rbac import require_permissions
 
 router = APIRouter(tags=["engineering-products"])
 
@@ -60,6 +71,14 @@ class CapacityDraftRequest(_StrictModel):
     string_id_m: float = Field(gt=0, allow_inf_nan=False)
 
 
+class WellDesignDraftRequest(_StrictModel):
+    title: str = Field(min_length=1, max_length=300)
+    code: str | None = Field(default=None, max_length=120)
+    project_id: str | None = Field(default=None, max_length=64)
+    wellbore_id: str = Field(min_length=1, max_length=64)
+    trajectory_id: str | None = Field(default=None, max_length=64)
+
+
 class CapacityScenarioDimensions(_StrictModel):
     string_od_m: float = Field(gt=0, allow_inf_nan=False)
     string_id_m: float = Field(gt=0, allow_inf_nan=False)
@@ -71,6 +90,7 @@ class EngineeringProductRevision(_StrictModel):
     payload: dict[str, Any]
     linked_program_version_id: str | None = Field(default=None, max_length=64)
     capacity_scenario: CapacityScenarioDimensions | None = None
+    refresh_well_design: bool = False
 
 
 class EngineeringProductReview(_StrictModel):
@@ -347,6 +367,66 @@ async def generate_capacity_program_draft(
     return response
 
 
+@router.post(
+    "/wells/{well_id}/engineering-products/generate-well-design-draft",
+    summary="Create an incomplete program from declared section and optional planned-trajectory sources",
+    status_code=201,
+)
+async def generate_well_design_program_draft(
+    well_id: str,
+    payload: WellDesignDraftRequest,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[AuthContext, Depends(require("artifact.draft"))],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=160)] = None,
+) -> dict[str, Any]:
+    authorize(auth.principal, "artifact.draft", context={"well_id": well_id, "kind": "program"})
+    require_permissions(auth.principal, "well.read")
+    if payload.trajectory_id:
+        authorize(auth.principal, "survey.read", context={"well_id": well_id, "trajectory_id": payload.trajectory_id})
+        require_permissions(auth.principal, "engine.read")
+    org_id = auth.org_id or ""
+    scope = await DocumentScopeResolver(session, org_id=org_id).resolve(DocumentScope(
+        project_id=payload.project_id, well_id=well_id, wellbore_id=payload.wellbore_id,
+    ))
+    replay_scope = f"engineering_product.generate_well_design:{well_id}"
+    replay = await replay_or_reserve(session, org_id=org_id, key=idempotency_key, scope=replay_scope,
+                                     payload=payload.model_dump(mode="json"))
+    if replay is not None:
+        return replay
+    sections, trajectory, run = await load_design_sources(session, org_id, scope.wellbore_id or "", payload.trajectory_id)
+    service = _service(session, auth)
+    if run:
+        service._verify_engine_content(run)
+    basis: list[dict[str, Any]] = [{
+        "topic": "declared_well_design_basis",
+        "statement": "Section geometry and mud-density bounds are copied from the identified well-section master data; they are not verified field measurements.",
+        "basis": "assumption",
+        "reason": "Declared master data require independent engineering review and source verification.",
+    }]
+    snapshot = make_snapshot(scope.wellbore_id or "", sections, trajectory, run)
+    basis.extend(section_design_basis(item) for item in snapshot["section_details"])
+    if trajectory and run:
+        basis.append(trajectory_basis(trajectory, run))
+    basis.extend(unresolved_design_basis(item) for item in REQUIRED_DESIGN_BASIS if item != "trajectory" or not trajectory)
+    body = {
+        "design_snapshot": snapshot,
+        "sections": [declared_program_section(section, index) for index, section in enumerate(sections, 1)],
+        "design_basis": basis,
+    }
+    artifact, version = await service.create(
+        kind="program", title=payload.title, code=payload.code,
+        scope=DocumentScope(project_id=scope.project_id, well_id=scope.well_id, wellbore_id=scope.wellbore_id),
+        payload_model=_parse_payload("program", body), linked_program_version_id=None, actor_id=auth.principal.id,
+    )
+    await _audit(session, request, auth, action="artifact.draft", permission="artifact.draft",
+                 artifact=artifact, version=version, after={"state": version.state, "content_hash": version.content_hash},
+                 details={"operation": "generate_well_design_draft", "trajectory_id": payload.trajectory_id})
+    response = {"artifact": _artifact_json(artifact), "version": _version_json(version)}
+    await complete(session, org_id=org_id, key=idempotency_key, scope=replay_scope, response=response)
+    return response
+
+
 @router.get("/engineering-products/{artifact_id}", summary="Read a tenant-scoped engineering product and current revision")
 async def get_engineering_product(
     artifact_id: str,
@@ -398,9 +478,15 @@ async def get_engineering_product_version(
     linked_snapshot, linked_state = await service.linked_program_state(version)
     history = await service.approval_history_for_version(version)
     approval = history[0] if history else None
+    design_current = None
+    if (version.payload or {}).get("design_snapshot"):
+        await service.verify_revision_integrity(artifact, version)
+        design_current = await service._well_design_snapshot_current(artifact, version)
     return {
         "artifact": _artifact_json(artifact),
         "version": _version_json(version),
+        "well_design_current": design_current,
+        "well_design_missing_basis": missing_design_basis(version.payload or {}) if design_current is not None else [],
         "linked_program": linked_snapshot,
         "linked_program_current_state": linked_state,
         "approval_request": _approval_json(approval) if approval else None,
@@ -429,6 +515,73 @@ async def product_capacity_scenarios(
                       for run in runs]}
 
 
+async def _refresh_program_well_design(
+    session: AsyncSession, auth: AuthContext, service: EngineeringProductService,
+    artifact: Artifact, model: Any,
+) -> Any:
+    require_permissions(auth.principal, "well.read")
+    current = await service.get_current_version(artifact)
+    await service.verify_revision_integrity(artifact, current)
+    old_snapshot = (current.payload or {}).get("design_snapshot")
+    body = model.model_dump(mode="json")
+    if not old_snapshot or body.get("design_snapshot") != old_snapshot or not artifact.wellbore_id:
+        raise ValidationFailed("refresh requires the unchanged linked well-design snapshot of the current program")
+    for detail in old_snapshot.get("section_details", []):
+        old_basis = section_design_basis(detail)
+        if old_basis not in (current.payload or {}).get("design_basis", []) or old_basis not in body["design_basis"]:
+            raise Conflict("a source-linked section statement was edited; reconcile it without automatic replacement")
+        body["design_basis"].remove(old_basis)
+    trajectory_id = old_snapshot.get("trajectory_id")
+    old_trajectory = None
+    old_run = None
+    if trajectory_id:
+        authorize(auth.principal, "survey.read", context={"well_id": artifact.well_id, "trajectory_id": trajectory_id})
+        require_permissions(auth.principal, "engine.read")
+        old_trajectory = (await session.execute(select(Trajectory).where(
+            Trajectory.org_id == auth.org_id, Trajectory.id == trajectory_id,
+            Trajectory.wellbore_id == artifact.wellbore_id,
+        ))).scalar_one_or_none()
+        old_run = (await session.execute(select(EngineRun).where(
+            EngineRun.org_id == auth.org_id, EngineRun.id == old_snapshot.get("trajectory_engine_run_id"),
+        ))).scalar_one_or_none()
+        if not old_trajectory or not old_run:
+            raise Conflict("the prior trajectory source is missing; its basis cannot be safely refreshed")
+        service._verify_engine_content(old_run)
+        old_basis = trajectory_basis(old_trajectory, old_run)
+        if old_basis not in (current.payload or {}).get("design_basis", []) or old_basis not in body["design_basis"]:
+            raise Conflict("the source-linked trajectory statement was edited; reconcile it without automatic replacement")
+        latest = (await session.execute(select(Trajectory).where(
+            Trajectory.org_id == auth.org_id, Trajectory.wellbore_id == artifact.wellbore_id,
+            Trajectory.name == old_trajectory.name, Trajectory.kind == old_trajectory.kind,
+            Trajectory.is_current.is_(True),
+        ))).scalar_one_or_none()
+        if not latest:
+            raise Conflict("the linked planned-trajectory series has no current revision")
+        trajectory_id = latest.id
+        body["design_basis"].remove(old_basis)
+    sections, trajectory, run = await load_design_sources(session, auth.org_id or "", artifact.wellbore_id, trajectory_id)
+    if [section.id for section in sections] != old_snapshot.get("section_ids"):
+        raise Conflict("the section set changed; create a new draft rather than silently discarding or adding sections")
+    if [item.get("section_id") for item in body["sections"]] != old_snapshot.get("section_ids"):
+        raise Conflict("the submitted section set differs from the source-linked design")
+    for index, section in enumerate(sections):
+        source = declared_program_section(section, index + 1)
+        target = body["sections"][index]
+        for key in ("hole_diameter", "planned_md_from", "planned_md_to", "mud_density_min", "mud_density_max"):
+            before, after = target.get(key), source.get(key)
+            if isinstance(before, dict) and before.get("state") == "known" and before.get("source_kind") != "well_section":
+                if after and after.get("state") == "known":
+                    raise Conflict("refresh would overwrite an independently authored section value; reconcile it explicitly", details={"section_id": section.id, "field": key})
+                continue
+            target[key] = after
+    if trajectory and run:
+        service._verify_engine_content(run)
+        body["design_basis"].append(trajectory_basis(trajectory, run))
+    body["design_snapshot"] = make_snapshot(artifact.wellbore_id, sections, trajectory, run)
+    body["design_basis"].extend(section_design_basis(item) for item in body["design_snapshot"]["section_details"])
+    return _parse_payload("program", body)
+
+
 @router.post("/engineering-products/{artifact_id}/versions", summary="Create a compare-and-swap revision", status_code=201)
 async def revise_engineering_product(
     artifact_id: str,
@@ -454,6 +607,10 @@ async def revise_engineering_product(
     )
     if replay is not None:
         return replay
+    if payload.refresh_well_design:
+        if artifact.kind != "program":
+            raise ValidationFailed("only a source-linked program can refresh its well-design basis")
+        product_model = await _refresh_program_well_design(session, auth, service, artifact, product_model)
     calculation = None
     if payload.capacity_scenario is not None:
         authorize(auth.principal, "engine.run", required_permission="engine.run")
@@ -700,8 +857,8 @@ async def export_engineering_product(
     version = await service.get_version(artifact, version_id)
     integrity = await service.verify_revision_integrity(artifact, version)
     engine_findings, _ = await service._engine_validation_data(artifact, version, integrity["source_lineage"])
-    if any(finding.get("rule_key") == "capacity_scenario_geometry_stale" for finding in engine_findings):
-        raise Conflict("the capacity scenario does not match this revision; recalculate before export")
+    if any(finding.get("rule_key") in {"capacity_scenario_geometry_stale", "well_design_snapshot_stale", "well_design_evidence_incomplete"} for finding in engine_findings):
+        raise Conflict("a linked capacity or well-design basis is stale or incomplete; reconcile it before export")
     export_payload = product_export_payload(
         artifact,
         version,

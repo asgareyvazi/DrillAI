@@ -34,9 +34,17 @@ from drillai.engineering.products import (
     product_validation_findings,
     validation_state,
 )
+from drillai.engineering.well_design import (
+    load_design_sources,
+    make_snapshot,
+    missing_design_basis,
+    section_design_basis,
+    sections_match_payload,
+    trajectory_basis,
+)
 
 _VALIDATION_RULESETS = {
-    "program": "drillai.program-structure.v4",
+    "program": "drillai.program-structure.v5",
     "procedure": "drillai.procedure-structure.v3",
 }
 
@@ -237,6 +245,8 @@ class EngineeringProductService:
         )
         now = utc_now()
         normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        if (current.payload or {}).get("design_snapshot") and not normalized.get("design_snapshot"):
+            raise ValidationFailed("a source-linked program revision cannot discard its design snapshot")
         await self._validate_product_scope(artifact.kind, normalized, resolved_scope)
         source_lineage = await self._resolve_source_lineage(normalized, resolved_scope)
         program_link = None
@@ -518,6 +528,27 @@ class EngineeringProductService:
         except (ValidationFailed, KeyError, TypeError, ValueError):
             return False
 
+    async def _well_design_snapshot_current(self, artifact: Artifact, version: ArtifactVersion) -> bool:
+        snapshot = (version.payload or {}).get("design_snapshot")
+        if not snapshot:
+            return True
+        if artifact.kind != "program" or artifact.wellbore_id != snapshot.get("wellbore_id") or artifact.section_id:
+            return False
+        try:
+            sections, trajectory, run = await load_design_sources(
+                self.session, self.org_id, artifact.wellbore_id, snapshot.get("trajectory_id"),
+            )
+            if make_snapshot(artifact.wellbore_id, sections, trajectory, run) != snapshot:
+                return False
+            if not sections_match_payload(sections, version.payload or {}):
+                return False
+            basis = (version.payload or {}).get("design_basis", [])
+            if any(basis.count(section_design_basis(item)) != 1 for item in snapshot.get("section_details", [])):
+                return False
+            return not (trajectory and run and basis.count(trajectory_basis(trajectory, run)) != 1)
+        except (ValidationFailed, KeyError, TypeError, ValueError):
+            return False
+
     async def _engine_validation_data(
         self,
         artifact: Artifact,
@@ -534,6 +565,23 @@ class EngineeringProductService:
             raise Conflict("the revision engine-run references do not match its source-lineage snapshot")
         findings: list[dict[str, Any]] = []
         snapshots: list[dict[str, Any]] = []
+        if (version.payload or {}).get("design_snapshot"):
+            current = await self._well_design_snapshot_current(artifact, version)
+            snapshots.append({"id": "well_design_snapshot", "status": "current" if current else "stale"})
+            if not current:
+                findings.append({
+                    "rule_key": "well_design_snapshot_stale", "severity": "error",
+                    "message": "The linked well-section or planned-trajectory basis changed, or the source-derived content was edited. Refresh the design basis in a new revision before review or export.",
+                    "details": {},
+                })
+            missing = missing_design_basis(version.payload or {})
+            snapshots.append({"id": "well_design_basis", "missing": missing})
+            if missing:
+                findings.append({
+                    "rule_key": "well_design_evidence_incomplete", "severity": "error",
+                    "message": "Required discipline bases have not been supplied with source references. A reference alone does not establish engineering adequacy.",
+                    "details": {"missing": missing},
+                })
         for engine_run_id, reference in sorted(refs.items()):
             run = (
                 await self.session.execute(
@@ -1217,6 +1265,30 @@ class EngineeringProductService:
         if kind != "program":
             return
         resolver = DocumentScopeResolver(self.session, org_id=self.org_id)
+        snapshot = payload.get("design_snapshot")
+        if snapshot and (scope.wellbore_id != snapshot.get("wellbore_id") or scope.section_id is not None):
+            raise ValidationFailed("a well-design snapshot requires the matching wellbore-wide program scope")
+        allowed_sources: set[int] = set()
+        for section in payload.get("sections") or []:
+            for key in ("hole_diameter", "planned_md_from", "planned_md_to", "mud_density_min", "mud_density_max"):
+                quantity = section.get(key)
+                if isinstance(quantity, dict) and quantity.get("source_kind") == "well_section":
+                    if not snapshot or quantity.get("source_ref") != section.get("section_id"):
+                        raise ValidationFailed("a well-section quantity must refer to its own section and a design snapshot")
+                    allowed_sources.add(id(quantity))
+
+        def check_sources(node: Any) -> None:
+            if isinstance(node, dict):
+                if node.get("source_kind") == "well_section" and id(node) not in allowed_sources:
+                    raise ValidationFailed("well-section source is only supported for declared section geometry and mud bounds")
+                for item in node.values():
+                    check_sources(item)
+            elif isinstance(node, list):
+                for item in node:
+                    check_sources(item)
+        check_sources(payload)
+        if snapshot and snapshot.get("section_ids") != [s.get("section_id") for s in payload.get("sections") or []]:
+            raise ValidationFailed("well-design snapshot section identities must match the program sections in order")
         seen: set[str] = set()
         for section in payload.get("sections") or []:
             section_id = section.get("section_id") if isinstance(section, dict) else None

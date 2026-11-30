@@ -24,6 +24,8 @@ const apiMock = vi.hoisted(() => ({
   listEngineeringProducts: vi.fn(),
   createEngineeringProduct: vi.fn(),
   generateCapacityProgramDraft: vi.fn(),
+  generateWellDesignProgramDraft: vi.fn(),
+  listSurveys: vi.fn(),
   getProductCapacityScenarios: vi.fn(),
   getEngineeringProduct: vi.fn(),
   listEngineeringProductVersions: vi.fn(),
@@ -460,6 +462,38 @@ async function timedProgramInteraction<T>(stage: number, action: () => Promise<T
 }
 
 describe('ProgramsProceduresWorkspace', () => {
+  it('creates a program from selected design sections and a planned trajectory without inventing missing values', async () => {
+    const user = userEvent.setup()
+    apiMock.listSurveys.mockResolvedValue({ items: [{ id: 'trj_plan', wellbore_id: wellbore.id, name: 'Synthetic plan', kind: 'plan', version: 2, is_current: true, datum: 'rkb', azimuth_reference_id: 'test-frame' }], total: 1 } as never)
+    apiMock.generateWellDesignProgramDraft.mockImplementation(async () => {
+      store = makeStore()
+      const version = currentVersion()
+      version.payload.design_snapshot = { wellbore_id: wellbore.id, section_ids: [section.id], source_hash: 'x'.repeat(64), trajectory_id: 'trj_plan', trajectory_engine_run_id: 'run_plan' }
+      return { artifact: store.artifact, version }
+    })
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'Start from well design' }))
+    const creator = screen.getByTestId('well-design-draft-creator')
+    expect(creator).toHaveTextContent('not a completed well design')
+    await user.type(screen.getByLabelText('Product title'), 'Synthetic design program')
+    await user.selectOptions(screen.getByLabelText('Wellbore scope'), wellbore.id)
+    expect(await screen.findByText('Synthetic intermediate section')).toBeInTheDocument()
+    expect(creator).toHaveTextContent('Not declared')
+    await user.selectOptions(screen.getByLabelText(/Planned trajectory revision/), 'trj_plan')
+    await user.click(screen.getByRole('button', { name: 'Generate incomplete program draft' }))
+    await waitFor(() => expect(apiMock.generateWellDesignProgramDraft).toHaveBeenCalledTimes(1))
+    expect(apiMock.generateWellDesignProgramDraft).toHaveBeenCalledWith(well.id, {
+      title: 'Synthetic design program', project_id: well.project_id, wellbore_id: wellbore.id, trajectory_id: 'trj_plan',
+    }, expect.any(String))
+    expect(await screen.findByRole('status')).toHaveTextContent('Checking the linked design basis')
+    await user.click(screen.getByRole('button', { name: 'Create revision' }))
+    await user.type(screen.getByTestId('product-change-reason'), 'Refresh design')
+    await user.click(screen.getByLabelText(/Refresh source-linked well design/))
+    await user.click(screen.getByTestId('product-save'))
+    await waitFor(() => expect(apiMock.reviseEngineeringProduct).toHaveBeenCalledTimes(1))
+    expect(apiMock.reviseEngineeringProduct.mock.calls[0]?.[1]).toMatchObject({ refresh_well_design: true })
+  })
+
   it('displays persisted section volumes and warns when a capacity scenario is stale', async () => {
     store = makeStore()
     store.versions[0]!.engine_run_ids = ['run_capacity']

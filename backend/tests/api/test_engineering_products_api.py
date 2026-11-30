@@ -487,7 +487,7 @@ async def test_program_cannot_submit_with_outdated_validation_ruleset(client, db
     assert rejected.status_code == 409, rejected.text
     refreshed = await client.post(path + "/validate", headers=headers("engineer"))
     assert refreshed.status_code == 200, refreshed.text
-    assert refreshed.json()["validation"]["ruleset"] == "drillai.program-structure.v4"
+    assert refreshed.json()["validation"]["ruleset"] == "drillai.program-structure.v5"
     accepted = await client.post(path + "/submit", headers=headers("drilling_supervisor"))
     assert accepted.status_code == 202, accepted.text
 
@@ -525,7 +525,7 @@ async def test_in_review_program_rejects_outdated_rules_until_revalidated(client
     assert withdrawn.json()["approval_request"]["id"] == old_approval_id
     revalidated = await client.post(path + "/validate", headers=headers("engineer"))
     assert revalidated.status_code == 200, revalidated.text
-    assert revalidated.json()["validation"]["ruleset"] == "drillai.program-structure.v4"
+    assert revalidated.json()["validation"]["ruleset"] == "drillai.program-structure.v5"
     resubmitted = await client.post(path + "/submit", headers=headers("drilling_supervisor"))
     assert resubmitted.status_code == 202, resubmitted.text
     assert resubmitted.json()["approval_request"]["id"] != old_approval_id
@@ -570,7 +570,7 @@ async def test_withdrawal_preserves_review_history_and_requires_new_authorizatio
         assert old.status == "cancelled"
         assert old.request_payload["review"]["notes"] == "Synthetic review to retain in history."
         assert old.request_payload["withdrawal"]["reason"] == "Restart review after revised validation."
-        assert old.request_payload["withdrawn_validation"]["ruleset"] == "drillai.program-structure.v4"
+        assert old.request_payload["withdrawn_validation"]["ruleset"] == "drillai.program-structure.v5"
         audit = (await session.execute(select(AuditLog).where(
             AuditLog.org_id == artifact["org_id"], AuditLog.resource_id == version["id"],
             AuditLog.action == "artifact.withdraw",
@@ -1117,7 +1117,7 @@ async def test_legacy_engine_lineage_remains_readable_and_revision_upgrades_basi
     export = await client.get(path + "/exports/json", headers=headers("engineer"))
     assert export.status_code == 200, export.text
     validation = await client.post(path + "/validate", headers=headers("engineer"))
-    assert validation.status_code == 200 and validation.json()["validation"]["ruleset"] == "drillai.program-structure.v4"
+    assert validation.status_code == 200 and validation.json()["validation"]["ruleset"] == "drillai.program-structure.v5"
     revision = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
                                  json={"expected_current_version": 1, "change_reason": "Upgrade legacy basis",
                                        "payload": payload})
@@ -1309,3 +1309,104 @@ async def test_generated_capacity_revision_with_changed_geometry_cannot_reuse_ol
     assert altered_validation.status_code == 200, altered_validation.text
     assert altered_validation.json()["validation"]["state"] == "blocked"
     assert (await client.get(altered_path + "/exports/json", headers=headers("engineer"))).status_code == 409
+
+
+async def test_well_design_program_links_sections_and_trajectory_and_refreshes_safely(client):
+    import copy
+
+    project, well, bore, section = await _create_well(client, name="Synthetic design integration")
+    update = await client.patch(f"/api/v1/wellbores/{bore}/sections/{section}", headers=headers("well_manager"),
+        json={"hole_diameter_si": 0.216, "planned_top_md_si": 0.0, "planned_bottom_md_si": 1000.0,
+              "casing_od_si": 0.178, "casing_shoe_md_si": 980.0, "casing_grade": "Synthetic grade",
+              "pore_pressure_gradient_si": 9500.0, "pressure_source": "Synthetic declared estimate"})
+    assert update.status_code == 200, update.text
+    lower = await client.post(f"/api/v1/wellbores/{bore}/sections", headers=headers("well_manager"),
+        json={"sequence": 2, "name": "Lower planned section", "hole_diameter_si": 0.156,
+              "planned_top_md_si": 1000.0, "planned_bottom_md_si": 2000.0})
+    assert lower.status_code == 201, lower.text
+    survey_body = {"wellbore_id": bore, "name": "Synthetic planned path", "kind": "plan",
+        "expected_current_version": 0, "reason": "Synthetic plan", "datum": "rkb",
+        "stations": [{"md_value": md, "md_unit": "m", "inclination_value": 0, "azimuth_value": 0,
+                      "azimuth_reference": "true", "azimuth_reference_id": "synthetic-true", "source": "plan"}
+                     for md in (0, 100)]}
+    survey = await client.post(f"/api/v1/wells/{well}/surveys", headers=headers("engineer"), json=survey_body)
+    assert survey.status_code == 201, survey.text
+    trajectory = survey.json()["trajectory"]
+    body = {"title": "Synthetic source-linked design", "project_id": project, "wellbore_id": bore,
+            "trajectory_id": trajectory["id"]}
+    path = f"/api/v1/wells/{well}/engineering-products/generate-well-design-draft"
+    h = headers("engineer", **{"Idempotency-Key": "well-design-generated"})
+    result = await client.post(path, headers=h, json=body)
+    assert result.status_code == 201, result.text
+    assert (await client.post(path, headers=h, json=body)).json() == result.json()
+    artifact, version = result.json()["artifact"], result.json()["version"]
+    assert [x["section_id"] for x in version["payload"]["sections"]] == [section, lower.json()["id"]]
+    assert version["payload"]["sections"][0]["hole_diameter"]["source_kind"] == "well_section"
+    detail = version["payload"]["design_snapshot"]["section_details"][0]
+    assert detail["casing_od_si"] == 0.178 and detail["pore_pressure_gradient_si"] == 9500.0
+    basis = next(x for x in version["payload"]["design_basis"] if x["topic"] == f"well_section_design:{section}")
+    assert "casing OD: 0.178 m" in basis["statement"] and "pore-pressure gradient: 9500.0 Pa/m" in basis["statement"]
+    assert trajectory["engine_run_id"] in version["engine_run_ids"]
+    version_path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+    stripped = copy.deepcopy(version["payload"])
+    stripped["design_snapshot"] = None
+    for section_row in stripped["sections"]:
+        for key in ("hole_diameter", "planned_md_from", "planned_md_to", "mud_density_min", "mud_density_max"):
+            value = section_row.get(key)
+            if isinstance(value, dict) and value.get("source_kind") == "well_section":
+                value["source_kind"] = "operator_entered"
+                value["source_ref"] = None
+    rejected = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+        json={"expected_current_version": 1, "payload": stripped, "change_reason": "Attempt to discard provenance"})
+    assert rejected.status_code in (409, 422), rejected.text
+    assert (await client.get(version_path, headers=headers("engineer"))).json()["well_design_current"] is True
+    validation = await client.post(version_path + "/validate", headers=headers("engineer"))
+    assert validation.status_code == 200, validation.text
+    assert any(x["code"] == "program_objectives_missing" for x in validation.json()["validation"]["findings"])
+    assert any(x["code"] == "well_design_evidence_incomplete" for x in validation.json()["validation"]["findings"])
+    assert not any(x["code"] == "well_design_snapshot_stale" for x in validation.json()["validation"]["findings"])
+    changed = await client.patch(f"/api/v1/wellbores/{bore}/sections/{section}", headers=headers("well_manager"),
+                                 json={"hole_diameter_si": 0.22})
+    assert changed.status_code == 200, changed.text
+    assert (await client.get(version_path, headers=headers("engineer"))).json()["well_design_current"] is False
+    stale = await client.post(version_path + "/validate", headers=headers("engineer"))
+    assert stale.status_code == 200, stale.text
+    assert any(x["code"] == "well_design_snapshot_stale" for x in stale.json()["validation"]["findings"])
+    assert (await client.get(version_path + "/exports/json", headers=headers("engineer"))).status_code == 409
+    survey_revision = {**survey_body, "expected_current_version": 1, "base_trajectory_id": trajectory["id"],
+                       "reason": "Synthetic revision", "stations": copy.deepcopy(survey_body["stations"])}
+    survey_revision["stations"][1]["md_value"] = 101
+    next_survey = await client.post(f"/api/v1/wells/{well}/surveys", headers=headers("engineer"), json=survey_revision)
+    assert next_survey.status_code == 201, next_survey.text
+
+    def editable(value):
+        if isinstance(value, list):
+            return [editable(item) for item in value]
+        if isinstance(value, dict):
+            return {key: editable(item) for key, item in value.items()
+                    if key not in {"value_si", "canonical_unit", "entered_by", "entered_at"}}
+        return value
+
+    revised_payload = editable(version["payload"])
+    revised_payload["objectives"] = [{"sequence": 1, "statement": "Synthetic plan only"}]
+    revised_payload["risks"] = [{"sequence": 1, "hazard": "Synthetic manual note", "contingency": "Review"}]
+    revised = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+        json={"expected_current_version": 1, "change_reason": "Refresh master design", "payload": revised_payload,
+              "refresh_well_design": True})
+    assert revised.status_code == 201, revised.text
+    new_version = revised.json()["version"]
+    assert new_version["payload"]["sections"][0]["hole_diameter"]["value_si"] == pytest.approx(0.22)
+    assert new_version["payload"]["risks"][0]["hazard"] == "Synthetic manual note"
+    assert new_version["payload"]["design_snapshot"]["trajectory_id"] == next_survey.json()["trajectory"]["id"]
+    assert new_version["engine_run_ids"] == [next_survey.json()["trajectory"]["engine_run_id"]]
+    fresh_path = f"/api/v1/engineering-products/{artifact['id']}/versions/{new_version['id']}"
+    fresh = await client.post(fresh_path + "/validate", headers=headers("engineer"))
+    assert fresh.status_code == 200, fresh.text
+    assert not any(x["code"] == "well_design_snapshot_stale" for x in fresh.json()["validation"]["findings"])
+    assert any(x["code"] == "well_design_evidence_incomplete" for x in fresh.json()["validation"]["findings"])
+    assert (await client.get(fresh_path + "/exports/json", headers=headers("engineer"))).status_code == 409
+    assert (await client.get(version_path, headers=headers("engineer"))).json()["version"]["payload"]["sections"][0]["hole_diameter"]["value_si"] == pytest.approx(0.216)
+    _, foreign_well, foreign_bore, _ = await _create_well(client, name="Synthetic foreign design")
+    cross = await client.post(f"/api/v1/wells/{foreign_well}/engineering-products/generate-well-design-draft",
+        headers=headers("engineer"), json={"title": "Forbidden", "wellbore_id": foreign_bore, "trajectory_id": trajectory["id"]})
+    assert cross.status_code in {404, 422}, cross.text

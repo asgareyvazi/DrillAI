@@ -56,7 +56,7 @@ class EngineeringQuantity(_ProductModel):
     dimension: Dimension
     value: float | None = Field(default=None, allow_inf_nan=False)
     unit: str | None = Field(default=None, min_length=1, max_length=40)
-    source_kind: Literal["operator_entered", "source_document", "engine_run"] | None = None
+    source_kind: Literal["operator_entered", "source_document", "engine_run", "well_section"] | None = None
     source_ref: str | None = Field(default=None, min_length=1, max_length=64)
     reason: str | None = Field(default=None, max_length=1000)
     observations: list[QuantityObservation] = Field(default_factory=list, max_length=10)
@@ -68,8 +68,8 @@ class EngineeringQuantity(_ProductModel):
                 raise ValueError("known quantities require value, unit and source_kind")
             if self.observations:
                 raise ValueError("known quantities cannot also contain conflicting observations")
-            if self.source_kind in {"source_document", "engine_run"} and not self.source_ref:
-                raise ValueError("source_document and engine_run quantities require a source_ref")
+            if self.source_kind in {"source_document", "engine_run", "well_section"} and not self.source_ref:
+                raise ValueError("source_document, engine_run and well_section quantities require a source_ref")
             if self.source_kind == "operator_entered" and self.source_ref is not None:
                 raise ValueError("operator_entered quantities do not accept a source_ref")
             try:
@@ -179,10 +179,56 @@ class ProgramRisk(_ProductModel):
     source_references: list[SourceReference] = Field(default_factory=list, max_length=30)
 
 
+class WellDesignSectionSnapshot(_ProductModel):
+    # Source values are snapshots, not a fresh user entry: preserve text byte-for-byte.
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False, validate_assignment=True)
+
+    id: str = Field(min_length=1, max_length=64)
+    sequence: int = Field(ge=1)
+    name: str = Field(min_length=1, max_length=120)
+    hole_diameter_si: float | None = Field(default=None, allow_inf_nan=False)
+    planned_top_md_si: float | None = Field(default=None, allow_inf_nan=False)
+    planned_bottom_md_si: float | None = Field(default=None, allow_inf_nan=False)
+    mud_weight_min_si: float | None = Field(default=None, allow_inf_nan=False)
+    mud_weight_max_si: float | None = Field(default=None, allow_inf_nan=False)
+    casing_od_si: float | None = Field(default=None, allow_inf_nan=False)
+    casing_top_md_si: float | None = Field(default=None, allow_inf_nan=False)
+    casing_shoe_md_si: float | None = Field(default=None, allow_inf_nan=False)
+    casing_weight_si: float | None = Field(default=None, allow_inf_nan=False)
+    casing_grade: str | None = None
+    casing_connection: str | None = None
+    cement_planned_top_md_si: float | None = Field(default=None, allow_inf_nan=False)
+    pore_pressure_gradient_si: float | None = Field(default=None, allow_inf_nan=False)
+    fracture_gradient_si: float | None = Field(default=None, allow_inf_nan=False)
+    pressure_source: str | None = None
+
+
+class WellDesignSnapshot(_ProductModel):
+    """Exact source identities and declared source values for an immutable program draft."""
+
+    wellbore_id: str = Field(min_length=1, max_length=64)
+    section_ids: list[str] = Field(min_length=1, max_length=100)
+    section_details: list[WellDesignSectionSnapshot] = Field(min_length=1, max_length=100)
+    source_hash: str = Field(min_length=64, max_length=64, pattern=r"^[0-9a-f]{64}$")
+    trajectory_id: str | None = Field(default=None, min_length=1, max_length=64)
+    trajectory_engine_run_id: str | None = Field(default=None, min_length=1, max_length=64)
+
+    @model_validator(mode="after")
+    def identities_are_explicit(self) -> WellDesignSnapshot:
+        if len(set(self.section_ids)) != len(self.section_ids):
+            raise ValueError("well-design snapshot section identities must be unique")
+        if [item.id for item in self.section_details] != self.section_ids:
+            raise ValueError("snapshot section details must match its ordered identities")
+        if (self.trajectory_id is None) != (self.trajectory_engine_run_id is None):
+            raise ValueError("trajectory and its engine run must be supplied together")
+        return self
+
+
 class DrillingProgramPayload(_ProductModel):
     """Versioned structured drilling-program content; an empty model is a draft, not an approved plan."""
 
     purpose: str = Field(default="", max_length=2000)
+    design_snapshot: WellDesignSnapshot | None = None
     objectives: list[ProgramObjective] = Field(default_factory=list, max_length=100)
     design_basis: list[BasisStatement] = Field(default_factory=list, max_length=200)
     sections: list[ProgramSection] = Field(default_factory=list, max_length=100)

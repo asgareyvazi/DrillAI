@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { drillingApi } from '../../api/endpoints'
 import type {
   AdvisorAnswer,
@@ -24,7 +24,7 @@ const TEXTAREA = `${CONTROL} min-h-16`
 const FALLBACK_UNITS: UnitCatalogue['items'] = []
 
 type QuantityState = 'known' | 'unknown' | 'conflicting'
-type SourceKind = 'operator_entered' | 'source_document' | 'engine_run'
+type SourceKind = 'operator_entered' | 'source_document' | 'engine_run' | 'well_section'
 type SourceReferenceDraft = { kind: 'document' | 'engine_run'; id: string; extra: Record<string, unknown> }
 type QuantityDraft = {
   state: QuantityState
@@ -106,6 +106,7 @@ type ProductSave = {
   linkedProgramVersionId?: string
   changeReason?: string
   capacityScenario?: { stringOdM: number; stringIdM: number }
+  refreshWellDesign?: boolean
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -162,7 +163,7 @@ function quantityDraft(value: unknown, dimension: string): QuantityDraft {
     value: source.value === undefined || source.value === null ? '' : String(source.value),
     unit: text(source.unit),
     sourceKind:
-      source.source_kind === 'source_document' || source.source_kind === 'engine_run'
+      source.source_kind === 'source_document' || source.source_kind === 'engine_run' || source.source_kind === 'well_section'
         ? source.source_kind
         : 'operator_entered',
     sourceRef: text(source.source_ref),
@@ -520,6 +521,7 @@ function QuantityEditor({
               <option value="operator_entered">{t('engineeringProducts.operatorEntered')}</option>
               <option value="source_document">{t('engineeringProducts.sourceDocument')}</option>
               <option value="engine_run">{t('engineeringProducts.registeredEngineRun')}</option>
+              {draft.sourceKind === 'well_section' && <option value="well_section">{t('engineeringProducts.wellSectionSource')}</option>}
             </select>
           </Field>
           {draft.sourceKind !== 'operator_entered' && (
@@ -616,6 +618,7 @@ function ProductEditor({
   )
   const [changeReason, setChangeReason] = useState('')
   const [calculateCapacity, setCalculateCapacity] = useState(false)
+  const [refreshWellDesign, setRefreshWellDesign] = useState(false)
   const [stringOdM, setStringOdM] = useState('')
   const [stringIdM, setStringIdM] = useState('')
   const [draft, setDraft] = useState<ProductDraft>(() =>
@@ -649,6 +652,7 @@ function ProductEditor({
         linkedProgramVersionId: kind === 'procedure' ? linkedProgramVersionId || undefined : undefined,
         changeReason: changeReason.trim(),
         capacityScenario,
+        refreshWellDesign,
       }).catch((error: unknown) => setFormError(error instanceof Error ? error.message : String(error)))
     } catch (error) {
       setFormError(error instanceof Error ? error.message : String(error))
@@ -712,6 +716,10 @@ function ProductEditor({
         <Field label={t('engineeringProducts.purpose')}>
           <textarea className={TEXTAREA} data-testid="product-purpose" value={draft.purpose} onChange={(event) => setDraft((value) => ({ ...value, purpose: event.target.value }))} />
         </Field>
+        {mode === 'revise' && kind === 'program' && Boolean(initialVersion?.payload.design_snapshot) && <label className="mt-3 flex items-start gap-2 text-xs">
+          <input type="checkbox" checked={refreshWellDesign} onChange={(event) => setRefreshWellDesign(event.target.checked)} />
+          <span><strong>{t('engineeringProducts.refreshDesign')}</strong><br />{t('engineeringProducts.refreshDesignHint')}</span>
+        </label>}
       </Card>
 
       {kind === 'program' ? (
@@ -980,6 +988,78 @@ function GroundedContextAssistant({ wellId }: { wellId: string }) {
   )
 }
 
+function WellDesignDraftCreator({ wellId, projectId, wellbores, onCreated, onCancel }: {
+  wellId: string
+  projectId: string | null
+  wellbores: Wellbore[]
+  onCreated: (artifactId: string, versionId: string) => Promise<void>
+  onCancel: () => void
+}) {
+  const { t, locale } = useI18n()
+  const [wellboreId, setWellboreId] = useState('')
+  const [trajectoryId, setTrajectoryId] = useState('')
+  const [title, setTitle] = useState('')
+  const sections = useQuery({
+    queryKey: ['well-design-sections', wellboreId],
+    queryFn: ({ signal }) => drillingApi.listSections(wellboreId, signal),
+    enabled: Boolean(wellboreId),
+  })
+  const surveys = useQuery({
+    queryKey: ['well-design-surveys', wellId],
+    queryFn: ({ signal }) => drillingApi.listSurveys(wellId, signal),
+    enabled: Boolean(wellboreId),
+  })
+  const create = useMutation({
+    mutationFn: () => drillingApi.generateWellDesignProgramDraft(wellId, {
+      title: title.trim(), project_id: projectId, wellbore_id: wellboreId, trajectory_id: trajectoryId || null,
+    }, globalThis.crypto?.randomUUID?.() ?? `well-design-${Date.now()}`),
+    onSuccess: (result) => onCreated(result.artifact.id, result.version.id),
+  })
+  const candidates = (surveys.data?.items ?? []).filter((item) => item.wellbore_id === wellboreId && item.is_current && ['plan', 'design', 'proposed', 'revised'].includes(item.kind))
+  const number = (value: number | null) => value === null ? t('engineeringProducts.designMissing') : formatNumber(value, locale, 3)
+  return <Card title={t('engineeringProducts.designWorkspaceTitle')} subtitle={t('engineeringProducts.designWorkspaceHint')}>
+    <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); create.mutate() }} data-testid="well-design-draft-creator">
+      <p className="rounded border border-warning/30 bg-amber-50 p-2 text-xs dark:bg-amber-950/20">{t('engineeringProducts.designLimitations')}</p>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Field label={t('engineeringProducts.title')}><input className={CONTROL} value={title} onChange={(event) => setTitle(event.target.value)} /></Field>
+        <Field label={t('engineeringProducts.wellbore')}><select className={CONTROL} value={wellboreId} onChange={(event) => { setWellboreId(event.target.value); setTrajectoryId('') }}>
+          <option value="">{t('engineeringProducts.selectWellbore')}</option>{wellbores.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></Field>
+        <Field label={t('engineeringProducts.designTrajectory')} hint={t('engineeringProducts.designTrajectoryHint')}><select className={CONTROL} value={trajectoryId} disabled={!wellboreId || surveys.isLoading || Boolean(surveys.error)} onChange={(event) => setTrajectoryId(event.target.value)}>
+          <option value="">{t('engineeringProducts.designNoTrajectory')}</option>{candidates.map((item) => <option key={item.id} value={item.id}>{item.name} · v{item.version} · {item.datum} · {item.azimuth_reference_id ?? '—'}</option>)}
+        </select></Field>
+      </div>
+      <p className="text-xs"><Link className="text-signal underline" to={`/wells/${encodeURIComponent(wellId)}/surveys`}>{t('engineeringProducts.designOpenSurveys')}</Link></p>
+      {surveys.error && <ErrorState error={surveys.error} onRetry={() => void surveys.refetch()} />}
+      {surveys.data && surveys.data.total > surveys.data.items.length && <p role="alert" className="text-xs">{t('engineeringProducts.designSurveyListPartial')}</p>}
+      {sections.error && <ErrorState error={sections.error} onRetry={() => void sections.refetch()} />}
+      {sections.isLoading && wellboreId && <Loading />}
+      {wellboreId && sections.data && <div className="overflow-x-auto"><table className="w-full text-start text-xs">
+        <caption className="mb-2 text-start font-semibold">{t('engineeringProducts.designSectionsPreview')}</caption>
+        <thead><tr><th className="p-1 text-start">{t('engineeringProducts.sectionName')}</th><th className="p-1 text-start">{t('engineeringProducts.holeDiameter')} (m)</th><th className="p-1 text-start">{t('engineeringProducts.plannedMdFrom')} (m)</th><th className="p-1 text-start">{t('engineeringProducts.plannedMdTo')} (m)</th></tr></thead>
+        <tbody>{sections.data.items.map((item) => <tr key={item.id} className="border-t border-graphite-200 dark:border-graphite-800"><td className="p-1">{item.name}</td><td className="p-1"><bdi>{number(item.hole_diameter_si)}</bdi></td><td className="p-1"><bdi>{number(item.planned_top_md_si)}</bdi></td><td className="p-1"><bdi>{number(item.planned_bottom_md_si)}</bdi></td></tr>)}</tbody>
+      </table>{sections.data.items.length === 0 && <p className="text-xs">{t('engineeringProducts.designNoSections')}</p>}</div>}
+      {create.error && <ErrorState error={create.error} onRetry={() => create.reset()} />}
+      <div className="flex flex-wrap gap-2"><Button type="submit" size="sm" variant="primary" disabled={!title.trim() || !wellboreId || !sections.data?.items.length || create.isPending}>{t('engineeringProducts.designGenerate')}</Button><Button type="button" size="sm" onClick={onCancel}>{t('common.cancel')}</Button></div>
+    </form>
+  </Card>
+}
+
+function WellDesignSnapshotView({ version }: { version: EngineeringProductVersion }) {
+  const { t, locale } = useI18n()
+  const snapshot = row(version.payload.design_snapshot)
+  const sections = rows(snapshot.section_details)
+  if (!sections.length) return null
+  const value = (input: unknown) => typeof input === 'number' && Number.isFinite(input) ? formatNumber(input, locale, 3) : typeof input === 'string' && input ? input : t('engineeringProducts.designMissing')
+  return <Card title={t('engineeringProducts.designSnapshotTitle')} subtitle={t('engineeringProducts.designSnapshotHint')}>
+    <div className="overflow-x-auto"><table className="w-full text-start text-xs" data-testid="well-design-snapshot">
+      <thead><tr>{['sectionName', 'designCasingOd', 'designCasingShoe', 'designCasingGrade', 'designPoreGradient', 'designFractureGradient', 'designPressureSource'].map((key) => <th key={key} className="p-1 text-start">{t(`engineeringProducts.${key}`)}</th>)}</tr></thead>
+      <tbody>{sections.map((section, index) => <tr key={text(section.id) || index} className="border-t border-graphite-200 dark:border-graphite-800"><td className="p-1">{text(section.name)}</td><td className="p-1"><bdi>{value(section.casing_od_si)}</bdi></td><td className="p-1"><bdi>{value(section.casing_shoe_md_si)}</bdi></td><td className="p-1">{value(section.casing_grade)}</td><td className="p-1"><bdi>{value(section.pore_pressure_gradient_si)}</bdi></td><td className="p-1"><bdi>{value(section.fracture_gradient_si)}</bdi></td><td className="p-1">{value(section.pressure_source)}</td></tr>)}</tbody>
+    </table></div>
+    <p className="mt-2 text-xs">{t('engineeringProducts.designUnassessed')}</p>
+  </Card>
+}
+
 function CapacityScenarioResults({ artifactId, version }: { artifactId: string; version: EngineeringProductVersion }) {
   const { t, locale } = useI18n()
   const scenarios = useQuery({
@@ -1039,6 +1119,7 @@ export default function ProgramsProceduresWorkspace() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null)
   const [editorMode, setEditorMode] = useState<'create' | 'revise' | null>(null)
+  const [showDesignCreator, setShowDesignCreator] = useState(false)
   const [reviewNotes, setReviewNotes] = useState('')
   const [withdrawalReason, setWithdrawalReason] = useState('')
   const [decisionNote, setDecisionNote] = useState('')
@@ -1106,6 +1187,7 @@ export default function ProgramsProceduresWorkspace() {
         payload: input.payload,
         linked_program_version_id: selectedItem.artifact.kind === 'procedure' ? input.linkedProgramVersionId ?? null : null,
         ...(input.capacityScenario ? { capacity_scenario: { string_od_m: input.capacityScenario.stringOdM, string_id_m: input.capacityScenario.stringIdM } } : {}),
+        ...(input.refreshWellDesign ? { refresh_well_design: true } : {}),
       }, globalThis.crypto?.randomUUID?.() ?? `revision-${Date.now()}`)
     },
     onSuccess: async (result) => {
@@ -1171,12 +1253,14 @@ export default function ProgramsProceduresWorkspace() {
     setSelectedVersionId(item?.current_version?.id ?? null)
     setWithdrawalReason('')
     setEditorMode(null)
+    setShowDesignCreator(false)
     setError(null)
   }
 
   function openNew() {
     setSelectedId(null)
     setSelectedVersionId(null)
+    setShowDesignCreator(false)
     setEditorMode('create')
     setError(null)
   }
@@ -1201,9 +1285,10 @@ export default function ProgramsProceduresWorkspace() {
         <div className="grid gap-4 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,2fr)]">
           <Card title={t('engineeringProducts.productRegister')} subtitle={t('engineeringProducts.productRegisterHint')}>
             <div className="mb-3 flex flex-wrap gap-2">
-              <Button size="sm" variant={kind === 'program' ? 'primary' : 'default'} onClick={() => { setKind('program'); setSelectedId(null); setSelectedVersionId(null); setWithdrawalReason(''); setEditorMode(null) }}>{t('engineeringProducts.program')}</Button>
-              <Button size="sm" variant={kind === 'procedure' ? 'primary' : 'default'} onClick={() => { setKind('procedure'); setSelectedId(null); setSelectedVersionId(null); setWithdrawalReason(''); setEditorMode(null) }}>{t('engineeringProducts.procedure')}</Button>
+              <Button size="sm" variant={kind === 'program' ? 'primary' : 'default'} onClick={() => { setKind('program'); setSelectedId(null); setSelectedVersionId(null); setWithdrawalReason(''); setEditorMode(null); setShowDesignCreator(false) }}>{t('engineeringProducts.program')}</Button>
+              <Button size="sm" variant={kind === 'procedure' ? 'primary' : 'default'} onClick={() => { setKind('procedure'); setSelectedId(null); setSelectedVersionId(null); setWithdrawalReason(''); setEditorMode(null); setShowDesignCreator(false) }}>{t('engineeringProducts.procedure')}</Button>
               <Button size="sm" onClick={openNew}>{t('engineeringProducts.createNew')}</Button>
+              {kind === 'program' && <Button size="sm" onClick={() => { setSelectedId(null); setSelectedVersionId(null); setEditorMode(null); setShowDesignCreator(true) }}>{t('engineeringProducts.designStart')}</Button>}
             </div>
             <div className="space-y-2" data-testid="engineering-product-list">
               {visibleItems.map((item) => (
@@ -1217,6 +1302,7 @@ export default function ProgramsProceduresWorkspace() {
           </Card>
 
           <div className="space-y-4">
+            {showDesignCreator && well.data && <WellDesignDraftCreator wellId={wellId} projectId={well.data.project_id} wellbores={boreOptions} onCancel={() => setShowDesignCreator(false)} onCreated={async (artifactId, versionId) => { setShowDesignCreator(false); setSelectedId(artifactId); setSelectedVersionId(versionId); await refresh(artifactId, versionId) }} />}
             {editorMode && (
               <ProductEditor
                 key={editorKey}
@@ -1245,6 +1331,8 @@ export default function ProgramsProceduresWorkspace() {
                     <div><h3 className="text-xs font-semibold">{t('engineeringProducts.scope')}</h3><p className="break-all text-xs">{selectedArtifact.project_id ?? '—'} · {selectedArtifact.well_id ?? '—'} · {selectedArtifact.wellbore_id ?? '—'} · {selectedArtifact.section_id ?? '—'}</p></div>
                     <div><h3 className="text-xs font-semibold">{t('engineeringProducts.revisionLineage')}</h3><p className="text-xs">{t('engineeringProducts.authoredBy')}: {selectedVersion.authored_by ?? '—'} · {selectedVersion.authored_at ?? '—'}</p><p className="text-xs">{t('engineeringProducts.changeReason')}: {selectedVersion.change_reason ?? '—'}</p></div>
                   </div>
+                  {Boolean(selectedVersion.payload.design_snapshot) && <p role={detail.data?.well_design_current === false ? 'alert' : 'status'} className="mt-3 rounded border border-graphite-200 p-2 text-xs dark:border-graphite-800">{t(detail.data?.well_design_current === true ? 'engineeringProducts.designCurrent' : detail.data?.well_design_current === false ? 'engineeringProducts.designStale' : 'engineeringProducts.designChecking')}</p>}
+                  {(detail.data?.well_design_missing_basis?.length ?? 0) > 0 && <div className="mt-2 rounded border border-warning/40 bg-amber-50 p-2 text-xs dark:bg-amber-950/20"><strong>{t('engineeringProducts.designIncomplete')}</strong><ul className="list-disc ps-4">{detail.data?.well_design_missing_basis?.map((item) => <li key={item}>{t(`engineeringProducts.designDiscipline_${item}`)}</li>)}</ul><p>{t('engineeringProducts.designEvidenceCaveat')}</p></div>}
                   {detail.data?.linked_program && <div className="mt-3 rounded border border-graphite-200 p-2 text-xs dark:border-graphite-800"><strong>{t('engineeringProducts.linkedProgramRevision')}:</strong> {String(detail.data.linked_program.title ?? '')} · v{String(detail.data.linked_program.version ?? '')} · {String(detail.data.linked_program.version_id ?? '')}<br />{t('engineeringProducts.linkedState')}: {detail.data.linked_program_current_state ?? t('engineeringProducts.unknown')}</div>}
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button size="sm" onClick={() => validateMutation.mutate()} disabled={validateMutation.isPending || !isCurrentVersion || selectedVersion.state !== 'draft'}>{t('engineeringProducts.validateExactRevision')}</Button>
@@ -1280,12 +1368,13 @@ export default function ProgramsProceduresWorkspace() {
                     <div className="flex flex-wrap gap-2">{(versions.data?.items ?? []).map((version) => <Button key={version.id} size="sm" variant={activeVersionId === version.id ? 'primary' : 'default'} onClick={() => { setSelectedVersionId(version.id); setWithdrawalReason('') }}>v{version.version} · {version.state}</Button>)}</div>
                   )}
                 </Card>
+                <WellDesignSnapshotView version={selectedVersion} />
                 {selectedVersion.engine_run_ids.length > 0 && <CapacityScenarioResults artifactId={selectedArtifact.id} version={selectedVersion} />}
                 <Card title={t('engineeringProducts.structuredPayload')}><Json value={selectedVersion.payload} /></Card>
                 <Card title={t('engineeringProducts.sourceLineage')}><Json value={selectedVersion.validation_summary.source_lineage ?? []} /></Card>
               </>
             )}
-            {!editorMode && !selectedArtifact && <EmptyState message={t('engineeringProducts.selectOrCreate')} hint={t('engineeringProducts.selectOrCreateHint')} />}
+            {!editorMode && !showDesignCreator && !selectedArtifact && <EmptyState message={t('engineeringProducts.selectOrCreate')} hint={t('engineeringProducts.selectOrCreateHint')} />}
             {detail.isLoading && selectedId && <Loading />}
             {detail.error && <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />}
           </div>

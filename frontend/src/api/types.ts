@@ -1677,6 +1677,7 @@ export interface EngineeringProductRevisionPayload {
   payload: Record<string, unknown>
   linked_program_version_id?: string | null
   capacity_scenario?: { string_od_m: number; string_id_m: number } | null
+  refresh_well_design?: boolean
 }
 
 export interface EngineeringProductDetail {
@@ -1691,6 +1692,8 @@ export interface EngineeringProductDetail {
 export interface EngineeringProductVersionDetail {
   artifact: EngineeringProductArtifact
   version: EngineeringProductVersion
+  well_design_current?: boolean | null
+  well_design_missing_basis?: string[]
   linked_program: Record<string, unknown> | null
   linked_program_current_state: EngineeringProductState | 'missing' | null
   approval_request: EngineeringProductApproval | null

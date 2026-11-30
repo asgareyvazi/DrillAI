@@ -292,6 +292,26 @@ describe('a hole section with no recorded current depth', () => {
   })
 })
 
+describe('section design inputs', () => {
+  it('sends explicitly entered SI values and the source revision without filling blanks', async () => {
+    api.updateSection.mockResolvedValue(section as never)
+    renderWith(<MasterDataWorkspace />, '/master-data?well=wel_1&tab=sections')
+    await userEvent.click(await screen.findByTestId('section-edit-sec_1'))
+    const basis = screen.getByTestId('section-design-basis')
+    const hole = within(basis).getByLabelText('Hole diameter (m)')
+    await userEvent.clear(hole)
+    await userEvent.type(hole, '0.216')
+    await userEvent.type(within(basis).getByLabelText('Casing outer diameter (m)'), '0.178')
+    await userEvent.type(within(basis).getByLabelText('Pressure source'), 'Synthetic estimate')
+    await userEvent.click(screen.getByTestId('section-save'))
+    await waitFor(() => expect(api.updateSection).toHaveBeenCalled())
+    expect(api.updateSection.mock.calls[0]?.[2]).toEqual({
+      hole_diameter_si: 0.216, casing_od_si: 0.178, pressure_source: 'Synthetic estimate',
+      expected_updated_at: section.updated_at,
+    })
+  })
+})
+
 describe('the life-cycle menu', () => {
   it('offers exactly the transitions the server published', async () => {
     renderWith(<MasterDataWorkspace />, '/master-data?well=wel_1&tab=identity')

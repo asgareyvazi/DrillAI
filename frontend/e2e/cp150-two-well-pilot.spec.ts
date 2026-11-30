@@ -1074,7 +1074,7 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
     if (entry.version.id === historicalProgramARevision1.version.id) {
       expect(database.approval_history).toHaveLength(2)
       expect(database.approval_history).toEqual(expect.arrayContaining([
-        expect.objectContaining({ status: 'cancelled', withdrawal: expect.objectContaining({ reason: 'Synthetic review restart; no operational authorization.' }), withdrawn_validation: expect.objectContaining({ ruleset: 'drillai.program-structure.v4' }) }),
+        expect.objectContaining({ status: 'cancelled', withdrawal: expect.objectContaining({ reason: 'Synthetic review restart; no operational authorization.' }), withdrawn_validation: expect.objectContaining({ ruleset: 'drillai.program-structure.v5' }) }),
         expect.objectContaining({ id: entry.version.approval_request_id, status: 'approved' }),
       ]))
     }
@@ -1233,6 +1233,34 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
       const refreshed = await refreshedResponse.json() as EngineeringProductMutationRead & { version: { engine_run_ids: string[] } }
       expect(refreshed.version.engine_run_ids).not.toContain(generated.calculation.engine_run_id)
       await expect(page.getByTestId('capacity-scenario-results')).toContainText('Scenario inputs match this revision')
+    }
+    // Generate a separate source-linked program from the actual well-section master data.
+    await page.getByRole('button', { name: 'Start from well design', exact: true }).click()
+    await page.getByLabel('Product title').fill(`Synthetic design-linked program ${index} ${runId}`)
+    await page.getByLabel('Wellbore scope').selectOption(fixture.wellbore_id)
+    await expect(page.getByTestId('well-design-draft-creator')).toContainText(`Synthetic lower section ${index}`)
+    const designResponsePromise = waitForApiResponse(page, 'POST', `/api/v1/wells/${fixture.well_id}/engineering-products/generate-well-design-draft`)
+    await page.getByRole('button', { name: 'Generate incomplete program draft', exact: true }).click()
+    const designResponse = await designResponsePromise
+    expect(designResponse.status()).toBe(201)
+    const design = await designResponse.json() as EngineeringProductMutationRead
+    await expect(page.getByTestId('well-design-snapshot')).toContainText(`Synthetic lower section ${index}`)
+    await expect(page.getByText('Linked well-design snapshot matches', { exact: false })).toBeVisible()
+    if (index === 0) {
+      const edited = await request.patch(`/api/v1/wellbores/${fixture.wellbore_id}/sections/${masterSection.id}`, {
+        headers: { 'X-Dev-Roles': 'engineer' }, data: { hole_diameter_si: 0.22 },
+      })
+      expect(edited.status()).toBe(200)
+      await page.reload()
+      await page.getByRole('button', { name: new RegExp(`Synthetic design-linked program ${index}`) }).click()
+      await expect(page.getByRole('alert')).toContainText('linked design basis or source-derived content is stale')
+      await page.getByRole('button', { name: 'Create revision', exact: true }).click()
+      await page.getByTestId('product-change-reason').fill('Refresh synthetic source design')
+      await page.getByLabel(/Refresh source-linked well design/).check()
+      const revisionResponse = waitForApiResponse(page, 'POST', `/api/v1/engineering-products/${design.artifact.id}/versions`)
+      await page.getByTestId('product-save').click()
+      expect((await revisionResponse).status()).toBe(201)
+      await expect(page.getByText('Linked well-design snapshot matches', { exact: false })).toBeVisible()
     }
   }
   expectNoFailures(consoleErrors, failedResponses)
