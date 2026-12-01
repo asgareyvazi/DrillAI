@@ -34,4 +34,6 @@ Programs, procedures, DDR/NPT, telemetry, OCR, external interoperability and pro
 
 ## Preservation and release
 
+The initial exact-commit CI on `6d8cec3` reported supply-chain gate failures. A local audit identified newly disclosed `cross-spawn` and React Router vulnerabilities; the lockfile was updated to `cross-spawn` 7.1.2 and React Router 7.18.7, with the gate unchanged. The actual outcome of the subsequent final-SHA CI must be checked separately.
+
 At start, the live authorized branch was `4a3f3a86902549a41e498396701f942a233aaf25` and main `bfa066b28e0071880cb9191a4f1d47fdaa143e04`. A stale local index/ref was reconciled only after verifying all 1,111 remote tracked blobs and modes against the working tree and backing up the index and inventories. The 24 inherited browser files and four Mission 21 evidence files were recorded for byte-for-byte checking. This report precedes the final commit and is not post-push workspace or CI evidence.
