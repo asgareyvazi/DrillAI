@@ -29906,224 +29906,224 @@
   ],
   "future": [
     {
+      "acceptance_criteria": "cover regimes and uncertainty against independent qualified benchmarks",
+      "dependencies": "surveyed geometry, fluid properties and reference correlations",
       "id": "turbulent_hydraulics",
+      "mission27_gap": "Regime-resolved losses missing",
       "name": "turbulent hydraulics",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Regime-resolved losses missing",
-      "dependencies": "surveyed geometry, fluid properties and reference correlations",
-      "acceptance_criteria": "cover regimes and uncertainty against independent qualified benchmarks"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "validate pipe and annulus profiles over documented validity ranges",
+      "dependencies": "flow path, rheology, fittings and pressure basis",
       "id": "Power_Law_full-well_and_annular_hydraulics",
+      "mission27_gap": "Full annular and well losses missing",
       "name": "Power Law full-well and annular hydraulics",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Full annular and well losses missing",
-      "dependencies": "flow path, rheology, fittings and pressure basis",
-      "acceptance_criteria": "validate pipe and annulus profiles over documented validity ranges"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "fit and verify model applicability and units with independent vectors",
+      "dependencies": "measured fluid samples, temperatures and rheometer data",
       "id": "Herschel-Bulkley_rheology",
+      "mission27_gap": "Rheological characterization missing",
       "name": "Herschel-Bulkley rheology",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Rheological characterization missing",
-      "dependencies": "measured fluid samples, temperatures and rheometer data",
-      "acceptance_criteria": "fit and verify model applicability and units with independent vectors"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "validated transport model with uncertainty and field evidence",
+      "dependencies": "trajectory, ROP, flow, fluid and cuttings properties",
       "id": "hole_cleaning",
+      "mission27_gap": "Screen is not a bed transport model",
       "name": "hole cleaning",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Screen is not a bed transport model",
-      "dependencies": "trajectory, ROP, flow, fluid and cuttings properties",
-      "acceptance_criteria": "validated transport model with uncertainty and field evidence"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "compare depth/time profiles with independent and field observations",
+      "dependencies": "particle distribution, annular geometry and rheology",
       "id": "cuttings_transport",
+      "mission27_gap": "No complete cuttings transport workflow",
       "name": "cuttings transport",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No complete cuttings transport workflow",
-      "dependencies": "particle distribution, annular geometry and rheology",
-      "acceptance_criteria": "compare depth/time profiles with independent and field observations"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "validated separation factors with appropriate uncertainty models",
+      "dependencies": "survey uncertainty, covariance, datum and model selection",
       "id": "uncertainty-based_anti-collision",
+      "mission27_gap": "Geometric proximity only",
       "name": "uncertainty-based anti-collision",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Geometric proximity only",
-      "dependencies": "survey uncertainty, covariance, datum and model selection",
-      "acceptance_criteria": "validated separation factors with appropriate uncertainty models"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "independent torque/drag benchmark and uncertainty across cases",
+      "dependencies": "trajectory, friction, string and load cases",
       "id": "advanced_torque_and_drag",
+      "mission27_gap": "Soft-string screen only",
       "name": "advanced torque and drag",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Soft-string screen only",
-      "dependencies": "trajectory, friction, string and load cases",
-      "acceptance_criteria": "independent torque/drag benchmark and uncertainty across cases"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "validated transient results and safe applicability limits",
+      "dependencies": "motion, fluid, geometry and pressure windows",
       "id": "surge/swab",
+      "mission27_gap": "No transient surge/swab model",
       "name": "surge/swab",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No transient surge/swab model",
-      "dependencies": "motion, fluid, geometry and pressure windows",
-      "acceptance_criteria": "validated transient results and safe applicability limits"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "independently verify design cases and engineer-approved reports",
+      "dependencies": "loads, grades, temperatures, connections and architecture",
       "id": "casing_design",
+      "mission27_gap": "No end-to-end casing design",
       "name": "casing design",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No end-to-end casing design",
-      "dependencies": "loads, grades, temperatures, connections and architecture",
-      "acceptance_criteria": "independently verify design cases and engineer-approved reports"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "validate against licensed manufacturer data and applicability",
+      "dependencies": "manufacturer connection ratings and load combinations",
       "id": "tubular_connection_capacity",
+      "mission27_gap": "No connection qualification",
       "name": "tubular connection capacity",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No connection qualification",
-      "dependencies": "manufacturer connection ratings and load combinations",
-      "acceptance_criteria": "validate against licensed manufacturer data and applicability"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "independent volume/displacement checks plus reviewed placement workflow",
+      "dependencies": "multi-annulus topology, slurry properties, placement and losses",
       "id": "cementing",
+      "mission27_gap": "No complete cement design",
       "name": "cementing",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No complete cement design",
-      "dependencies": "multi-annulus topology, slurry properties, placement and losses",
-      "acceptance_criteria": "independent volume/displacement checks plus reviewed placement workflow"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "verified directional window and field evidence",
+      "dependencies": "geomechanics, stress, pore pressure and uncertainty",
       "id": "wellbore_stability",
+      "mission27_gap": "No integrated stability workflow",
       "name": "wellbore stability",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No integrated stability workflow",
-      "dependencies": "geomechanics, stress, pore pressure and uncertainty",
-      "acceptance_criteria": "verified directional window and field evidence"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "independent transient references and review",
+      "dependencies": "pressure windows, influx and geometry",
       "id": "kick_tolerance",
+      "mission27_gap": "No multiphase kick-tolerance workflow",
       "name": "kick tolerance",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No multiphase kick-tolerance workflow",
-      "dependencies": "pressure windows, influx and geometry",
-      "acceptance_criteria": "independent transient references and review"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "traceable pressure calculations and independent review",
+      "dependencies": "shoe integrity, datum, fluid and pressure limits",
       "id": "MAASP",
+      "mission27_gap": "No complete MAASP workflow",
       "name": "MAASP",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No complete MAASP workflow",
-      "dependencies": "shoe integrity, datum, fluid and pressure limits",
-      "acceptance_criteria": "traceable pressure calculations and independent review"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "vendor interoperability and qualified human-reviewed procedures",
+      "dependencies": "equipment limits, control model and pressure window",
       "id": "managed_pressure_drilling",
+      "mission27_gap": "No MPD operational design",
       "name": "managed pressure drilling",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No MPD operational design",
-      "dependencies": "equipment limits, control model and pressure window",
-      "acceptance_criteria": "vendor interoperability and qualified human-reviewed procedures"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "traceable component ratings and independently checked load envelopes",
+      "dependencies": "BHA, connections, fatigue and load cases",
       "id": "drillstring_design",
+      "mission27_gap": "No integrated component/load design",
       "name": "drillstring design",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No integrated component/load design",
-      "dependencies": "BHA, connections, fatigue and load cases",
-      "acceptance_criteria": "traceable component ratings and independently checked load envelopes"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "reviewable alternatives and independent engineering verification",
+      "dependencies": "pore/fracture pressure, uncertainty and barriers",
       "id": "casing-seat_planning",
+      "mission27_gap": "No integrated seat selection",
       "name": "casing-seat planning",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No integrated seat selection",
-      "dependencies": "pore/fracture pressure, uncertainty and barriers",
-      "acceptance_criteria": "reviewable alternatives and independent engineering verification"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "verified depth profiles, declared limits and revision lineage",
+      "dependencies": "survey, fluid, formation and equipment ratings",
       "id": "pressure_management",
+      "mission27_gap": "Pressure terms incomplete",
       "name": "pressure management",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Pressure terms incomplete",
-      "dependencies": "survey, fluid, formation and equipment ratings",
-      "acceptance_criteria": "verified depth profiles, declared limits and revision lineage"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "evidence-backed barrier status and governed change management",
+      "dependencies": "barrier status, pressure tests and lifecycle data",
       "id": "well_integrity",
+      "mission27_gap": "Barrier envelope is not verified integrity",
       "name": "well integrity",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Barrier envelope is not verified integrity",
-      "dependencies": "barrier status, pressure tests and lifecycle data",
-      "acceptance_criteria": "evidence-backed barrier status and governed change management"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "transparent scenarios with independently checked arithmetic",
+      "dependencies": "cost, time, risk and uncertainty inputs",
       "id": "well_economics",
+      "mission27_gap": "No integrated economic model",
       "name": "well economics",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "No integrated economic model",
-      "dependencies": "cost, time, risk and uncertainty inputs",
-      "acceptance_criteria": "transparent scenarios with independently checked arithmetic"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "traceable outcomes and monitored decision quality",
+      "dependencies": "reliable cross-well operational and cost data",
       "id": "lifecycle_performance",
+      "mission27_gap": "Lifecycle decisions incomplete",
       "name": "lifecycle performance",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Lifecycle decisions incomplete",
-      "dependencies": "reliable cross-well operational and cost data",
-      "acceptance_criteria": "traceable outcomes and monitored decision quality"
+      "validation": "NOT_MEASURED"
     },
     {
+      "acceptance_criteria": "independent benchmarking and human approval of recommendations",
+      "dependencies": "validated objective models, constraints and uncertainty",
       "id": "advanced_optimization",
+      "mission27_gap": "Optimization not qualified for operational decisions",
       "name": "advanced optimization",
       "required_reference": "NOT_SELECTED",
       "status": "PLANNED",
-      "validation": "NOT_MEASURED",
-      "mission27_gap": "Optimization not qualified for operational decisions",
-      "dependencies": "validated objective models, constraints and uncertainty",
-      "acceptance_criteria": "independent benchmarking and human approval of recommendations"
+      "validation": "NOT_MEASURED"
     }
   ],
   "history_selected_events": [
@@ -30164,6 +30164,225 @@
       "revision": "0735fc1"
     }
   ],
+  "mission27_historical_areas": [
+    {
+      "area": "DDR",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "699a551b6fd9ce7fa098012ed8e4f4b656f5fb3f\t2026-11-01\tfeat(reports): add manual daily report lifecycle API",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/daily_reports.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "NPT",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/npt.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "OCR",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "aa64c161bf79d31f93a054773a184e2d687bb9d8\t2026-11-01\tfeat(cp59-cp75): close verified lifecycle and export gaps",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/ingestion/ocr.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "operations and chronology",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/timeline.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "survey and trajectory",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "160bcc0b10d1cfbf139c79038cf3a0034f44ce64\t2026-11-07\tfeat(surveys): add reviewed trajectory revision workflow",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/surveys.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "geometric proximity",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "2be1f7bffab0fbca0a49f9b9a08c5efceea51814\t2026-11-22\tAdvance circulation and geometric proximity with explicit evidence limits",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/engines/proximity.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "capacity hydraulics rheology ECD and cuttings screen",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "aa7ff9d236082db93342d3f0e892430778126a11\t2026-09-26\tfeat: establish drilling AI platform foundation",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/engines/fluids.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "well design and programs/procedures",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "d7526a1120e28d3255dfdb702e14e89e4b2b42f7\t2026-11-18\tfeat: add governed engineering products and OCR evidence",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/engineering/products.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "AI advisor",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/advisor.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "RAG",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "aa7ff9d236082db93342d3f0e892430778126a11\t2026-09-26\tfeat: establish drilling AI platform foundation",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/rag/retriever.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "telemetry connectors and twin",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "978df6133788a887b3841ed1978114e6e7a8f0de\t2026-10-06\tCP9 checkpoint B part 1: telemetry ingestion, windows, latest values and their tests",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/telemetry/service.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "reports",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/reporting.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "hole cleaning",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "surge and swab",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "drillstring buckling",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "cementing design",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "wellbore stability",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "full uncertainty-based anti-collision",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    }
+  ],
+  "mission27_note": "Workflow status PARTIAL, not engineering, independent, field, vendor, customer, deployment or regulatory qualification.",
   "notes": [
     "Status is deliberately conservative and does not imply independent, field, vendor or customer validation.",
     "Registry metadata is self-declared. The source-linked historical examples are not a complete history audit.",
@@ -30215,224 +30434,5 @@
     }
   ],
   "schema": "drillai.capability-catalogue.v1",
-  "scope": "initial source-linked inventory; independent per-engine audit, full history and product catalogue remain incomplete",
-  "mission27_historical_areas": [
-    {
-      "area": "DDR",
-      "representative_source": "backend/src/drillai/drilling/daily_reports.py",
-      "earliest_added_path_commit": "699a551b6fd9ce7fa098012ed8e4f4b656f5fb3f\t2026-11-01\tfeat(reports): add manual daily report lifecycle API",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": true,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "NPT",
-      "representative_source": "backend/src/drillai/drilling/npt.py",
-      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "OCR",
-      "representative_source": "backend/src/drillai/ingestion/ocr.py",
-      "earliest_added_path_commit": "aa64c161bf79d31f93a054773a184e2d687bb9d8\t2026-11-01\tfeat(cp59-cp75): close verified lifecycle and export gaps",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": true,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "operations and chronology",
-      "representative_source": "backend/src/drillai/drilling/timeline.py",
-      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "survey and trajectory",
-      "representative_source": "backend/src/drillai/drilling/surveys.py",
-      "earliest_added_path_commit": "160bcc0b10d1cfbf139c79038cf3a0034f44ce64\t2026-11-07\tfeat(surveys): add reviewed trajectory revision workflow",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": true,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "geometric proximity",
-      "representative_source": "backend/src/drillai/engines/proximity.py",
-      "earliest_added_path_commit": "2be1f7bffab0fbca0a49f9b9a08c5efceea51814\t2026-11-22\tAdvance circulation and geometric proximity with explicit evidence limits",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": true,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "capacity hydraulics rheology ECD and cuttings screen",
-      "representative_source": "backend/src/drillai/engines/fluids.py",
-      "earliest_added_path_commit": "aa7ff9d236082db93342d3f0e892430778126a11\t2026-09-26\tfeat: establish drilling AI platform foundation",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "well design and programs/procedures",
-      "representative_source": "backend/src/drillai/engineering/products.py",
-      "earliest_added_path_commit": "d7526a1120e28d3255dfdb702e14e89e4b2b42f7\t2026-11-18\tfeat: add governed engineering products and OCR evidence",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": true,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "AI advisor",
-      "representative_source": "backend/src/drillai/drilling/advisor.py",
-      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "RAG",
-      "representative_source": "backend/src/drillai/rag/retriever.py",
-      "earliest_added_path_commit": "aa7ff9d236082db93342d3f0e892430778126a11\t2026-09-26\tfeat: establish drilling AI platform foundation",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "telemetry connectors and twin",
-      "representative_source": "backend/src/drillai/telemetry/service.py",
-      "earliest_added_path_commit": "978df6133788a887b3841ed1978114e6e7a8f0de\t2026-10-06\tCP9 checkpoint B part 1: telemetry ingestion, windows, latest values and their tests",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "reports",
-      "representative_source": "backend/src/drillai/drilling/reporting.py",
-      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": true,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "hole cleaning",
-      "representative_source": null,
-      "earliest_added_path_commit": null,
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": false,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "surge and swab",
-      "representative_source": null,
-      "earliest_added_path_commit": null,
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": false,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "drillstring buckling",
-      "representative_source": null,
-      "earliest_added_path_commit": null,
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": false,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "cementing design",
-      "representative_source": null,
-      "earliest_added_path_commit": null,
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": false,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "wellbore stability",
-      "representative_source": null,
-      "earliest_added_path_commit": null,
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": false,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    },
-    {
-      "area": "full uncertainty-based anti-collision",
-      "representative_source": null,
-      "earliest_added_path_commit": null,
-      "first_functional_commit": "UNKNOWN",
-      "source_to_report_audit": "UNKNOWN",
-      "status": "UNKNOWN",
-      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
-      "path_exists_now": false,
-      "commit_reachable": false,
-      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN."
-    }
-  ],
-  "mission27_note": "Workflow status PARTIAL, not engineering, independent, field, vendor, customer, deployment or regulatory qualification."
+  "scope": "initial source-linked inventory; independent per-engine audit, full history and product catalogue remain incomplete"
 }

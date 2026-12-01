@@ -84,6 +84,19 @@ def build() -> tuple[str, str, str]:
             'notes': ['Status is deliberately conservative and does not imply independent, field, vendor or customer validation.',
                       'Registry metadata is self-declared. The source-linked historical examples are not a complete history audit.',
                       'Some planned topics have existing partial implementations; planned entries identify missing advanced scope, not an assertion that all related code is absent.']}
+    # Reviewed supplemental product/history evidence is distinct from registry
+    # declarations. Generate and check the complete catalogue, including it.
+    supplement = json.loads((ROOT / 'docs/mission-reports/mission27-evidence/catalogue-supplement.json').read_text(encoding='utf-8'))
+    expected_ids = {item['id'] for item in data['future']}
+    if set(supplement['future_fields']) != expected_ids or len(supplement['historical_areas']) != 18:
+        raise ValueError('Mission 27 supplement must cover all 22 planned domains and 18 historical areas')
+    for item in data['future']:
+        extra = supplement['future_fields'][item['id']]
+        if set(extra) != {'mission27_gap', 'dependencies', 'acceptance_criteria'} or not all(extra.values()):
+            raise ValueError(f"incomplete Mission 27 gap/dependency/acceptance for {item['id']}")
+        item.update(extra)
+    data['mission27_historical_areas'] = supplement['historical_areas']
+    data['mission27_note'] = supplement['note']
     json_text = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     rows = [f"| `{e['id']}` | {e['version']} | `{e['status']}` | `{e['source']}` |" for e in engines]
     en = '\n'.join(['# Engineering capability inventory — preliminary', '',
@@ -109,7 +122,7 @@ def build() -> tuple[str, str, str]:
         '- OCR فارسی: پذیرفته نشده؛ آزمون مستقل holdout موجود نیست.', '',
         '## حوزه‌های آینده', 'هیدرولیک آشفته، رئولوژی پیشرفته، پاک‌سازی چاه، عدم‌قطعیت ضدبرخورد، گشتاور و درگ، surge/swab، جداری، سیمان‌کاری، پایداری چاه، کنترل فشار، MPD، اقتصاد چاه و بهینه‌سازی پیشرفته.', '',
         'جزئیات ورودی، خروجی، واحد، فرض‌ها و منابع ادعاشده در JSON آمده است. هش منبع با نرمال‌سازی CRLF به LF محاسبه می‌شود.', ''])
-    return json_text, en, fa
+    return json_text, en + supplement['en_appendix'], fa + supplement['fa_appendix']
 
 
 def main() -> int:

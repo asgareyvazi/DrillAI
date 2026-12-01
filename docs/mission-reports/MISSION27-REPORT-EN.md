@@ -32,3 +32,7 @@ Required next steps include proving database concurrency and source integrity ac
 ## Precommit inventory
 
 [Protected end comparison](mission27-evidence/protected-end-comparison.json) matched all 28 records by path, mode, size and SHA-256. [Precommit end inventory](mission27-evidence/precommit-end.jsonl) and [created inventory](mission27-evidence/created.jsonl) exclude their own self-referential output files; Git records their identities. They are precommit snapshots, not post-push verification, and directory sizes may vary as evidence is written. The inherited 24 browser artifacts are not staged. Exact tip/CI evidence is external and must be checked after push.
+
+## Catalogue generator follow-up
+
+The first pushed candidate `89b9ec22b7656594c836b04eed4c2d4f133bf274` triggered [CI 46644801357](https://github.com/asgareyvazi/DrillAI/actions/runs/46644801357). Its Windows catalogue-verification step failed: the reviewed Mission 27 additions were not incorporated into the deterministic generator. The same catalogue drift was independently reproduced locally. The generator now reads a versioned [reviewed supplement](mission27-evidence/catalogue-supplement.json), verifies coverage of all 22 planned domains and 18 historical areas, and regenerates/checks all three full catalogue files without dropping registry validation. Both catalogue and roadmap generator checks passed locally after this repair. The first CI was still running at this writing; its complete outcome and this follow-up's exact-SHA run must be inspected separately.
