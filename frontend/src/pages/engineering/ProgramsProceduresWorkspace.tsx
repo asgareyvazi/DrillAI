@@ -998,6 +998,8 @@ function WellDesignDraftCreator({ wellId, projectId, wellbores, onCreated, onCan
   const { t, locale } = useI18n()
   const [wellboreId, setWellboreId] = useState('')
   const [trajectoryId, setTrajectoryId] = useState('')
+  const [architectureId, setArchitectureId] = useState('')
+  const [architectureRunId, setArchitectureRunId] = useState('')
   const [title, setTitle] = useState('')
   const sections = useQuery({
     queryKey: ['well-design-sections', wellboreId],
@@ -1009,9 +1011,17 @@ function WellDesignDraftCreator({ wellId, projectId, wellbores, onCreated, onCan
     queryFn: ({ signal }) => drillingApi.listSurveys(wellId, signal),
     enabled: Boolean(wellboreId),
   })
+  const architectures = useQuery({
+    queryKey: ['well-architectures', wellId, wellboreId],
+    queryFn: ({ signal }) => drillingApi.listArchitectures(wellId, wellboreId, signal),
+    enabled: Boolean(wellboreId),
+  })
+  const selectedArchitecture = architectures.data?.items.find((item) => item.artifact.id === architectureId)
+  const tr = (en: string, fa: string) => locale === 'fa' ? fa : en
   const create = useMutation({
     mutationFn: () => drillingApi.generateWellDesignProgramDraft(wellId, {
       title: title.trim(), project_id: projectId, wellbore_id: wellboreId, trajectory_id: trajectoryId || null,
+      ...(architectureId && architectureRunId ? { architecture_id: architectureId, architecture_run_id: architectureRunId } : {}),
     }, globalThis.crypto?.randomUUID?.() ?? `well-design-${Date.now()}`),
     onSuccess: (result) => onCreated(result.artifact.id, result.version.id),
   })
@@ -1022,13 +1032,19 @@ function WellDesignDraftCreator({ wellId, projectId, wellbores, onCreated, onCan
       <p className="rounded border border-warning/30 bg-amber-50 p-2 text-xs dark:bg-amber-950/20">{t('engineeringProducts.designLimitations')}</p>
       <div className="grid gap-3 md:grid-cols-2">
         <Field label={t('engineeringProducts.title')}><input className={CONTROL} value={title} onChange={(event) => setTitle(event.target.value)} /></Field>
-        <Field label={t('engineeringProducts.wellbore')}><select className={CONTROL} value={wellboreId} onChange={(event) => { setWellboreId(event.target.value); setTrajectoryId('') }}>
+        <Field label={t('engineeringProducts.wellbore')}><select className={CONTROL} value={wellboreId} onChange={(event) => { setWellboreId(event.target.value); setTrajectoryId(''); setArchitectureId(''); setArchitectureRunId('') }}>
           <option value="">{t('engineeringProducts.selectWellbore')}</option>{wellbores.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select></Field>
         <Field label={t('engineeringProducts.designTrajectory')} hint={t('engineeringProducts.designTrajectoryHint')}><select className={CONTROL} value={trajectoryId} disabled={!wellboreId || surveys.isLoading || Boolean(surveys.error)} onChange={(event) => setTrajectoryId(event.target.value)}>
           <option value="">{t('engineeringProducts.designNoTrajectory')}</option>{candidates.map((item) => <option key={item.id} value={item.id}>{item.name} · v{item.version} · {item.datum} · {item.azimuth_reference_id ?? '—'}</option>)}
         </select></Field>
+        <Field label={tr('Architecture draft (optional)', 'پیش‌نویس ساختار چاه (اختیاری)')}><select className={CONTROL} value={architectureId} onChange={(event) => { setArchitectureId(event.target.value); setArchitectureRunId('') }}>
+          <option value="">{tr('No architecture capacity link', 'بدون پیوند ظرفیت ساختار')}</option>{architectures.data?.items.map((item) => <option key={item.artifact.id} value={item.artifact.id} disabled={item.changed_sources.length > 0}>{item.artifact.title} · v{item.version.version}{item.changed_sources.length ? ` · ${tr('stale', 'قدیمی')}` : ''}</option>)}
+        </select></Field>
+        {architectureId && <Field label={tr('Capacity run of selected revision', 'اجرای ظرفیت نسخه انتخابی')}><select className={CONTROL} value={architectureRunId} onChange={(event) => setArchitectureRunId(event.target.value)}><option value="">{tr('Select a saved run', 'انتخاب اجرای ذخیره‌شده')}</option>{selectedArchitecture?.runs.filter((run) => run.is_feasible && run.status === 'succeeded').map((run) => <option value={run.id} key={run.id}>{run.id} · {run.engine_version}</option>)}</select></Field>}
       </div>
+      {architectures.error && <ErrorState error={architectures.error} onRetry={() => void architectures.refetch()} />}
+      {architectureId && <p className="text-xs">{tr('The capacity result is nominal, not an approved design; source changes will block program review/export.', 'نتیجه ظرفیت اسمی است، نه طراحی تأییدشده؛ تغییر منبع بررسی یا خروجی برنامه را مسدود می‌کند.')}</p>}
       <p className="text-xs"><Link className="text-signal underline" to={`/wells/${encodeURIComponent(wellId)}/surveys`}>{t('engineeringProducts.designOpenSurveys')}</Link></p>
       {surveys.error && <ErrorState error={surveys.error} onRetry={() => void surveys.refetch()} />}
       {surveys.data && surveys.data.total > surveys.data.items.length && <p role="alert" className="text-xs">{t('engineeringProducts.designSurveyListPartial')}</p>}
@@ -1040,7 +1056,7 @@ function WellDesignDraftCreator({ wellId, projectId, wellbores, onCreated, onCan
         <tbody>{sections.data.items.map((item) => <tr key={item.id} className="border-t border-graphite-200 dark:border-graphite-800"><td className="p-1">{item.name}</td><td className="p-1"><bdi>{number(item.hole_diameter_si)}</bdi></td><td className="p-1"><bdi>{number(item.planned_top_md_si)}</bdi></td><td className="p-1"><bdi>{number(item.planned_bottom_md_si)}</bdi></td></tr>)}</tbody>
       </table>{sections.data.items.length === 0 && <p className="text-xs">{t('engineeringProducts.designNoSections')}</p>}</div>}
       {create.error && <ErrorState error={create.error} onRetry={() => create.reset()} />}
-      <div className="flex flex-wrap gap-2"><Button type="submit" size="sm" variant="primary" disabled={!title.trim() || !wellboreId || !sections.data?.items.length || create.isPending}>{t('engineeringProducts.designGenerate')}</Button><Button type="button" size="sm" onClick={onCancel}>{t('common.cancel')}</Button></div>
+      <div className="flex flex-wrap gap-2"><Button type="submit" size="sm" variant="primary" disabled={!title.trim() || !wellboreId || !sections.data?.items.length || create.isPending || Boolean(architectureId && !architectureRunId)}>{t('engineeringProducts.designGenerate')}</Button><Button type="button" size="sm" onClick={onCancel}>{t('common.cancel')}</Button></div>
     </form>
   </Card>
 }
@@ -1056,6 +1072,7 @@ function WellDesignSnapshotView({ version }: { version: EngineeringProductVersio
       <thead><tr>{['sectionName', 'designCasingOd', 'designCasingShoe', 'designCasingGrade', 'designPoreGradient', 'designFractureGradient', 'designPressureSource'].map((key) => <th key={key} className="p-1 text-start">{t(`engineeringProducts.${key}`)}</th>)}</tr></thead>
       <tbody>{sections.map((section, index) => <tr key={text(section.id) || index} className="border-t border-graphite-200 dark:border-graphite-800"><td className="p-1">{text(section.name)}</td><td className="p-1"><bdi>{value(section.casing_od_si)}</bdi></td><td className="p-1"><bdi>{value(section.casing_shoe_md_si)}</bdi></td><td className="p-1">{value(section.casing_grade)}</td><td className="p-1"><bdi>{value(section.pore_pressure_gradient_si)}</bdi></td><td className="p-1"><bdi>{value(section.fracture_gradient_si)}</bdi></td><td className="p-1">{value(section.pressure_source)}</td></tr>)}</tbody>
     </table></div>
+    {Boolean(version.payload.architecture_snapshot) && <p dir="ltr" className="mt-2 break-all text-xs">{JSON.stringify(version.payload.architecture_snapshot)}</p>}
     <p className="mt-2 text-xs">{t('engineeringProducts.designUnassessed')}</p>
   </Card>
 }
@@ -1113,7 +1130,7 @@ function stateTone(state: string): 'ok' | 'warning' | 'danger' | 'neutral' {
 
 export default function ProgramsProceduresWorkspace() {
   const { wellId = '' } = useParams<{ wellId: string }>()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const queryClient = useQueryClient()
   const [kind, setKind] = useState<EngineeringProductKind>('program')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -1331,6 +1348,7 @@ export default function ProgramsProceduresWorkspace() {
                     <div><h3 className="text-xs font-semibold">{t('engineeringProducts.scope')}</h3><p className="break-all text-xs">{selectedArtifact.project_id ?? '—'} · {selectedArtifact.well_id ?? '—'} · {selectedArtifact.wellbore_id ?? '—'} · {selectedArtifact.section_id ?? '—'}</p></div>
                     <div><h3 className="text-xs font-semibold">{t('engineeringProducts.revisionLineage')}</h3><p className="text-xs">{t('engineeringProducts.authoredBy')}: {selectedVersion.authored_by ?? '—'} · {selectedVersion.authored_at ?? '—'}</p><p className="text-xs">{t('engineeringProducts.changeReason')}: {selectedVersion.change_reason ?? '—'}</p></div>
                   </div>
+                  {Boolean(selectedVersion.payload.architecture_snapshot) && <p role={detail.data?.architecture_current === false ? 'alert' : 'status'} className="mt-3 rounded border p-2 text-xs">{detail.data?.architecture_current === false ? (locale === 'fa' ? 'پیوند ساختار یا محاسبه قدیمی است؛ بررسی و خروجی مسدود است.' : 'Linked architecture or calculation is stale; review and export are blocked.') : detail.data?.architecture_current === true ? (locale === 'fa' ? 'پیوند ساختار و محاسبه جاری است؛ این تأیید مهندسی نیست.' : 'Architecture and calculation link is current; this is not engineering approval.') : (locale === 'fa' ? 'در حال بررسی پیوند ساختار' : 'Checking architecture link')}</p>}
                   {Boolean(selectedVersion.payload.design_snapshot) && <p role={detail.data?.well_design_current === false ? 'alert' : 'status'} className="mt-3 rounded border border-graphite-200 p-2 text-xs dark:border-graphite-800">{t(detail.data?.well_design_current === true ? 'engineeringProducts.designCurrent' : detail.data?.well_design_current === false ? 'engineeringProducts.designStale' : 'engineeringProducts.designChecking')}</p>}
                   {(detail.data?.well_design_missing_basis?.length ?? 0) > 0 && <div className="mt-2 rounded border border-warning/40 bg-amber-50 p-2 text-xs dark:bg-amber-950/20"><strong>{t('engineeringProducts.designIncomplete')}</strong><ul className="list-disc ps-4">{detail.data?.well_design_missing_basis?.map((item) => <li key={item}>{t(`engineeringProducts.designDiscipline_${item}`)}</li>)}</ul><p>{t('engineeringProducts.designEvidenceCaveat')}</p></div>}
                   {detail.data?.linked_program && <div className="mt-3 rounded border border-graphite-200 p-2 text-xs dark:border-graphite-800"><strong>{t('engineeringProducts.linkedProgramRevision')}:</strong> {String(detail.data.linked_program.title ?? '')} · v{String(detail.data.linked_program.version ?? '')} · {String(detail.data.linked_program.version_id ?? '')}<br />{t('engineeringProducts.linkedState')}: {detail.data.linked_program_current_state ?? t('engineeringProducts.unknown')}</div>}

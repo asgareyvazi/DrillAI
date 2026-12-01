@@ -316,7 +316,7 @@ export interface SectionUpdatePayload {
 export interface ArchitectureRecord {
   artifact: { id: string; title: string; current_version: number }
   version: { id: string; version: number; state: string; content_hash: string; payload: { capacity_inputs: Record<string, unknown>; section_links: Array<{ element_index: number; section_id: string; kind: 'hole' | 'casing' }> } }
-  changed_sources: Array<{ section_id: string; element_index: number; kind: string }>
+  changed_sources: Array<{ section_id: string; element_index: number; kind: string; reason: string; fields: Array<{ field: string; before: number | null; after: number | null }> }>
   is_current_revision: boolean
   runs: EngineRunListItem[]
 }
@@ -324,6 +324,7 @@ export interface ArchitectureRecord {
 export const drillingApi = {
   listArchitectures: (wellId: string, wellboreId: string, signal?: AbortSignal) =>
     api.get<{ items: ArchitectureRecord[]; total: number }>(`/wells/${enc(wellId)}/well-architectures`, { query: { wellbore_id: wellboreId }, signal }),
+  architectureRevisions: (id: string, signal?: AbortSignal) => api.get<{ items: ArchitectureRecord[]; total: number; limit: number }>(`/well-architectures/${enc(id)}/revisions`, { signal }),
   createArchitecture: (wellId: string, body: unknown) => api.post<ArchitectureRecord>(`/wells/${enc(wellId)}/well-architectures`, body),
   reviseArchitecture: (id: string, body: unknown) => api.post<ArchitectureRecord>(`/well-architectures/${enc(id)}/revisions`, body),
   calculateArchitecture: (id: string, revision: string) => api.post<unknown>(`/well-architectures/${enc(id)}/revisions/${enc(revision)}/calculate`).then(engineRunEnvelope),
@@ -719,7 +720,7 @@ export const drillingApi = {
       idempotencyHeader(idempotencyKey),
     ),
   generateWellDesignProgramDraft: (wellId: string, body: {
-    title: string; project_id?: string | null; wellbore_id: string; trajectory_id?: string | null
+    title: string; project_id?: string | null; wellbore_id: string; trajectory_id?: string | null; architecture_id?: string; architecture_run_id?: string
   }, idempotencyKey?: string) =>
     api.post<{ artifact: EngineeringProductArtifact; version: EngineeringProductVersion }>(
       `/wells/${enc(wellId)}/engineering-products/generate-well-design-draft`, body, idempotencyHeader(idempotencyKey),

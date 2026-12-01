@@ -6,7 +6,7 @@ import { drillingApi } from '../../api/endpoints'
 import { I18nProvider } from '../../i18n'
 import CirculationWorkspace, { requiredNumber } from './CirculationWorkspace'
 
-vi.mock('../../api/endpoints', () => ({ drillingApi: { listWellbores: vi.fn(), listSections: vi.fn(), wellEngineRuns: vi.fn(), runEngine: vi.fn(), listArchitectures: vi.fn(), createArchitecture: vi.fn(), reviseArchitecture: vi.fn(), calculateArchitecture: vi.fn() } }))
+vi.mock('../../api/endpoints', () => ({ drillingApi: { listWellbores: vi.fn(), listSections: vi.fn(), wellEngineRuns: vi.fn(), runEngine: vi.fn(), listArchitectures: vi.fn(), architectureRevisions: vi.fn(), createArchitecture: vi.fn(), reviseArchitecture: vi.fn(), calculateArchitecture: vi.fn() } }))
 vi.mock('../../hooks/useActionGate', () => ({ useActionGate: () => ({ state: 'ready', suggestDisabled: false, reason: '' }) }))
 const api = vi.mocked(drillingApi)
 function renderPage() {
@@ -25,6 +25,7 @@ describe('structured circulation entry', () => {
   beforeEach(() => {
     window.localStorage.removeItem('drillai.locale')
     api.listArchitectures.mockResolvedValue({ items: [], total: 0 } as never)
+    api.architectureRevisions.mockResolvedValue({ items: [], total: 0, limit: 200 } as never)
     api.listWellbores.mockResolvedValue({ items: [{ id: 'wb1', name: 'Main bore' }] } as never)
     api.listSections.mockResolvedValue({ items: [], total: 0 } as never)
     api.wellEngineRuns.mockResolvedValue({ items: [], total: 0 } as never)

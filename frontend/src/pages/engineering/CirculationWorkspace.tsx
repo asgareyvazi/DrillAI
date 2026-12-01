@@ -57,6 +57,18 @@ function CapacityIntervals({ outputs, tr }: { outputs: Record<string, unknown>; 
   </table></div>
 }
 
+/** Show exact payload changes without silently converting missing values into zero. */
+function revisionChanges(before: unknown, after: unknown, path = ''): Array<{ path: string; before: string; after: string }> {
+  if (JSON.stringify(before) === JSON.stringify(after)) return []
+  const left = before !== null && typeof before === 'object' ? before as Record<string, unknown> : null
+  const right = after !== null && typeof after === 'object' ? after as Record<string, unknown> : null
+  if (left && right && Array.isArray(before) === Array.isArray(after)) {
+    return [...new Set([...Object.keys(left), ...Object.keys(right)])].sort().flatMap((key) => revisionChanges(left[key], right[key], path ? `${path}.${key}` : key))
+  }
+  const render = (value: unknown) => value === undefined ? '∅' : JSON.stringify(value)
+  return [{ path, before: render(before), after: render(after) }]
+}
+
 export default function CirculationWorkspace() {
   const { wellId = '' } = useParams<{ wellId: string }>()
   const { locale } = useI18n()
@@ -68,9 +80,13 @@ export default function CirculationWorkspace() {
   const sections = useQuery({ queryKey: ['circulation-sections', wellbore], queryFn: ({ signal }) => drillingApi.listSections(wellbore, signal), enabled: Boolean(wellbore) })
   const [architectureId, setArchitectureId] = useState('')
   const [architectureTitle, setArchitectureTitle] = useState('')
+  const [compareRevision, setCompareRevision] = useState('')
   const [changeReason, setChangeReason] = useState('')
   const architectures = useQuery({ queryKey: ['well-architectures', wellId, wellbore], queryFn: ({ signal }) => drillingApi.listArchitectures(wellId, wellbore, signal), enabled: Boolean(wellbore) })
   const activeArchitecture = architectures.data?.items.find((item) => item.artifact.id === architectureId)
+  const revisions = useQuery({ queryKey: ['architecture-revisions', architectureId], queryFn: ({ signal }) => drillingApi.architectureRevisions(architectureId, signal), enabled: Boolean(architectureId) })
+  const compared = revisions.data?.items.find((item) => item.version.id === compareRevision)
+  const differences = compared && activeArchitecture ? revisionChanges(compared.version.payload, activeArchitecture.version.payload) : []
   const [mode, setMode] = useState<'capacity' | 'hydraulics'>('capacity')
   const [rows, setRows] = useState<Row[]>([blank()])
   const [declarations, setDeclarations] = useState<Declaration[]>([])
@@ -87,7 +103,7 @@ export default function CirculationWorkspace() {
     mutationFn: (body: Record<string, unknown>) => activeArchitecture
       ? drillingApi.reviseArchitecture(activeArchitecture.artifact.id, { ...body, expected_current_version: activeArchitecture.artifact.current_version, change_reason: changeReason })
       : drillingApi.createArchitecture(wellId, { ...body, title: architectureTitle, wellbore_id: wellbore }),
-    onSuccess: (item) => { calculateArchitecture.reset(); setArchitectureId(item.artifact.id); setChangeReason(''); void client.invalidateQueries({ queryKey: ['well-architectures', wellId, wellbore] }) },
+    onSuccess: (item) => { calculateArchitecture.reset(); setArchitectureId(item.artifact.id); setChangeReason(''); setCompareRevision(''); void client.invalidateQueries({ queryKey: ['architecture-revisions', item.artifact.id] }); void client.invalidateQueries({ queryKey: ['well-architectures', wellId, wellbore] }) },
   })
   const calculateArchitecture = useMutation({
     mutationFn: () => drillingApi.calculateArchitecture(activeArchitecture!.artifact.id, activeArchitecture!.version.id),
@@ -112,6 +128,22 @@ export default function CirculationWorkspace() {
     }
     changed()
     setRows([...rows.filter((row) => [row.name, row.top, row.bottom, row.od, row.id, row.mass].some((value) => value !== '')), ...copied])
+  }
+  async function refreshLinkedRows() {
+    const refreshed = await sections.refetch()
+    if (refreshed.isError || !refreshed.data) { setError(tr('Could not refresh master sections.', 'به‌روزرسانی مقاطع اصلی ممکن نشد.')); return }
+    const master = refreshed.data.items
+    const missing = rows.filter((row) => row.sourceSection && !master.some((section) => section.id === row.sourceSection))
+    if (missing.length) { setError(tr('A linked section is missing; resolve or unlink it explicitly.', 'یک مقطع پیوندی موجود نیست؛ آن را رفع یا صریحاً قطع پیوند کنید.')); return }
+    const text = (value: number | null) => value === null ? '' : String(value)
+    setRows(rows.map((row) => {
+      const section = master.find((item) => item.id === row.sourceSection)
+      if (!section || !row.sourceKind) return row
+      return row.sourceKind === 'hole'
+        ? { ...row, top: text(section.planned_top_md_si), bottom: text(section.planned_bottom_md_si), od: text(section.hole_diameter_si) }
+        : { ...row, top: text(section.casing_top_md_si), bottom: text(section.casing_shoe_md_si), od: text(section.casing_od_si) }
+    }))
+    changed()
   }
   function submit(save = false) {
     try {
@@ -165,7 +197,7 @@ export default function CirculationWorkspace() {
         <Field label={tr('Wellbore', 'شاخه چاه')}><select disabled={run.isPending} className={cls} value={wellbore} onChange={(e) => {
           const next = e.target.value
           if (wellbore && next !== wellbore && !window.confirm(tr('Changing wellbore clears the unsaved geometry and operating inputs. Continue?', 'تغییر شاخه چاه هندسه و ورودی‌های ذخیره‌نشده را پاک می‌کند. ادامه می‌دهید؟'))) return
-          changed(); calculateArchitecture.reset(); saveArchitecture.reset(); setArchitectureId(''); setWellbore(next); setRows([blank()]); setDeclarations([]); setValues({})
+          changed(); calculateArchitecture.reset(); saveArchitecture.reset(); setArchitectureId(''); setCompareRevision(''); setWellbore(next); setRows([blank()]); setDeclarations([]); setValues({})
         }}><option value="">{tr('Select a wellbore', 'انتخاب شاخه چاه')}</option>{wellbores.data?.items.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></Field>
         <Field label={tr('Calculation', 'محاسبه')}><select disabled={run.isPending} className={cls} value={mode} onChange={(e) => { changed(); setMode(e.target.value as 'capacity' | 'hydraulics') }}><option value="capacity">{tr('Capacity & circulation', 'ظرفیت و گردش')}</option><option value="hydraulics">{tr('Laminar hydraulics & bit ECD', 'هیدرولیک لایه‌ای و ECD مته')}</option></select></Field>
       </div>
@@ -175,7 +207,7 @@ export default function CirculationWorkspace() {
       <Field label={tr('Architecture', 'ساختار')}><select className={cls} value={architectureId} onChange={(e) => {
         const id = e.target.value
         if (!window.confirm(tr('Load the selected revision and replace unsaved editor inputs?', 'نسخه انتخابی بارگذاری و ورودی‌های ذخیره‌نشده جایگزین شود؟'))) return
-        calculateArchitecture.reset(); saveArchitecture.reset(); setArchitectureId(id)
+        calculateArchitecture.reset(); saveArchitecture.reset(); setCompareRevision(''); setArchitectureId(id)
         const record = architectures.data?.items.find((item) => item.artifact.id === id)
         if (!record) return
         const input = record.version.payload.capacity_inputs
@@ -194,7 +226,11 @@ export default function CirculationWorkspace() {
       }}><option value="">{tr('New draft', 'پیش‌نویس جدید')}</option>{architectures.data?.items.map((item) => <option key={item.artifact.id} value={item.artifact.id}>{item.artifact.title} · v{item.version.version}</option>)}</select></Field>
       {!activeArchitecture ? <Field label={tr('New draft title', 'عنوان پیش‌نویس جدید')}><input className={cls} value={architectureTitle} onChange={(e) => setArchitectureTitle(e.target.value)} /></Field> : <>
         <p dir="ltr">v{activeArchitecture.version.version} · {activeArchitecture.version.id} · SHA256 {activeArchitecture.version.content_hash}</p>
-        {activeArchitecture.changed_sources.length > 0 && <p role="alert">{tr('Linked master geometry changed. Refresh editor values and save a new revision before calculating.', 'هندسه داده اصلی تغییر کرده است. پیش از محاسبه مقادیر ویرایشگر را به‌روز و نسخه جدید ذخیره کنید.')}</p>}
+        {activeArchitecture.changed_sources.length > 0 && <div role="alert"><p>{tr('Linked master geometry changed or has legacy provenance. Refresh editor values and save a new revision before calculating.', 'هندسه داده اصلی تغییر کرده یا منشأ قدیمی است. پیش از محاسبه مقادیر ویرایشگر را به‌روز و نسخه جدید ذخیره کنید.')}</p><ul>{activeArchitecture.changed_sources.map((source) => <li key={`${source.section_id}-${source.element_index}`}><bdi>{source.section_id} · {source.kind} · {source.reason}</bdi>{source.fields.map((field) => <span key={field.field} dir="ltr"> {field.field}: {String(field.before)} → {String(field.after)}</span>)}</li>)}</ul></div>}
+        <Button onClick={() => { if (window.confirm(tr('Replace linked geometry with current master values? Other editor values are retained.', 'هندسه پیوندی با مقادیر فعلی داده اصلی جایگزین شود؟ سایر ورودی‌ها حفظ می‌شوند.'))) void refreshLinkedRows() }} disabled={sections.isError || sections.isPending}>{tr('Refresh linked geometry', 'به‌روزرسانی هندسه پیوندی')}</Button>
+        {revisions.isError && <ErrorState error={revisions.error} />}
+        <Field label={tr('Compare with historical revision', 'مقایسه با نسخه تاریخی')}><select className={cls} value={compareRevision} onChange={(e) => setCompareRevision(e.target.value)}><option value="">{tr('Select revision', 'انتخاب نسخه')}</option>{revisions.data?.items.filter((item) => item.version.id !== activeArchitecture.version.id).map((item) => <option key={item.version.id} value={item.version.id}>v{item.version.version} · {item.version.id}</option>)}</select></Field>
+        {compared && <div><p dir="ltr">v{compared.version.version} · {compared.version.state} · {compared.version.content_hash}</p><p>{tr('Historical runs', 'اجراهای تاریخی')}: <bdi>{compared.runs.map((item) => item.id).join(', ') || '—'}</bdi></p><div className="overflow-x-auto"><table className="w-full text-start text-xs"><thead><tr><th>{tr('Field', 'فیلد')}</th><th>{tr('Historical', 'تاریخی')}</th><th>{tr('Current', 'فعلی')}</th></tr></thead><tbody>{differences.map((item) => <tr key={item.path} className="border-t"><td dir="ltr">{item.path}</td><td dir="ltr">{item.before}</td><td dir="ltr">{item.after}</td></tr>)}</tbody></table></div></div>}
         <Field label={tr('Reason for new revision', 'دلیل نسخه جدید')}><input className={cls} value={changeReason} onChange={(e) => setChangeReason(e.target.value)} /></Field>
         <Button onClick={() => calculateArchitecture.mutate()} disabled={calculateArchitecture.isPending || activeArchitecture.changed_sources.length > 0}>{tr('Calculate saved revision', 'محاسبه نسخه ذخیره‌شده')}</Button>
         <p>{tr('Saved revision runs', 'اجراهای نسخه ذخیره‌شده')}: {activeArchitecture.runs.map((r) => r.id).join(', ') || '—'}</p>

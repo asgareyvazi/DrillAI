@@ -25,6 +25,7 @@ const apiMock = vi.hoisted(() => ({
   createEngineeringProduct: vi.fn(),
   generateCapacityProgramDraft: vi.fn(),
   generateWellDesignProgramDraft: vi.fn(),
+  listArchitectures: vi.fn(),
   listSurveys: vi.fn(),
   getProductCapacityScenarios: vi.fn(),
   getEngineeringProduct: vi.fn(),
@@ -296,6 +297,7 @@ function configureCommonMocks() {
   apiMock.getWell.mockResolvedValue(well as never)
   apiMock.listWellbores.mockResolvedValue({ items: [wellbore], total: 1, limit: 100, offset: 0 } as never)
   apiMock.listSections.mockResolvedValue({ items: [section], total: 1, limit: 100, offset: 0 } as never)
+  apiMock.listArchitectures.mockResolvedValue({ items: [], total: 0 } as never)
   apiMock.units.mockResolvedValue(unitCatalogue as never)
   apiMock.askAdvisor.mockResolvedValue({ answer: {
     facts: [{

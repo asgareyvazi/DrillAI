@@ -1,0 +1,14 @@
+{"mode": "0755", "path": "backend/.data", "size": 60, "type": "directory"}
+{"mode": "0755", "path": "backend/.data/blobs", "size": 60, "type": "directory"}
+{"mode": "0644", "path": "backend/src/drillai/engineering/architecture.py", "sha256": "4f06cd040b56716c4e5e26fe1d0f6cdeb75bfdfab3ba475b323d178421ebecb4", "size": 7470, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/MISSION27-REPORT-EN.md", "sha256": "35dfed731d00ab312fca85b4c4f075dd2be41a33d66ceb5876b88dd0e33e36a4", "size": 7689, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/MISSION27-REPORT-FA.md", "sha256": "98f30163e2663fd221e988790badb0851f637ae5d3bd5dec8bd32bc2b41e22b1", "size": 5603, "type": "file"}
+{"mode": "0755", "path": "docs/mission-reports/mission27-evidence", "size": 4096, "type": "directory"}
+{"mode": "0644", "path": "docs/mission-reports/mission27-evidence/protected-end-comparison.json", "sha256": "5630d80027b89755095c235f4a62abfe3080bb68c67654d9943d3632b3a5cf2a", "size": 11827, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/mission27-evidence/protected-start-comparison.json", "sha256": "455310a117635a55a31b31e9f1015bbc0214188cf0292328c4ac5dab5f50a796", "size": 12443, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/mission27-evidence/refs-before.txt", "sha256": "db6990c688390c186779777cbea0eef527cac8dccee33cc75aabf4871c74ff39", "size": 432, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/mission27-evidence/remote-before.txt", "sha256": "2411bb91afe53f0955d6717d2695b89a09b3bc319f077d3d9c21205b7eeae4ea", "size": 132, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/mission27-evidence/remote-tree-comparison.json", "sha256": "3c78ff4ff468fd4593cdfa777ee370b820b750a79f4cd6be244893f02ad71a9d", "size": 42, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/mission27-evidence/start.jsonl", "sha256": "22d9b4aef6174096c14aeb21e469d8fb0f4cdd5889ff83f99b8b2d3f70849772", "size": 225114, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/mission27-evidence/status-before.txt", "sha256": "03a3fda86610169c7066344f413d53a87edaffd74cf681851db00af3afea400e", "size": 76564, "type": "file"}
+{"mode": "0644", "path": "docs/mission-reports/mission27-evidence/worktrees-before.txt", "sha256": "e43f4ad224cab2b783db5c9f120d96337db0a48440b50f48047aa8f67b83866f", "size": 115, "type": "file"}

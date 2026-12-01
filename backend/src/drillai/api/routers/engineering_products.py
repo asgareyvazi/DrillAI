@@ -77,6 +77,8 @@ class WellDesignDraftRequest(_StrictModel):
     project_id: str | None = Field(default=None, max_length=64)
     wellbore_id: str = Field(min_length=1, max_length=64)
     trajectory_id: str | None = Field(default=None, max_length=64)
+    architecture_id: str | None = Field(default=None, max_length=64)
+    architecture_run_id: str | None = Field(default=None, max_length=64)
 
 
 class CapacityScenarioDimensions(_StrictModel):
@@ -409,8 +411,41 @@ async def generate_well_design_program_draft(
     if trajectory and run:
         basis.append(trajectory_basis(trajectory, run))
     basis.extend(unresolved_design_basis(item) for item in REQUIRED_DESIGN_BASIS if item != "trajectory" or not trajectory)
+    architecture_snapshot = None
+    if bool(payload.architecture_id) != bool(payload.architecture_run_id):
+        raise ValidationFailed("architecture and capacity run must be selected together")
+    if payload.architecture_id and payload.architecture_run_id:
+        require_permissions(auth.principal, "artifact.read", "engine.read")
+        from drillai.engineering.architecture import _fresh, _get, program_capacity_basis
+        architecture, revision = await _get(session, org_id, payload.architecture_id, lock=True)
+        if (architecture.well_id != well_id or architecture.wellbore_id != scope.wellbore_id
+                or revision.state != "draft"):
+            raise ValidationFailed("architecture must be a current draft in the selected wellbore")
+        if await _fresh(session, org_id, architecture, revision, lock=True):
+            raise Conflict("architecture source changed; refresh the architecture before generating a program")
+        if make_snapshot(scope.wellbore_id or "", sections, trajectory, run) != snapshot:
+            raise Conflict("well design sources changed while the program draft was being generated")
+        selected_run = (await session.execute(select(EngineRun).where(
+            EngineRun.id == payload.architecture_run_id, EngineRun.org_id == org_id,
+            EngineRun.well_id == well_id, EngineRun.wellbore_id == scope.wellbore_id,
+            EngineRun.engine_key == "wellbore.capacity", EngineRun.status == "succeeded",
+            EngineRun.input_source_kind == "well_architecture_revision", EngineRun.input_source_id == revision.id,
+        ))).scalar_one_or_none()
+        if not selected_run or not selected_run.is_feasible or selected_run.inputs != revision.payload.get("capacity_inputs"):
+            raise ValidationFailed("select a feasible capacity run of the exact current architecture revision")
+        service._verify_engine_content(selected_run)
+        holes = [link["section_id"] for link in revision.payload.get("section_links", []) if link.get("kind") == "hole"]
+        elements = revision.payload.get("capacity_inputs", {}).get("elements", [])
+        if (len(holes) != len([element for element in elements if element.get("kind") in ("hole", "open_hole")])
+                or len(holes) != len(set(holes)) or set(holes) != set(snapshot["section_ids"])):
+            raise ValidationFailed("every architecture hole must be linked to a distinct selected master section")
+        architecture_snapshot = {"artifact_id": architecture.id, "version_id": revision.id,
+            "version_hash": revision.content_hash, "engine_run_id": selected_run.id,
+            "inputs_hash": selected_run.inputs_hash, "outputs_hash": selected_run.outputs_hash}
+        basis.append(program_capacity_basis(selected_run))
     body = {
         "design_snapshot": snapshot,
+        "architecture_snapshot": architecture_snapshot,
         "sections": [declared_program_section(section, index) for index, section in enumerate(sections, 1)],
         "design_basis": basis,
     }
@@ -479,6 +514,9 @@ async def get_engineering_product_version(
     history = await service.approval_history_for_version(version)
     approval = history[0] if history else None
     design_current = None
+    architecture_current = None
+    if (version.payload or {}).get("architecture_snapshot"):
+        architecture_current = await service._architecture_snapshot_current(artifact, version)
     if (version.payload or {}).get("design_snapshot"):
         await service.verify_revision_integrity(artifact, version)
         design_current = await service._well_design_snapshot_current(artifact, version)
@@ -486,6 +524,7 @@ async def get_engineering_product_version(
         "artifact": _artifact_json(artifact),
         "version": _version_json(version),
         "well_design_current": design_current,
+        "architecture_current": architecture_current,
         "well_design_missing_basis": missing_design_basis(version.payload or {}) if design_current is not None else [],
         "linked_program": linked_snapshot,
         "linked_program_current_state": linked_state,
@@ -856,9 +895,11 @@ async def export_engineering_product(
     artifact = await service.get(artifact_id)
     version = await service.get_version(artifact, version_id)
     integrity = await service.verify_revision_integrity(artifact, version)
-    engine_findings, _ = await service._engine_validation_data(artifact, version, integrity["source_lineage"])
-    if any(finding.get("rule_key") in {"capacity_scenario_geometry_stale", "well_design_snapshot_stale", "well_design_evidence_incomplete"} for finding in engine_findings):
+    engine_findings, _ = await service._engine_validation_data(artifact, version, integrity["source_lineage"], lock_sources=True)
+    if any(finding.get("rule_key") in {"capacity_scenario_geometry_stale", "well_design_snapshot_stale", "well_design_evidence_incomplete", "architecture_snapshot_stale"} for finding in engine_findings):
         raise Conflict("a linked capacity or well-design basis is stale or incomplete; reconcile it before export")
+    if await service._linked_program_architecture_stale(integrity["linked_program"], lock_sources=True):
+        raise Conflict("the linked program's architecture basis is stale; export is blocked")
     export_payload = product_export_payload(
         artifact,
         version,

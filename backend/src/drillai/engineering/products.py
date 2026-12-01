@@ -224,11 +224,22 @@ class WellDesignSnapshot(_ProductModel):
         return self
 
 
+class ArchitectureRunSnapshot(_ProductModel):
+    """Exact architecture and capacity run; the values are not field verification."""
+    artifact_id: str = Field(min_length=1, max_length=64)
+    version_id: str = Field(min_length=1, max_length=64)
+    version_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    engine_run_id: str = Field(min_length=1, max_length=64)
+    inputs_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    outputs_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class DrillingProgramPayload(_ProductModel):
     """Versioned structured drilling-program content; an empty model is a draft, not an approved plan."""
 
     purpose: str = Field(default="", max_length=2000)
     design_snapshot: WellDesignSnapshot | None = None
+    architecture_snapshot: ArchitectureRunSnapshot | None = None
     objectives: list[ProgramObjective] = Field(default_factory=list, max_length=100)
     design_basis: list[BasisStatement] = Field(default_factory=list, max_length=200)
     sections: list[ProgramSection] = Field(default_factory=list, max_length=100)

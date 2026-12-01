@@ -375,7 +375,7 @@ class EngineeringProductService:
         if linked_snapshot:
             linked_version = await self._get_linked_program_version(linked_snapshot, scope)
             linked_state = linked_version.state if linked_version else "missing"
-        engine_findings, engine_snapshots = await self._engine_validation_data(artifact, version, source_lineage)
+        engine_findings, engine_snapshots = await self._engine_validation_data(artifact, version, source_lineage, lock_sources=True)
         attached_engine_findings = await self.engine_findings(version)
         attached_engine_fingerprint = self._engine_row_fingerprint(attached_engine_findings)
         engine_findings.extend(
@@ -549,11 +549,48 @@ class EngineeringProductService:
         except (ValidationFailed, KeyError, TypeError, ValueError):
             return False
 
+    async def _architecture_snapshot_current(self, artifact: Artifact, version: ArtifactVersion, *, lock_sources: bool = False) -> bool:
+        snapshot = (version.payload or {}).get("architecture_snapshot")
+        if not snapshot:
+            return True
+        from drillai.engineering.architecture import _fresh, _get, program_capacity_basis
+        try:
+            architecture, revision = await _get(self.session, self.org_id, snapshot["artifact_id"], snapshot["version_id"], lock=lock_sources)
+            if (artifact.kind != "program" or artifact.section_id is not None or architecture.well_id != artifact.well_id
+                    or architecture.wellbore_id != artifact.wellbore_id or architecture.current_version != revision.version
+                    or architecture.status != "draft" or revision.state != "draft" or revision.content_hash != snapshot["version_hash"]):
+                return False
+            if await _fresh(self.session, self.org_id, architecture, revision, lock=lock_sources):
+                return False
+            run = (await self.session.execute(select(EngineRun).where(
+                EngineRun.id == snapshot["engine_run_id"], EngineRun.org_id == self.org_id,
+                EngineRun.well_id == artifact.well_id, EngineRun.wellbore_id == artifact.wellbore_id,
+                EngineRun.input_source_kind == "well_architecture_revision", EngineRun.input_source_id == revision.id,
+                EngineRun.engine_key == "wellbore.capacity", EngineRun.status == "succeeded",
+            ))).scalar_one_or_none()
+            if not run or not run.is_feasible or run.inputs != revision.payload.get("capacity_inputs"):
+                return False
+            self._verify_engine_content(run)
+            if run.inputs_hash != snapshot["inputs_hash"] or run.outputs_hash != snapshot["outputs_hash"]:
+                return False
+            holes = [link["section_id"] for link in revision.payload.get("section_links", []) if link.get("kind") == "hole"]
+            elements = revision.payload.get("capacity_inputs", {}).get("elements", [])
+            if len(holes) != len([element for element in elements if element.get("kind") in ("hole", "open_hole")]):
+                return False
+            if set(holes) != set((version.payload or {}).get("design_snapshot", {}).get("section_ids", [])):
+                return False
+            if not await self._well_design_snapshot_current(artifact, version):
+                return False
+            return (version.payload or {}).get("design_basis", []).count(program_capacity_basis(run)) == 1
+        except (Conflict, NotFound, ValidationFailed, KeyError, TypeError, ValueError):
+            return False
+
     async def _engine_validation_data(
         self,
         artifact: Artifact,
         version: ArtifactVersion,
         source_lineage: list[dict[str, Any]],
+        *, lock_sources: bool = False,
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """Use only referenced persisted EngineRun results; never recalculate or invent outputs."""
         refs = {
@@ -565,6 +602,13 @@ class EngineeringProductService:
             raise Conflict("the revision engine-run references do not match its source-lineage snapshot")
         findings: list[dict[str, Any]] = []
         snapshots: list[dict[str, Any]] = []
+        if (version.payload or {}).get("architecture_snapshot"):
+            current_architecture = await self._architecture_snapshot_current(artifact, version, lock_sources=lock_sources)
+            snapshots.append({"id": "architecture_snapshot", "status": "current" if current_architecture else "stale"})
+            if not current_architecture:
+                findings.append({"rule_key": "architecture_snapshot_stale", "severity": "error",
+                    "message": "The linked architecture revision, section source, capacity run or generated basis changed; create a refreshed program revision before review or export.",
+                    "details": {}})
         if (version.payload or {}).get("design_snapshot"):
             current = await self._well_design_snapshot_current(artifact, version)
             snapshots.append({"id": "well_design_snapshot", "status": "current" if current else "stale"})
@@ -756,10 +800,10 @@ class EngineeringProductService:
         linked_snapshot = summary.get("linked_program")
         current_linked_state = None
         if linked_snapshot:
-            linked_version = await self._get_linked_program_version(linked_snapshot, scope)
+            linked_version = await self._get_linked_program_version(linked_snapshot, scope, lock_sources=True)
             current_linked_state = linked_version.state if linked_version else "missing"
         current_engine_findings, current_engine_snapshots = await self._engine_validation_data(
-            artifact, version, current_lineage
+            artifact, version, current_lineage, lock_sources=True
         )
         attached_engine_findings = await self.engine_findings(version)
         current_engine_findings.extend(
@@ -1202,6 +1246,8 @@ class EngineeringProductService:
         if linked is None:
             raise NotFound(f"approved drilling-program revision {version_id!r} not found")
         linked_version, linked_artifact = linked
+        if (linked_version.payload or {}).get("architecture_snapshot") and not await self._architecture_snapshot_current(linked_artifact, linked_version, lock_sources=True):
+            raise Conflict("the linked program's architecture or calculation basis is stale")
         if linked_version.state != "approved":
             raise Conflict(
                 "a controlled procedure can link only to an approved drilling-program revision",
@@ -1232,8 +1278,21 @@ class EngineeringProductService:
             for field in ("project_id", "well_id", "wellbore_id", "section_id", "operation_id")
         )
 
+    async def _linked_program_architecture_stale(self, snapshot: dict[str, Any] | None, *, lock_sources: bool = False) -> bool:
+        if not snapshot:
+            return False
+        row = (await self.session.execute(select(ArtifactVersion, Artifact).join(
+            Artifact, Artifact.id == ArtifactVersion.artifact_id,
+        ).where(ArtifactVersion.id == snapshot.get("version_id"), Artifact.id == snapshot.get("artifact_id"),
+                ArtifactVersion.org_id == self.org_id, Artifact.org_id == self.org_id,
+                Artifact.kind == "program"))).one_or_none()
+        if row is None:
+            return False  # Historical legacy export retains its explicit missing-link state.
+        version, artifact = row
+        return bool((version.payload or {}).get("architecture_snapshot")) and not await self._architecture_snapshot_current(artifact, version, lock_sources=lock_sources)
+
     async def _get_linked_program_version(
-        self, snapshot: dict[str, Any], scope: DocumentScope,
+        self, snapshot: dict[str, Any], scope: DocumentScope, *, lock_sources: bool = False,
     ) -> ArtifactVersion | None:
         version_id = snapshot.get("version_id")
         artifact_id = snapshot.get("artifact_id")
@@ -1258,6 +1317,8 @@ class EngineeringProductService:
         if (linked_version.content_hash != snapshot.get("content_hash")
                 or not self._program_scope_applies(linked_artifact, scope)):
             return None
+        if (linked_version.payload or {}).get("architecture_snapshot") and not await self._architecture_snapshot_current(linked_artifact, linked_version, lock_sources=lock_sources):
+            return None
         return linked_version
 
     async def _validate_product_scope(self, kind: str, payload: dict[str, Any], scope: Any) -> None:
@@ -1266,6 +1327,11 @@ class EngineeringProductService:
             return
         resolver = DocumentScopeResolver(self.session, org_id=self.org_id)
         snapshot = payload.get("design_snapshot")
+        architecture_snapshot = payload.get("architecture_snapshot")
+        if any(item.get("topic") == "architecture_capacity_scenario" for item in payload.get("design_basis") or []) and not architecture_snapshot:
+            raise ValidationFailed("architecture capacity basis requires its exact architecture revision snapshot")
+        if architecture_snapshot and not snapshot:
+            raise ValidationFailed("architecture capacity basis requires a well-design snapshot")
         if snapshot and (scope.wellbore_id != snapshot.get("wellbore_id") or scope.section_id is not None):
             raise ValidationFailed("a well-design snapshot requires the matching wellbore-wide program scope")
         allowed_sources: set[int] = set()

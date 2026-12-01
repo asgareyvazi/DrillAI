@@ -5,7 +5,7 @@ approval workflow, full topology model, cement design, or an operational authori
 """
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,11 +16,19 @@ from drillai.api.deps import AuthContext, get_db, require
 from drillai.api.routers.engineering_products import _artifact_json, _audit, _version_json
 from drillai.api.serializers import engine_run_out
 from drillai.core.clock import utc_now
-from drillai.core.errors import Conflict, NotFound, ValidationFailed
+from drillai.core.errors import Conflict, ValidationFailed
 from drillai.core.idempotency import complete, replay_or_reserve
 from drillai.core.serialization import content_hash
 from drillai.db.models import Artifact, ArtifactVersion, EngineRun, WellSection
 from drillai.documents.scope import DocumentScope, DocumentScopeResolver
+from drillai.engineering.architecture import (
+    SectionLink,
+    _fresh,
+    _get,
+    _material,
+    _source_record,
+    _sqlite_write_lock,
+)
 from drillai.engines.fluids import CapacityEngineInput
 from drillai.engines.registry import load_default_engines
 from drillai.engines.service import execute_engine
@@ -28,13 +36,6 @@ from drillai.security.actions import authorize
 from drillai.security.rbac import require_permissions
 
 router = APIRouter(tags=["well-architecture"])
-
-
-class SectionLink(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    element_index: int = Field(ge=0, le=199)
-    section_id: str = Field(min_length=1, max_length=64)
-    kind: Literal["hole", "casing"]
 
 
 class ArchitectureData(BaseModel):
@@ -53,17 +54,7 @@ class ArchitectureRevision(ArchitectureData):
     change_reason: str = Field(min_length=1, max_length=2000)
 
 
-def _material(section: WellSection, link: SectionLink) -> dict[str, Any]:
-    if link.kind == "hole":
-        values = {"from_depth_si": section.planned_top_md_si, "to_depth_si": section.planned_bottom_md_si,
-                  "od_si": section.hole_diameter_si}
-    else:
-        values = {"from_depth_si": section.casing_top_md_si, "to_depth_si": section.casing_shoe_md_si,
-                  "od_si": section.casing_od_si}
-    return {"element_index": link.element_index, "section_id": section.id, "kind": link.kind, "values": values}
-
-
-async def _snapshot(session: AsyncSession, org: str, wellbore: str, data: ArchitectureData) -> dict[str, Any]:
+async def _snapshot(session: AsyncSession, org: str, well_id: str, wellbore: str, data: ArchitectureData) -> dict[str, Any]:
     inputs = data.capacity_inputs.model_dump(mode="json", exclude_none=True)
     if len(inputs["elements"]) > 200:
         raise ValidationFailed("architecture supports at most 200 elements")
@@ -75,9 +66,10 @@ async def _snapshot(session: AsyncSession, org: str, wellbore: str, data: Archit
         if link.element_index in indexes or link.element_index >= len(inputs["elements"]):
             raise ValidationFailed("section links must identify distinct existing elements")
         indexes.add(link.element_index)
+        await _sqlite_write_lock(session, WellSection, org, link.section_id)
         section = (await session.execute(select(WellSection).where(
             WellSection.org_id == org, WellSection.wellbore_id == wellbore, WellSection.id == link.section_id,
-        ).with_for_update())).scalar_one_or_none()
+        ).with_for_update().execution_options(populate_existing=True))).scalar_one_or_none()
         if section is None:
             raise ValidationFailed("linked section is not in the selected wellbore")
         material = _material(section, link)
@@ -85,36 +77,8 @@ async def _snapshot(session: AsyncSession, org: str, wellbore: str, data: Archit
         allowed = {"hole", "open_hole"} if link.kind == "hole" else {"casing", "liner"}
         if element["kind"] not in allowed or any(v is None or element.get(k) != v for k, v in material["values"].items()):
             raise ValidationFailed("linked geometry must match current declared section values; refresh or unlink it")
-        snapshots.append(material)
+        snapshots.append(await _source_record(session, org, well_id, wellbore, section, link))
     return {"capacity_inputs": inputs, "section_links": snapshots}
-
-
-async def _get(session: AsyncSession, org: str, artifact_id: str, version_id: str | None = None, *, lock: bool = False):
-    stmt = select(Artifact).where(Artifact.id == artifact_id, Artifact.org_id == org, Artifact.kind == "well_architecture")
-    artifact = (await session.execute(stmt.with_for_update() if lock else stmt)).scalar_one_or_none()
-    if not artifact:
-        raise NotFound("well architecture not found")
-    stmt_v = select(ArtifactVersion).where(ArtifactVersion.org_id == org, ArtifactVersion.artifact_id == artifact.id)
-    stmt_v = stmt_v.where(ArtifactVersion.id == version_id) if version_id else stmt_v.where(ArtifactVersion.version == artifact.current_version)
-    version = (await session.execute(stmt_v)).scalar_one_or_none()
-    if not version:
-        raise NotFound("architecture revision not found")
-    if version.schema_key != "well_architecture" or version.content_hash != content_hash(version.payload):
-        raise Conflict("architecture revision integrity check failed")
-    return artifact, version
-
-
-async def _fresh(session: AsyncSession, org: str, artifact: Artifact, version: ArtifactVersion, *, lock: bool = False) -> list[dict[str, Any]]:
-    changed = []
-    for old in sorted(version.payload.get("section_links", []), key=lambda item: (item["section_id"], item["element_index"])):
-        stmt = select(WellSection).where(
-            WellSection.org_id == org, WellSection.wellbore_id == artifact.wellbore_id,
-            WellSection.id == old["section_id"],
-        )
-        section = (await session.execute(stmt.with_for_update() if lock else stmt)).scalar_one_or_none()
-        if section is None or _material(section, SectionLink.model_validate({k: old[k] for k in ("element_index", "section_id", "kind")})) != old:
-            changed.append({"section_id": old["section_id"], "element_index": old["element_index"], "kind": old["kind"]})
-    return changed
 
 
 async def _response(session: AsyncSession, org: str, artifact: Artifact, version: ArtifactVersion) -> dict[str, Any]:
@@ -154,6 +118,23 @@ async def read_revision(artifact_id: str, version_id: str, session: Annotated[As
     return await _response(session, auth.org_id or "", artifact, version)
 
 
+@router.get("/well-architectures/{artifact_id}/revisions")
+async def list_revisions(artifact_id: str, session: Annotated[AsyncSession, Depends(get_db)],
+                         auth: Annotated[AuthContext, Depends(require("artifact.read"))]):
+    require_permissions(auth.principal, "well.read")
+    org = auth.org_id or ""
+    artifact, _ = await _get(session, org, artifact_id)
+    authorize(auth.principal, "artifact.read", context={"well_id": artifact.well_id, "artifact_id": artifact.id})
+    versions = (await session.execute(select(ArtifactVersion).where(
+        ArtifactVersion.org_id == org, ArtifactVersion.artifact_id == artifact.id,
+    ).order_by(ArtifactVersion.version.desc()).limit(200))).scalars().all()
+    items = []
+    for candidate in versions:
+        _, version = await _get(session, org, artifact.id, candidate.id)
+        items.append(await _response(session, org, artifact, version))
+    return {"items": items, "total": len(items), "limit": 200}
+
+
 @router.post("/wells/{well_id}/well-architectures", status_code=201)
 async def create_architecture(well_id: str, payload: ArchitectureCreate, request: Request,
                               session: Annotated[AsyncSession, Depends(get_db)],
@@ -170,7 +151,7 @@ async def create_architecture(well_id: str, payload: ArchitectureCreate, request
     replay = await replay_or_reserve(session, org_id=org, key=idempotency_key, scope=replay_scope, payload=payload.model_dump(mode="json"))
     if replay is not None:
         return replay
-    body = await _snapshot(session, org, payload.wellbore_id, payload)
+    body = await _snapshot(session, org, well_id, payload.wellbore_id, payload)
     now = utc_now()
     artifact = Artifact(org_id=org, project_id=scope.project_id, well_id=well_id, wellbore_id=payload.wellbore_id,
                         kind="well_architecture", title=title, status="draft", current_version=1,
@@ -178,7 +159,7 @@ async def create_architecture(well_id: str, payload: ArchitectureCreate, request
     session.add(artifact)
     await session.flush()
     version = ArtifactVersion(org_id=org, artifact_id=artifact.id, version=1, state="draft", schema_key="well_architecture",
-                              schema_version=1, payload=body, authored_by=auth.principal.id, authored_at=now,
+                              schema_version=2, payload=body, authored_by=auth.principal.id, authored_at=now,
                               change_reason="Initial draft", content_hash=content_hash(body), validation_summary={}, engine_run_ids=[])
     session.add(version)
     await session.flush()
@@ -207,7 +188,7 @@ async def revise_architecture(artifact_id: str, payload: ArchitectureRevision, r
         raise Conflict("only draft architecture revisions may be revised")
     if not payload.change_reason.strip():
         raise ValidationFailed("a change reason is required")
-    body = await _snapshot(session, org, artifact.wellbore_id or "", payload)
+    body = await _snapshot(session, org, artifact.well_id or "", artifact.wellbore_id or "", payload)
     now = utc_now()
     next_version = current.version + 1
     cas = await session.execute(update(Artifact).where(Artifact.id == artifact.id, Artifact.org_id == org,
@@ -217,7 +198,7 @@ async def revise_architecture(artifact_id: str, payload: ArchitectureRevision, r
     artifact.current_version = next_version
     current.state = "superseded"
     version = ArtifactVersion(org_id=org, artifact_id=artifact.id, version=next_version, state="draft", schema_key="well_architecture",
-        schema_version=1, payload=body, authored_by=auth.principal.id, authored_at=now, change_reason=payload.change_reason.strip(),
+        schema_version=2, payload=body, authored_by=auth.principal.id, authored_at=now, change_reason=payload.change_reason.strip(),
         supersedes_version_id=current.id, content_hash=content_hash(body), validation_summary={}, engine_run_ids=[])
     session.add(version)
     await session.flush()
