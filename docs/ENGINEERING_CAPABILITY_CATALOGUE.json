@@ -1212,6 +1212,7 @@
               "linear_mass_si": {
                 "anyOf": [
                   {
+                    "exclusiveMinimum": 0.0,
                     "type": "number"
                   },
                   {
@@ -1219,7 +1220,7 @@
                   }
                 ],
                 "default": null,
-                "description": "nominal linear mass (used by T&D)",
+                "description": "declared nominal linear mass",
                 "dimension": "linear_density",
                 "title": "Linear Mass Si",
                 "unit": "kg/m"
@@ -1947,7 +1948,7 @@
       "registry_self_declaration": "formula_derived",
       "source": "backend/src/drillai/engines/fluids.py",
       "source_function": "compute_hydraulics",
-      "source_sha256_lf": "ca7ee68be98a7c81a433746330ee0c99e3d759de83410d9ec791deff0e445363",
+      "source_sha256_lf": "07d99624bb34cd526c7fb237e7c9b420213f826d59851b0282eafaa28a65aae5",
       "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
       "summary": "Exact laminar Bingham-plastic pressure losses, orifice-based bit pressure drop, jet impact force, bit HHP, ECD, annular velocities, cuttings settling/transport with pore-pressure and fracture checks.",
       "ui": "frontend/src/pages/engineering/CirculationWorkspace.tsx (partial)",
@@ -2448,7 +2449,7 @@
           },
           "elements[].linear_mass_si": {
             "canonical_unit": "kg/m",
-            "description": "nominal linear mass (used by T&D)",
+            "description": "declared nominal linear mass",
             "description_status": "declared",
             "dimension": "linear_density",
             "display_units": {
@@ -27979,6 +27980,7 @@
               "linear_mass_si": {
                 "anyOf": [
                   {
+                    "exclusiveMinimum": 0.0,
                     "type": "number"
                   },
                   {
@@ -27986,7 +27988,7 @@
                   }
                 ],
                 "default": null,
-                "description": "nominal linear mass (used by T&D)",
+                "description": "declared nominal linear mass",
                 "dimension": "linear_density",
                 "title": "Linear Mass Si",
                 "unit": "kg/m"
@@ -28062,6 +28064,22 @@
             "title": "Flow Rate Si",
             "unit": "m3/s"
           },
+          "fluid_density_si": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "uniform fluid density for fully submerged string buoyancy",
+            "dimension": "density",
+            "title": "Fluid Density Si",
+            "unit": "kg/m3"
+          },
           "open_bore_declarations": {
             "description": "Explicit per-interval human declarations, not independently verified geometry.",
             "items": {
@@ -28092,7 +28110,8 @@
       "limitations": [
         "no eccentricity or washout",
         "does not resolve multiple nested strings beyond the largest OD",
-        "unoccupied intervals require an explicit user declaration, not independent verification"
+        "unoccupied intervals require an explicit user declaration, not independent verification",
+        "nominal wall displacement excludes upset/tool geometry; buoyed weight is not a hookload, tension or mechanical design calculation"
       ],
       "output_schema": {
         "$defs": {
@@ -28248,9 +28267,46 @@
             "title": "Intervals",
             "type": "array"
           },
+          "string_buoyed_weight_si": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "fully submerged static weight in a uniform-density fluid, not hookload",
+            "dimension": "force",
+            "title": "String Buoyed Weight Si",
+            "unit": "N"
+          },
           "string_capacity_si": {
             "title": "String Capacity Si",
             "type": "number"
+          },
+          "string_displacement_si": {
+            "description": "nominal tubular-wall displacement; excludes joints and solid tools",
+            "dimension": "volume",
+            "title": "String Displacement Si",
+            "type": "number",
+            "unit": "m3"
+          },
+          "string_mass_si": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "sum of declared linear masses, unavailable when any component mass is missing",
+            "dimension": "mass",
+            "title": "String Mass Si",
+            "unit": "kg"
           },
           "string_strokes": {
             "anyOf": [
@@ -28291,6 +28347,7 @@
           "string_volume_si",
           "annulus_volume_si",
           "total_volume_si",
+          "string_displacement_si",
           "intervals",
           "assumptions"
         ],
@@ -28312,7 +28369,7 @@
       "registry_self_declaration": "formula_derived",
       "source": "backend/src/drillai/engines/fluids.py",
       "source_function": "compute_capacity",
-      "source_sha256_lf": "ca7ee68be98a7c81a433746330ee0c99e3d759de83410d9ec791deff0e445363",
+      "source_sha256_lf": "07d99624bb34cd526c7fb237e7c9b420213f826d59851b0282eafaa28a65aae5",
       "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
       "summary": "String and annulus volumes, pump strokes, bottoms-up volume/strokes/time and circulation time.",
       "ui": "frontend/src/pages/engineering/CirculationWorkspace.tsx (partial)",
@@ -28444,7 +28501,7 @@
           },
           "elements[].linear_mass_si": {
             "canonical_unit": "kg/m",
-            "description": "nominal linear mass (used by T&D)",
+            "description": "declared nominal linear mass",
             "description_status": "declared",
             "dimension": "linear_density",
             "display_units": {
@@ -28605,6 +28662,47 @@
             "unit_system_basis": "explicit_unit",
             "unknown_reason": null,
             "value_unit": "m3/s"
+          },
+          "fluid_density_si": {
+            "canonical_unit": "kg/m3",
+            "description": "uniform fluid density for fully submerged string buoyancy",
+            "description_status": "declared",
+            "dimension": "density",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.008345404452019332,
+                "offset": 0.0,
+                "registry_symbol": "ppg",
+                "supported": true,
+                "unit_symbol": "ppg"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "g/cm3",
+                "supported": true,
+                "unit_symbol": "g/cm3"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "kg/m3",
+                "supported": true,
+                "unit_symbol": "kg/m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "kg/m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "kg/m3"
           },
           "open_bore_declarations[].from_depth_si": {
             "canonical_unit": "m",
@@ -29469,6 +29567,47 @@
             "unknown_reason": null,
             "value_unit": "m"
           },
+          "string_buoyed_weight_si": {
+            "canonical_unit": "N",
+            "description": "fully submerged static weight in a uniform-density fluid, not hookload",
+            "description_status": "declared",
+            "dimension": "force",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.0002248089430997105,
+                "offset": 0.0,
+                "registry_symbol": "klbf",
+                "supported": true,
+                "unit_symbol": "klbf"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.1,
+                "offset": 0.0,
+                "registry_symbol": "daN",
+                "supported": true,
+                "unit_symbol": "daN"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kN",
+                "supported": true,
+                "unit_symbol": "kN"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "N",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "N"
+          },
           "string_capacity_si": {
             "canonical_unit": "m2",
             "description": null,
@@ -29509,6 +29648,88 @@
             "unit_system_basis": "explicit_unit",
             "unknown_reason": null,
             "value_unit": "m2"
+          },
+          "string_displacement_si": {
+            "canonical_unit": "m3",
+            "description": "nominal tubular-wall displacement; excludes joints and solid tools",
+            "description_status": "declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "string_mass_si": {
+            "canonical_unit": "kg",
+            "description": "sum of declared linear masses, unavailable when any component mass is missing",
+            "description_status": "declared",
+            "dimension": "mass",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 2.2046226218487757,
+                "offset": 0.0,
+                "registry_symbol": "lbm",
+                "supported": true,
+                "unit_symbol": "lbm"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "t",
+                "supported": true,
+                "unit_symbol": "t"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "t",
+                "supported": true,
+                "unit_symbol": "t"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "kg",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "kg"
           },
           "string_strokes": {
             "canonical_unit": "1",
@@ -29680,7 +29901,7 @@
         "unknown_unit_policy": "unknown values are shown without conversion; no unit is inferred",
         "violation_fields": {}
       },
-      "version": "1.4.0"
+      "version": "1.5.0"
     }
   ],
   "future": [

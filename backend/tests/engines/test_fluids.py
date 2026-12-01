@@ -62,6 +62,36 @@ def test_capacity_volumes_match_cylindrical_geometry(engines):
     assert output.string_capacity_si == pytest.approx(math.pi / 4 * DP_ID**2)
 
 
+def test_capacity_nested_casing_and_component_displacement_and_buoyancy(engines):
+    elements = [
+        {"kind": "hole", "from_depth_si": 0, "to_depth_si": 1000, "od_si": .3},
+        {"kind": "casing", "from_depth_si": 0, "to_depth_si": 500, "od_si": .25, "id_si": .22},
+        {"kind": "drillpipe", "from_depth_si": 0, "to_depth_si": 700, "od_si": .1, "id_si": .08, "linear_mass_si": 20},
+        {"kind": "drillcollar", "from_depth_si": 700, "to_depth_si": 1000, "od_si": .15, "id_si": .06, "linear_mass_si": 80},
+    ]
+    _, result = engines.execute("wellbore.capacity", {"elements": elements, "current_depth_si": 1000, "fluid_density_si": 1200})
+    out = result.outputs
+    expected_annulus = math.pi / 4 * ((.22**2 - .1**2) * 500 + (.3**2 - .1**2) * 200 + (.3**2 - .15**2) * 300)
+    displacement = math.pi / 4 * ((.1**2 - .08**2) * 700 + (.15**2 - .06**2) * 300)
+    mass = 20 * 700 + 80 * 300
+    assert out.annulus_volume_si == pytest.approx(expected_annulus, rel=1e-12)
+    assert out.string_displacement_si == pytest.approx(displacement, rel=1e-12)
+    assert out.string_mass_si == mass
+    assert out.string_buoyed_weight_si == pytest.approx((mass - 1200 * displacement) * GRAVITY, rel=1e-12)
+    assert len(out.intervals) == 3
+
+
+def test_capacity_missing_mass_or_density_never_invents_buoyed_weight(engines):
+    elements = _geometry()
+    del elements[1]["linear_mass_si"]
+    _, result = engines.execute("wellbore.capacity", {"elements": elements, "fluid_density_si": 1200})
+    assert result.outputs.string_mass_si is None
+    assert result.outputs.string_buoyed_weight_si is None
+    _, result = engines.execute("wellbore.capacity", {"elements": _geometry()})
+    assert result.outputs.string_mass_si == pytest.approx(29.05 * DEPTH)
+    assert result.outputs.string_buoyed_weight_si is None
+
+
 def test_capacity_strokes_and_bottoms_up(engines):
     pump_output, spm = 0.02, 60.0
     _, result = engines.execute(

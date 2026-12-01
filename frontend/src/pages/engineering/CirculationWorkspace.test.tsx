@@ -6,7 +6,7 @@ import { drillingApi } from '../../api/endpoints'
 import { I18nProvider } from '../../i18n'
 import CirculationWorkspace, { requiredNumber } from './CirculationWorkspace'
 
-vi.mock('../../api/endpoints', () => ({ drillingApi: { listWellbores: vi.fn(), wellEngineRuns: vi.fn(), runEngine: vi.fn() } }))
+vi.mock('../../api/endpoints', () => ({ drillingApi: { listWellbores: vi.fn(), listSections: vi.fn(), wellEngineRuns: vi.fn(), runEngine: vi.fn() } }))
 vi.mock('../../hooks/useActionGate', () => ({ useActionGate: () => ({ state: 'ready', suggestDisabled: false, reason: '' }) }))
 const api = vi.mocked(drillingApi)
 function renderPage() {
@@ -25,6 +25,7 @@ describe('structured circulation entry', () => {
   beforeEach(() => {
     window.localStorage.removeItem('drillai.locale')
     api.listWellbores.mockResolvedValue({ items: [{ id: 'wb1', name: 'Main bore' }] } as never)
+    api.listSections.mockResolvedValue({ items: [], total: 0 } as never)
     api.wellEngineRuns.mockResolvedValue({ items: [], total: 0 } as never)
     api.runEngine.mockResolvedValue({ engine_run_id: 'run1', engine: { key: 'wellbore.capacity', version: '1.4.0', validation_status: 'formula_derived' }, outputs: { total_volume_si: 1 }, units: { output_fields: {} }, warnings: [], assumptions: [], limitations: [], constraint_violations: [], inputs_hash: 'input', outputs_hash: 'output' } as never)
   })
@@ -40,6 +41,23 @@ describe('structured circulation entry', () => {
     ] } }))
     expect(await screen.findByText(/input SHA: input/)).toBeInTheDocument()
     change('Current bit MD (m)', '800'); expect(screen.queryByText(/input SHA: input/)).not.toBeInTheDocument()
+  })
+  it('copies scoped planned section geometry without inventing casing ID, and submits declared string mass and fluid density', async () => {
+    api.listSections.mockResolvedValue({ items: [{ id: 'sec1', name: 'Surface', kind: 'surface', planned_top_md_si: 0, planned_bottom_md_si: 1000, hole_diameter_si: .3, casing_od_si: .25, casing_top_md_si: 0, casing_shoe_md_si: 500 }], total: 1 } as never)
+    renderPage(); await screen.findByRole('option', { name: 'Main bore' }); change('Wellbore', 'wb1')
+    const append = await screen.findByRole('button', { name: 'Append planned master sections' })
+    await waitFor(() => expect(append).toBeEnabled()); fireEvent.click(append)
+    expect(api.listSections).toHaveBeenCalledWith('wb1', expect.anything())
+    expect(screen.getByLabelText('ID 2 (m)')).toHaveValue(null)
+    expect(screen.getByRole('img', { name: 'Declared well architecture by measured depth' })).toBeInTheDocument()
+    expect(screen.getByText(/manual snapshot, not a live source link/)).toBeInTheDocument()
+    change('ID 2 (m)', '.22')
+    fireEvent.click(screen.getByRole('button', { name: 'Add section' }))
+    change('Kind 3', 'drillpipe'); change('Top MD 3 (m)', '0'); change('Bottom MD 3 (m)', '1000')
+    change('OD / bore 3 (m)', '.1'); change('ID 3 (m)', '.08'); change('Linear mass 3 (kg/m)', '20')
+    change('Current bit MD (m)', '1000'); change('Uniform fluid density for string buoyancy (kg/m³; optional)', '1200')
+    fireEvent.click(screen.getByRole('button', { name: 'Calculate and save run' }))
+    await waitFor(() => expect(api.runEngine).toHaveBeenCalledWith('wellbore.capacity', expect.objectContaining({ wellbore_id: 'wb1', inputs: expect.objectContaining({ fluid_density_si: 1200, elements: expect.arrayContaining([expect.objectContaining({ kind: 'casing', id_si: .22 }), expect.objectContaining({ kind: 'drillpipe', linear_mass_si: 20 })]) }) })))
   })
   it('submits explicit hydraulic inputs, reference and nozzle coefficient', async () => {
     renderPage(); await screen.findByRole('option', { name: 'Main bore' }); change('Wellbore', 'wb1'); geometry(); change('Calculation', 'hydraulics')

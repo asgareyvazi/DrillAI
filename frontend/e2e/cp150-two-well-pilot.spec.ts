@@ -1261,6 +1261,36 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
       await page.getByTestId('product-save').click()
       expect((await revisionResponse).status()).toBe(201)
       await expect(page.getByText('Linked well-design snapshot matches', { exact: false })).toBeVisible()
+      // A separate scoped, persisted architecture calculation; copied master values are not a live link.
+      const casing = await request.patch(`/api/v1/wellbores/${fixture.wellbore_id}/sections/${masterSection.id}`, {
+        headers: { 'X-Dev-Roles': 'engineer' }, data: { casing_od_si: 0.2, casing_top_md_si: 0, casing_shoe_md_si: 100 },
+      })
+      expect(casing.status()).toBe(200)
+      await page.goto(`/wells/${encodeURIComponent(fixture.well_id)}/circulation`)
+      await page.getByLabel('Wellbore').selectOption(fixture.wellbore_id)
+      const append = page.getByRole('button', { name: 'Append planned master sections' })
+      await expect(append).toBeEnabled(); await append.click()
+      await expect(page.getByLabel('ID 2 (m)')).toHaveValue('')
+      await expect(page.getByRole('img', { name: 'Declared well architecture by measured depth' })).toBeVisible()
+      await page.getByLabel('ID 2 (m)').fill('0.18')
+      await page.getByRole('button', { name: 'Add section', exact: true }).click()
+      await page.getByLabel('Kind 4').selectOption('drillpipe')
+      await page.getByLabel('Top MD 4 (m)').fill('0'); await page.getByLabel('Bottom MD 4 (m)').fill('200')
+      await page.getByLabel('OD / bore 4 (m)').fill('0.1'); await page.getByLabel('ID 4 (m)').fill('0.08')
+      await page.getByLabel('Linear mass 4 (kg/m)').fill('20')
+      await page.getByLabel('Current bit MD (m)').fill('200')
+      await page.getByLabel('Uniform fluid density for string buoyancy (kg/m³; optional)').fill('1000')
+      const runResponse = waitForApiResponse(page, 'POST', '/api/v1/registry/engines/wellbore.capacity/run')
+      await page.getByRole('button', { name: 'Calculate and save run' }).click()
+      const calculation = await runResponse
+      expect(calculation.status()).toBe(200)
+      const body = await calculation.json() as { engine_run_id: string; result: { annulus_volume_si: number; string_displacement_si: number; string_buoyed_weight_si: number } }
+      expect(body.result.annulus_volume_si).toBeCloseTo(Math.PI / 4 * ((0.18 ** 2 - 0.1 ** 2) * 100 + (0.19 ** 2 - 0.1 ** 2) * 100), 8)
+      const displacement = Math.PI / 4 * (0.1 ** 2 - 0.08 ** 2) * 200
+      expect(body.result.string_displacement_si).toBeCloseTo(displacement, 8)
+      expect(body.result.string_buoyed_weight_si).toBeCloseTo((20 * 200 - 1000 * displacement) * 9.80665, 6)
+      await expect(page.getByText(body.engine_run_id, { exact: false })).toBeVisible()
+      await expect(page.getByRole('table', { name: 'Capacity by depth interval' })).toContainText('casing/drillpipe')
     }
   }
   expectNoFailures(consoleErrors, failedResponses)

@@ -11,16 +11,50 @@ import { PageHeader } from '../../components/layout/AppShell'
 import { useActionGate } from '../../hooks/useActionGate'
 import { useI18n } from '../../i18n'
 
-type Row = { kind: string; top: string; bottom: string; od: string; id: string }
+type Row = { kind: string; name: string; top: string; bottom: string; od: string; id: string; mass: string }
 type Declaration = { top: string; bottom: string; by: string; at: string; basis: string }
 const blankDeclaration = (): Declaration => ({ top: '', bottom: '', by: '', at: '', basis: '' })
-const blank = (): Row => ({ kind: 'hole', top: '', bottom: '', od: '', id: '' })
+const blank = (): Row => ({ kind: 'hole', name: '', top: '', bottom: '', od: '', id: '', mass: '' })
 const kinds = ['hole', 'open_hole', 'casing', 'liner', 'riser', 'drillpipe', 'hwdp', 'drillcollar', 'tubing', 'bha']
 const cls = 'w-full rounded border border-graphite-300 bg-white p-1 text-sm dark:border-graphite-700 dark:bg-graphite-900'
 
 export function requiredNumber(value: string): number {
   if (!value.trim() || !Number.isFinite(Number(value))) throw new Error('Missing or invalid numeric input / مقدار عددی نامعتبر یا مفقود')
   return Number(value)
+}
+
+function ArchitecturePreview({ rows, tr }: { rows: Row[]; tr: (en: string, fa: string) => string }) {
+  const parsed = rows.map((row, index) => ({ ...row, index, start: Number(row.top), end: Number(row.bottom), diameter: Number(row.od) }))
+  const valid = parsed.filter((row) => row.top.trim() && row.bottom.trim() && row.od.trim() && Number.isFinite(row.start) && Number.isFinite(row.end) && Number.isFinite(row.diameter) && row.start >= 0 && row.end > row.start && row.diameter > 0)
+  if (!valid.length) return null
+  const depth = Math.max(...valid.map((row) => row.end))
+  const width = Math.max(...valid.map((row) => row.diameter))
+  const outer = new Set(['hole', 'open_hole', 'casing', 'liner', 'riser'])
+  return <Card title={tr('Declared architecture preview', 'پیش‌نمایش ساختار اظهاری')} subtitle={tr('Illustrative nominal geometry, not a validated well schematic. Depth is MD; vertical and horizontal scales differ.', 'هندسه اسمی نمایشی است، نه نقشه تأییدشده چاه. عمق MD است و مقیاس قائم و افقی متفاوت‌اند.')}>
+    {valid.length !== rows.length && <p role="note">{tr('Incomplete or invalid rows are omitted from this preview; the engine validates the entire model.', 'ردیف‌های ناقص یا نامعتبر در پیش‌نمایش حذف شده‌اند؛ موتور کل مدل را اعتبارسنجی می‌کند.')}</p>}
+    <div className="flex flex-wrap gap-4"><svg viewBox="0 0 240 430" role="img" aria-label={tr('Declared well architecture by measured depth', 'ساختار اظهاری چاه بر پایه عمق اندازه‌گیری‌شده')} className="h-96 w-56 border">
+      <line x1="120" y1="10" x2="120" y2="410" stroke="currentColor" strokeDasharray="3 3" />
+      {[...valid].sort((a, b) => b.diameter - a.diameter).map((row) => {
+        const w = 190 * row.diameter / width
+        return <rect key={row.index} x={120 - w / 2} y={10 + 400 * row.start / depth} width={w} height={400 * (row.end - row.start) / depth} fill={outer.has(row.kind) ? '#2563eb' : '#d97706'} fillOpacity="0.3" stroke={outer.has(row.kind) ? '#1d4ed8' : '#b45309'}><title>{`${row.name || row.kind}: ${row.start}–${row.end} m, OD ${row.diameter} m`}</title></rect>
+      })}
+      <text x="4" y="13" fontSize="9">0 m</text><text x="4" y="425" fontSize="9">{depth} m MD</text>
+    </svg><ol className="list-decimal ps-5 text-xs">{valid.map((row) => <li key={row.index}><bdi>{row.name || row.kind}: {row.start}–{row.end} m · OD {row.diameter} m{row.id ? ` · ID ${row.id} m` : ''}</bdi></li>)}</ol></div>
+  </Card>
+}
+
+function CapacityIntervals({ outputs, tr }: { outputs: Record<string, unknown>; tr: (en: string, fa: string) => string }) {
+  const intervals = outputs.intervals
+  if (!Array.isArray(intervals) || !intervals.length) return null
+  const fmt = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? value.toPrecision(6) : '—'
+  return <div className="overflow-x-auto"><table className="w-full text-start text-xs" aria-label={tr('Capacity by depth interval', 'ظرفیت بر اساس بازه عمق')}>
+    <thead><tr>{[tr('Interval', 'بازه'), tr('Flow path', 'مسیر جریان'), tr('Top MD (m)', 'عمق بالایی MD (m)'), tr('Bottom MD (m)', 'عمق پایینی MD (m)'), tr('String volume (m³)', 'حجم داخلی رشته (m³)'), tr('Annulus volume (m³)', 'حجم فضای حلقوی (m³)')].map((heading) => <th className="p-1 text-start" key={heading}>{heading}</th>)}</tr></thead>
+    <tbody>{intervals.map((value: unknown, i: number) => {
+      if (!value || typeof value !== 'object') return null
+      const item = value as Record<string, unknown>
+      return <tr key={i} className="border-t"><td className="p-1">{String(item.name ?? '')}</td><td className="p-1"><bdi>{String(item.kind ?? '')}</bdi></td>{['from_depth_si', 'to_depth_si', 'string_volume_si', 'annulus_volume_si'].map((key) => <td className="p-1" key={key}><bdi>{fmt(item[key])}</bdi></td>)}</tr>
+    })}</tbody>
+  </table></div>
 }
 
 export default function CirculationWorkspace() {
@@ -31,6 +65,7 @@ export default function CirculationWorkspace() {
   const gate = useActionGate('engine.run')
   const wellbores = useQuery({ queryKey: ['wellbores', wellId], queryFn: ({ signal }) => drillingApi.listWellbores(wellId, signal) })
   const [wellbore, setWellbore] = useState('')
+  const sections = useQuery({ queryKey: ['circulation-sections', wellbore], queryFn: ({ signal }) => drillingApi.listSections(wellbore, signal), enabled: Boolean(wellbore) })
   const [mode, setMode] = useState<'capacity' | 'hydraulics'>('capacity')
   const [rows, setRows] = useState<Row[]>([blank()])
   const [declarations, setDeclarations] = useState<Declaration[]>([])
@@ -50,10 +85,23 @@ export default function CirculationWorkspace() {
   function setRow(index: number, name: keyof Row, value: string) {
     changed(); setRows(rows.map((row, i) => i === index ? { ...row, [name]: value } : row))
   }
+  function copyMasterSections() {
+    if (!sections.data?.items.length) return
+    const numberText = (value: number | null) => value === null ? '' : String(value)
+    const copied: Row[] = []
+    for (const section of sections.data.items) {
+      copied.push({ kind: 'hole', name: `${section.name} (${section.id})`, top: numberText(section.planned_top_md_si), bottom: numberText(section.planned_bottom_md_si), od: numberText(section.hole_diameter_si), id: '', mass: '' })
+      if (section.casing_od_si !== null || section.casing_top_md_si !== null || section.casing_shoe_md_si !== null) {
+        copied.push({ kind: section.kind === 'liner' ? 'liner' : 'casing', name: `${section.name} casing (${section.id})`, top: numberText(section.casing_top_md_si), bottom: numberText(section.casing_shoe_md_si), od: numberText(section.casing_od_si), id: '', mass: '' })
+      }
+    }
+    changed()
+    setRows([...rows.filter((row) => [row.name, row.top, row.bottom, row.od, row.id, row.mass].some((value) => value !== '')), ...copied])
+  }
   function submit() {
     try {
       if (!wellbore) throw new Error(tr('Select a wellbore.', 'یک شاخه چاه انتخاب کنید.'))
-      const elements = rows.map((row) => ({ kind: row.kind, from_depth_si: requiredNumber(row.top), to_depth_si: requiredNumber(row.bottom), od_si: requiredNumber(row.od), ...(row.id.trim() ? { id_si: requiredNumber(row.id) } : {}) }))
+      const elements = rows.map((row) => ({ kind: row.kind, ...(row.name.trim() ? { name: row.name.trim() } : {}), from_depth_si: requiredNumber(row.top), to_depth_si: requiredNumber(row.bottom), od_si: requiredNumber(row.od), ...(row.id.trim() ? { id_si: requiredNumber(row.id) } : {}), ...(row.mass.trim() ? { linear_mass_si: requiredNumber(row.mass) } : {}) }))
       const num = (name: string) => requiredNumber(values[name] ?? '')
       const payload: Record<string, unknown> = { elements }
       if (mode === 'capacity') {
@@ -65,6 +113,7 @@ export default function CirculationWorkspace() {
           return { from_depth_si: requiredNumber(item.top), to_depth_si: requiredNumber(item.bottom), declared_by: item.by.trim(), declared_at: item.at.trim(), basis: item.basis.trim() }
         })
         if (values.flow?.trim()) payload.flow_rate_si = num('flow')
+        if (values.capacityDensity?.trim()) payload.fluid_density_si = num('capacityDensity')
         if (values.pump?.trim() || values.spm?.trim() || values.count?.trim()) payload.pump = {
           output_per_stroke_si: num('pump'), ...(values.spm?.trim() ? { strokes_per_minute: num('spm') } : {}),
           count: num('count'),
@@ -91,20 +140,30 @@ export default function CirculationWorkspace() {
     <Card title={tr('Scope and model', 'محدوده و مدل')}>
       {wellbores.isPending && <Loading />}{wellbores.isError && <ErrorState error={wellbores.error} />}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={tr('Wellbore', 'شاخه چاه')}><select disabled={run.isPending} className={cls} value={wellbore} onChange={(e) => { changed(); setWellbore(e.target.value) }}><option value="">{tr('Select a wellbore', 'انتخاب شاخه چاه')}</option>{wellbores.data?.items.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></Field>
+        <Field label={tr('Wellbore', 'شاخه چاه')}><select disabled={run.isPending} className={cls} value={wellbore} onChange={(e) => {
+          const next = e.target.value
+          if (wellbore && next !== wellbore && !window.confirm(tr('Changing wellbore clears the unsaved geometry and operating inputs. Continue?', 'تغییر شاخه چاه هندسه و ورودی‌های ذخیره‌نشده را پاک می‌کند. ادامه می‌دهید؟'))) return
+          changed(); setWellbore(next); setRows([blank()]); setDeclarations([]); setValues({})
+        }}><option value="">{tr('Select a wellbore', 'انتخاب شاخه چاه')}</option>{wellbores.data?.items.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></Field>
         <Field label={tr('Calculation', 'محاسبه')}><select disabled={run.isPending} className={cls} value={mode} onChange={(e) => { changed(); setMode(e.target.value as 'capacity' | 'hydraulics') }}><option value="capacity">{tr('Capacity & circulation', 'ظرفیت و گردش')}</option><option value="hydraulics">{tr('Laminar hydraulics & bit ECD', 'هیدرولیک لایه‌ای و ECD مته')}</option></select></Field>
       </div>
     </Card>
     <Card title={tr('Geometry sections (SI)', 'بخش‌های هندسه (SI)')} subtitle={tr('Every interval must be explicit. Missing inner geometry is not assumed empty.', 'هر بازه باید صریح باشد. هندسه داخلی ناموجود خالی فرض نمی‌شود.')}>
-      <fieldset disabled={run.isPending} className="space-y-3">
-        {rows.map((row, i) => <div key={i} className="grid gap-2 rounded border p-2 sm:grid-cols-6">
+      <p className="mb-2 text-xs">{tr('Copy planned sections from master data as editable inputs. This is a manual snapshot, not a live source link: changes to master data will not invalidate saved runs. Check every interval and enter casing IDs explicitly.', 'مقاطع برنامه‌ای را به‌صورت ورودی قابل ویرایش از داده اصلی کپی کنید. این تصویر دستی است، نه پیوند زنده؛ تغییر داده اصلی اجرای ذخیره‌شده را خودکار بی‌اعتبار نمی‌کند. همه بازه‌ها را بررسی و قطر داخلی جداری را صریح وارد کنید.')}</p>
+      {sections.isError && <ErrorState error={sections.error} />}
+      <Button onClick={copyMasterSections} disabled={!wellbore || sections.isPending || sections.isError || !sections.data?.items.length || run.isPending}>{tr('Append planned master sections', 'افزودن مقاطع برنامه‌ای داده اصلی')}</Button>
+      <fieldset disabled={run.isPending} className="mt-3 space-y-3">
+        {rows.map((row, i) => <div key={i} className="grid gap-2 rounded border p-2 sm:grid-cols-7">
           <Field label={`${tr('Kind', 'نوع')} ${i + 1}`}><select className={cls} value={row.kind} onChange={(e) => setRow(i, 'kind', e.target.value)}>{kinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}</select></Field>
+          <Field label={`${tr('Name or source', 'نام یا منبع')} ${i + 1}`}><input className={cls} value={row.name} onChange={(e) => setRow(i, 'name', e.target.value)} /></Field>
           {(['top', 'bottom', 'od', 'id'] as const).map((name) => <Field key={name} label={`${({ top: tr('Top MD', 'عمق بالایی'), bottom: tr('Bottom MD', 'عمق پایینی'), od: tr('OD / bore', 'قطر بیرونی / چاه'), id: tr('ID', 'قطر داخلی') })[name]} ${i + 1} (m)`}><input type="number" step="any" className={cls} value={row[name]} onChange={(e) => setRow(i, name, e.target.value)} /></Field>)}
+          <Field label={`${tr('Linear mass', 'جرم طولی')} ${i + 1} (kg/m)`}><input type="number" step="any" className={cls} value={row.mass} onChange={(e) => setRow(i, 'mass', e.target.value)} /></Field>
           <Button onClick={() => { changed(); setRows(rows.filter((_, index) => index !== i)) }} disabled={rows.length === 1}>{tr('Remove', 'حذف')}</Button>
         </div>)}
         <Button onClick={() => { changed(); setRows([...rows, blank()]) }}>{tr('Add section', 'افزودن بخش')}</Button>
       </fieldset>
     </Card>
+    <ArchitecturePreview rows={rows} tr={tr} />
     {mode === 'capacity' && <Card title={tr('Declared unoccupied intervals', 'بازه‌های اظهارشده بدون رشته')} subtitle={tr('Optional. A declaration is a user assertion, not authenticated evidence or an approved geometry revision. Do not declare unknown geometry as empty.', 'اختیاری. این اظهار ادعای کاربر است، نه مدرک احراز هویت‌شده یا نسخه هندسه تأییدشده. هندسه نامعلوم را خالی اظهار نکنید.')}>
       <fieldset disabled={run.isPending} className="space-y-3">
         {declarations.map((item, i) => <div key={i} className="grid gap-2 rounded border p-2 sm:grid-cols-3">
@@ -117,18 +176,19 @@ export default function CirculationWorkspace() {
     <Card title={tr('Operating inputs (SI)', 'ورودی‌های عملیاتی (SI)')}>
       <fieldset disabled={run.isPending} className="grid gap-3 sm:grid-cols-3">
         {field('depth', 'Current bit MD (m)', 'عمق اندازه‌گیری مته (m)', true)}{field('flow', 'Flow (m³/s)', 'دبی (m³/s)', true)}
-        {mode === 'capacity' ? <>{field('pump', 'Pump output (m³/stroke)', 'خروجی پمپ (m³/stroke)', true)}{field('spm', 'Strokes/minute per pump', 'ضربه در دقیقه هر پمپ', true)}{field('count', 'Active pump count (required with pump)', 'تعداد پمپ فعال (الزامی با پمپ)', true)}</> : <>
+        {mode === 'capacity' ? <>{field('capacityDensity', 'Uniform fluid density for string buoyancy (kg/m³; optional)', 'چگالی سیال یکنواخت برای شناوری رشته (kg/m³؛ اختیاری)', true)}{field('pump', 'Pump output (m³/stroke)', 'خروجی پمپ (m³/stroke)', true)}{field('spm', 'Strokes/minute per pump', 'ضربه در دقیقه هر پمپ', true)}{field('count', 'Active pump count (required with pump)', 'تعداد پمپ فعال (الزامی با پمپ)', true)}</> : <>
           {field('tvd', 'Bit TVD from same origin (m)', 'عمق قائم مته از همان مبدأ (m)', true)}{field('density', 'Density (kg/m³)', 'چگالی (kg/m³)', true)}{field('pv', 'Plastic viscosity (Pa·s)', 'گرانروی پلاستیک (Pa·s)', true)}{field('yp', 'Yield point (Pa)', 'نقطه تسلیم (Pa)', true)}{field('tfa', 'TFA (m²; optional)', 'سطح نازل (m²؛ اختیاری)', true)}{field('discharge', 'Discharge coefficient (required with TFA)', 'ضریب تخلیه (الزامی با TFA)', true)}{field('surface', 'Declared surface pressure loss at this flow (Pa; optional)', 'افت فشار سطحی اظهارشده در این دبی (Pa؛ اختیاری)', true)}{field('extra', 'Declared additional downhole loss at this flow (Pa; optional)', 'افت فشار اضافی درون‌چاهی اظهارشده در این دبی (Pa؛ اختیاری)', true)}
           {field('origin', 'Common MD/TVD origin ID', 'شناسه مبدأ مشترک MD/TVD')}{field('datum', 'Vertical datum', 'مبنای قائم')}{field('frame', 'Coordinate reference', 'مرجع مختصات')}{field('survey', 'Survey revision reference', 'مرجع نسخه برداشت')}{field('source', 'Source / provenance', 'منبع / منشأ')}
         </>}
       </fieldset>
+      {mode === 'capacity' && <p className="mt-2 text-xs">{tr('Displacement uses nominal tubular wall geometry. Mass requires a declared linear mass for every inner component; buoyed weight additionally requires a uniform fluid density and assumes complete submergence. It is not hookload or a mechanical design.', 'جابجایی از هندسه اسمی دیواره لوله محاسبه می‌شود. جرم به جرم طولی اظهاری همه اجزای داخلی نیاز دارد؛ وزن شناور علاوه بر آن چگالی سیال یکنواخت و غوطه‌وری کامل را فرض می‌کند. این مقدار بار قلاب یا طراحی مکانیکی نیست.')}</p>}
       <div className="mt-3"><Button variant="primary" onClick={submit} disabled={run.isPending || gate.suggestDisabled || !wellbore || wellbores.isError}>{tr('Calculate and save run', 'محاسبه و ذخیره اجرا')}</Button></div>
       {gate.state !== 'ready' && <p>{gate.reason}</p>}{error && <p role="alert">{error}</p>}{run.isError && <ErrorState error={run.error} />}{run.isPending && <Loading />}
     </Card>
     <Card title={tr('Saved calculation records', 'سوابق محاسبه ذخیره‌شده')} subtitle={tr('Selecting a record shows its saved result; it does not modify the editor.', 'انتخاب سابقه نتیجه ذخیره‌شده را نشان می‌دهد و ویرایشگر را تغییر نمی‌دهد.')}>
       {history.isError && <ErrorState error={history.error} />}
       <Field label={tr('Run history', 'تاریخچه اجرا')}><select className={cls} value={selected} onChange={(e) => { run.reset(); setSelected(e.target.value) }}><option value="">{tr('Select a run', 'انتخاب اجرا')}</option>{history.data?.items.filter((item) => item.wellbore_id === wellbore).map((item) => <option key={item.id} value={item.id}>{item.created_at} · {item.id} · v{item.engine_version}</option>)}</select></Field>
-      {result && <div className="mt-3 space-y-2"><p dir="ltr">{result.id} · {key} v{result.version}</p><p dir="ltr">input SHA: {result.inputsHash}<br />output SHA: {result.outputsHash}</p><UnitAwareResult value={result.outputs} unitFields={result.units.output_fields} />{[result.warnings, result.assumptions, result.limitations].map((items, i) => <ul key={i}>{items.map((item) => <li key={item}>{item}</li>)}</ul>)}{result.violations.length > 0 && <UnitAwareResult value={{ violations: result.violations }} unitFields={result.units.violation_fields ?? {}} />}</div>}
+      {result && <div className="mt-3 space-y-2"><p dir="ltr">{result.id} · {key} v{result.version}</p><p dir="ltr">input SHA: {result.inputsHash}<br />output SHA: {result.outputsHash}</p>{mode === 'capacity' && <CapacityIntervals outputs={result.outputs} tr={tr} />}<UnitAwareResult value={result.outputs} unitFields={result.units.output_fields} />{[result.warnings, result.assumptions, result.limitations].map((items, i) => <ul key={i}>{items.map((item) => <li key={item}>{item}</li>)}</ul>)}{result.violations.length > 0 && <UnitAwareResult value={{ violations: result.violations }} unitFields={result.units.violation_fields ?? {}} />}</div>}
     </Card>
   </div>
 }

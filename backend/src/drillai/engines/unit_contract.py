@@ -167,7 +167,9 @@ _OUTPUT_FIELD_UNITS: dict[str, dict[str, UnitSpec]] = {
     },
     "wellbore.capacity": {
         **_units("m2", "string_capacity_si", "annulus_capacity_si", "intervals[].string_capacity_si", "intervals[].annulus_capacity_si"),
-        **_units("m3", "string_volume_si", "annulus_volume_si", "total_volume_si", "bottoms_up_volume_si", "intervals[].string_volume_si", "intervals[].annulus_volume_si"),
+        **_units("m3", "string_volume_si", "annulus_volume_si", "total_volume_si", "string_displacement_si", "bottoms_up_volume_si", "intervals[].string_volume_si", "intervals[].annulus_volume_si"),
+        **_units("kg", "string_mass_si"),
+        **_units("N", "string_buoyed_weight_si"),
         **_units("1", "string_strokes", "annulus_strokes", "total_strokes", "bottoms_up_strokes", semantic="count"),
         **_units("s", "bottoms_up_time_si", "circulation_time_si"),
         **_units("m", "intervals[].from_depth_si", "intervals[].to_depth_si", "intervals[].length_si"),

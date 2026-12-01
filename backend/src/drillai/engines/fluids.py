@@ -65,7 +65,7 @@ class TubularElement(BaseModel):
     to_depth_si: float = quantity_field(0.0, "m", ge=0.0)
     od_si: float = quantity_field(..., "m", gt=0.0, description="outer diameter")
     id_si: float | None = quantity_field(None, "m", gt=0.0, description="inner diameter (hole has no id)")
-    linear_mass_si: float | None = quantity_field(None, "kg/m", description="nominal linear mass (used by T&D)")
+    linear_mass_si: float | None = quantity_field(None, "kg/m", gt=0.0, description="declared nominal linear mass")
 
     @model_validator(mode="after")
     def _check_depths(self) -> TubularElement:
@@ -115,6 +115,7 @@ class CapacityEngineInput(BaseModel):
     current_depth_si: float = quantity_field(0.0, "m", ge=0.0, description="bit depth (MD) for bottoms-up/lag")
     pump: PumpSpec | None = None
     flow_rate_si: float | None = quantity_field(None, "m3/s", gt=0.0)
+    fluid_density_si: float | None = quantity_field(None, "kg/m3", gt=0.0, description="uniform fluid density for fully submerged string buoyancy")
     open_bore_declarations: list[OpenBoreDeclaration] = Field(
         default_factory=list,
         description="Explicit per-interval human declarations, not independently verified geometry.",
@@ -144,6 +145,9 @@ class CapacityEngineOutput(BaseModel):
     string_volume_si: float
     annulus_volume_si: float
     total_volume_si: float
+    string_displacement_si: float = quantity_field(..., "m3", description="nominal tubular-wall displacement; excludes joints and solid tools")
+    string_mass_si: float | None = quantity_field(None, "kg", description="sum of declared linear masses, unavailable when any component mass is missing")
+    string_buoyed_weight_si: float | None = quantity_field(None, "N", description="fully submerged static weight in a uniform-density fluid, not hookload")
     string_strokes: float | None = None
     annulus_strokes: float | None = None
     total_strokes: float | None = None
@@ -392,6 +396,15 @@ def compute_capacity(inputs: CapacityEngineInput) -> EngineResult:
             bottoms_up_time = bottoms_up_volume / inputs.flow_rate_si
         circulation_time = (string_volume + annulus_volume) / inputs.flow_rate_si
 
+    # The validator has already rejected overlapping inner tubulars and missing IDs. Keep
+    # missing linear mass unknown: never substitute material density or infer from OD/ID.
+    inner_elements = [element for element in inputs.elements if element.kind in _INNER_KINDS]
+    displacement = sum(math.pi / 4.0 * (element.od_si**2 - element.id_si**2) * element.length_si
+                       for element in inner_elements if element.id_si is not None)
+    mass = (sum(element.linear_mass_si * element.length_si for element in inner_elements)
+            if inner_elements and all(element.linear_mass_si is not None for element in inner_elements) else None)
+    buoyed = ((mass - inputs.fluid_density_si * displacement) * GRAVITY
+              if mass is not None and inputs.fluid_density_si is not None else None)
     geometry_assumption = (
         "unoccupied intervals are covered by caller-supplied declarations; identity and basis are not independently verified"
         if inputs.open_bore_declarations else "a declared inner string covers the full model"
@@ -402,6 +415,9 @@ def compute_capacity(inputs: CapacityEngineInput) -> EngineResult:
         string_volume_si=string_volume,
         annulus_volume_si=annulus_volume,
         total_volume_si=string_volume + annulus_volume,
+        string_displacement_si=displacement,
+        string_mass_si=mass,
+        string_buoyed_weight_si=buoyed,
         string_strokes=string_strokes,
         annulus_strokes=annulus_strokes,
         total_strokes=((string_strokes or 0.0) + (annulus_strokes or 0.0)) if string_strokes is not None else None,
@@ -415,7 +431,8 @@ def compute_capacity(inputs: CapacityEngineInput) -> EngineResult:
             "volumes from nominal diameters (no tool-joint upset allowance)",
             "annulus = bore² − largest inner tubular OD² per interval",
             "hole enlargement/washout not included",
-            "string/annulus volumes cover the full modelled geometry; bottoms-up is clipped to the current bit depth",
+            "string/annulus volumes and displacement cover the full modelled geometry; bottoms-up is clipped to the current bit depth",
+            "mass uses declared linear mass; buoyed weight assumes all string components fully submerged in a uniform fluid and excludes pressure, friction and rig loads",
         ],
     )
     return EngineResult(outputs=outputs, warnings=warnings, assumptions_applied=outputs.assumptions)
@@ -897,7 +914,7 @@ def _cuttings_concentration(*, hole_diameter_si: float, rop_m_per_h: float, flow
 CAPACITY_SPEC = EngineSpec(
     key="wellbore.capacity",
     name="Wellbore capacity, strokes and bottoms-up",
-    version="1.4.0",
+    version="1.5.0",
     domain_pack="Hydraulics Pack",
     category="hydraulics",
     summary="String and annulus volumes, pump strokes, bottoms-up volume/strokes/time and circulation time.",
@@ -907,7 +924,7 @@ CAPACITY_SPEC = EngineSpec(
     produces=("wellbore.volumes", "hydraulics.profile"),
     parameters={"annulus_model": {"value": "concentric_largest_od", "description": "annulus simplification"}},
     assumptions=("nominal diameters, no tool-joint allowance", "largest inner tubular OD per interval"),
-    limitations=("no eccentricity or washout", "does not resolve multiple nested strings beyond the largest OD", "unoccupied intervals require an explicit user declaration, not independent verification"),
+    limitations=("no eccentricity or washout", "does not resolve multiple nested strings beyond the largest OD", "unoccupied intervals require an explicit user declaration, not independent verification", "nominal wall displacement excludes upset/tool geometry; buoyed weight is not a hookload, tension or mechanical design calculation"),
     references=("standard volumetric capacity relations", "API RP 13D (context)"),
     tags=("hydraulics", "volumes", "operations"),
     validation_status="formula_derived",

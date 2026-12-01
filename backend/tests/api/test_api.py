@@ -1236,7 +1236,7 @@ async def test_hydraulics_and_capacity_revisions_persist_reference_results_and_r
         else:
             expected = math.pi / 4 * (.22**2 - .1**2) * 100
             assert body["result"]["bottoms_up_volume_si"] == pytest.approx(expected, rel=1e-12)
-            assert body["engine_version"] == "1.4.0"
+            assert body["engine_version"] == "1.5.0"
     bad_hyd = await client.post("/api/v1/registry/engines/hydraulics.laminar/run", headers=headers(), json={"well_id": well_id, "inputs": {**hyd, "plastic_viscosity_si": 0}})
     bad_cap = await client.post("/api/v1/registry/engines/wellbore.capacity/run", headers=headers(), json={"well_id": well_id, "inputs": {**capacity, "current_depth_si": 200}})
     missing_tvd = await client.post("/api/v1/registry/engines/hydraulics.laminar/run", headers=headers(), json={"well_id": well_id, "inputs": {**hyd, "bit_tvd_si": None}})
@@ -1272,7 +1272,7 @@ async def test_capacity_scoped_bore_declaration_persisted_as_caller_assertion(cl
                                  json={"well_id": well_id, "inputs": inputs})
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["engine_version"] == "1.4.0"
+    assert body["engine_version"] == "1.5.0"
     assert body["engine_run_id"] and body["inputs_hash"] and body["outputs_hash"]
     assert any("not independently verified" in item for item in body["assumptions"])
     readback = await client.get(f"/api/v1/wells/{well_id}/engine-runs", headers=headers())
