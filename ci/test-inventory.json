@@ -1,7 +1,7 @@
 {
   "version": 1,
   "backend": {
-    "collected": 2027,
+    "collected": 2030,
     "postgres_files": 13,
     "postgres": [
       "tests/api/test_engineering_products_api.py::test_postgres_review_then_competing_withdrawal_preserves_history",
@@ -22,17 +22,17 @@
       "tests/workflow/test_notification_worker.py::test_competing_notification_worker_claims_skip_locked_rows_on_postgres"
     ],
     "default": {
-      "passed": 2011,
+      "passed": 2014,
       "skipped": 16,
       "deselected": 0
     },
     "linux": {
-      "passed": 2027,
+      "passed": 2030,
       "skipped": 0,
       "deselected": 0
     },
     "windows": {
-      "passed": 2010,
+      "passed": 2013,
       "skipped": 1,
       "deselected": 16,
       "expected_skip_path": "tests/ingestion/test_ocr.py",

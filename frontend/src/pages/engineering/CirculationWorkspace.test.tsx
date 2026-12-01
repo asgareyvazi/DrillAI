@@ -6,7 +6,7 @@ import { drillingApi } from '../../api/endpoints'
 import { I18nProvider } from '../../i18n'
 import CirculationWorkspace, { requiredNumber } from './CirculationWorkspace'
 
-vi.mock('../../api/endpoints', () => ({ drillingApi: { listWellbores: vi.fn(), listSections: vi.fn(), wellEngineRuns: vi.fn(), runEngine: vi.fn() } }))
+vi.mock('../../api/endpoints', () => ({ drillingApi: { listWellbores: vi.fn(), listSections: vi.fn(), wellEngineRuns: vi.fn(), runEngine: vi.fn(), listArchitectures: vi.fn(), createArchitecture: vi.fn(), reviseArchitecture: vi.fn(), calculateArchitecture: vi.fn() } }))
 vi.mock('../../hooks/useActionGate', () => ({ useActionGate: () => ({ state: 'ready', suggestDisabled: false, reason: '' }) }))
 const api = vi.mocked(drillingApi)
 function renderPage() {
@@ -24,10 +24,23 @@ function geometry() {
 describe('structured circulation entry', () => {
   beforeEach(() => {
     window.localStorage.removeItem('drillai.locale')
+    api.listArchitectures.mockResolvedValue({ items: [], total: 0 } as never)
     api.listWellbores.mockResolvedValue({ items: [{ id: 'wb1', name: 'Main bore' }] } as never)
     api.listSections.mockResolvedValue({ items: [], total: 0 } as never)
     api.wellEngineRuns.mockResolvedValue({ items: [], total: 0 } as never)
     api.runEngine.mockResolvedValue({ engine_run_id: 'run1', engine: { key: 'wellbore.capacity', version: '1.4.0', validation_status: 'formula_derived' }, outputs: { total_volume_si: 1 }, units: { output_fields: {} }, warnings: [], assumptions: [], limitations: [], constraint_violations: [], inputs_hash: 'input', outputs_hash: 'output' } as never)
+  })
+  it('saves a capacity architecture draft with explicit master-section links', async () => {
+    api.listSections.mockResolvedValue({ items: [{ id: 'sec1', name: 'Surface', kind: 'surface', planned_top_md_si: 0, planned_bottom_md_si: 1000, hole_diameter_si: .216, casing_od_si: null, casing_top_md_si: null, casing_shoe_md_si: null }], total: 1 } as never)
+    api.createArchitecture.mockResolvedValue({ artifact: { id: 'a1' }, version: { id: 'v1' } } as never)
+    renderPage(); await screen.findByRole('option', { name: 'Main bore' }); change('Wellbore', 'wb1')
+    const append = await screen.findByRole('button', { name: 'Append planned master sections' })
+    await waitFor(() => expect(append).toBeEnabled()); fireEvent.click(append)
+    fireEvent.click(screen.getByRole('button', { name: 'Add section' }))
+    change('Kind 2', 'drillpipe'); change('Top MD 2 (m)', '0'); change('Bottom MD 2 (m)', '1000'); change('OD / bore 2 (m)', '.1'); change('ID 2 (m)', '.08')
+    change('Current bit MD (m)', '1000'); change('New draft title', 'Draft one')
+    fireEvent.click(screen.getByRole('button', { name: 'Save new draft' }))
+    await waitFor(() => expect(api.createArchitecture).toHaveBeenCalledWith('w1', expect.objectContaining({ title: 'Draft one', wellbore_id: 'wb1', section_links: [{ element_index: 0, section_id: 'sec1', kind: 'hole' }] })))
   })
   it('does not coerce a missing or non-finite number into a measurement', () => {
     expect(() => requiredNumber('')).toThrow(); expect(() => requiredNumber('Infinity')).toThrow(); expect(requiredNumber('0')).toBe(0)
@@ -50,7 +63,7 @@ describe('structured circulation entry', () => {
     expect(api.listSections).toHaveBeenCalledWith('wb1', expect.anything())
     expect(screen.getByLabelText('ID 2 (m)')).toHaveValue(null)
     expect(screen.getByRole('img', { name: 'Declared well architecture by measured depth' })).toBeInTheDocument()
-    expect(screen.getByText(/manual snapshot, not a live source link/)).toBeInTheDocument()
+    expect(screen.getByText(/manual snapshots, not live source links/)).toBeInTheDocument()
     change('ID 2 (m)', '.22')
     fireEvent.click(screen.getByRole('button', { name: 'Add section' }))
     change('Kind 3', 'drillpipe'); change('Top MD 3 (m)', '0'); change('Bottom MD 3 (m)', '1000')

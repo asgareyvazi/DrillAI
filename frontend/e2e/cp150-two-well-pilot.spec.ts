@@ -1291,6 +1291,29 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
       expect(body.result.string_buoyed_weight_si).toBeCloseTo((20 * 200 - 1000 * displacement) * 9.80665, 6)
       await expect(page.getByText(body.engine_run_id, { exact: false })).toBeVisible()
       await expect(page.getByRole('table', { name: 'Capacity by depth interval' })).toContainText('casing/drillpipe')
+      // Persist the same scoped geometry as a draft revision, then use its source-linked run.
+      await page.getByLabel('New draft title').fill('Synthetic linked architecture')
+      const saveArchitecture = waitForApiResponse(page, 'POST', `/api/v1/wells/${fixture.well_id}/well-architectures`)
+      await page.getByRole('button', { name: 'Save new draft' }).click()
+      const savedResponse = await saveArchitecture
+      expect(savedResponse.status()).toBe(201)
+      const saved = await savedResponse.json() as { artifact: { id: string }; version: { id: string } }
+      await expect(page.getByText(saved.version.id, { exact: false })).toBeVisible()
+      const revisionRun = waitForApiResponse(page, 'POST', `/api/v1/well-architectures/${saved.artifact.id}/revisions/${saved.version.id}/calculate`)
+      await page.getByRole('button', { name: 'Calculate saved revision' }).click()
+      expect((await revisionRun).status()).toBe(201)
+      await expect(page.getByText('Saved run', { exact: false })).toBeVisible()
+      const changedMaster = await request.patch(`/api/v1/wellbores/${fixture.wellbore_id}/sections/${masterSection.id}`, {
+        headers: { 'X-Dev-Roles': 'engineer' }, data: { hole_diameter_si: 0.225 },
+      })
+      expect(changedMaster.status()).toBe(200)
+      await page.reload()
+      await page.getByLabel('Wellbore').selectOption(fixture.wellbore_id)
+      await expect(page.getByRole('option', { name: 'Synthetic linked architecture · v1' })).toBeAttached()
+      page.once('dialog', (dialog) => dialog.accept())
+      await page.getByRole('combobox', { name: 'Architecture', exact: true }).selectOption(saved.artifact.id)
+      await expect(page.getByRole('alert')).toContainText('Linked master geometry changed')
+      await expect(page.getByRole('button', { name: 'Calculate saved revision' })).toBeDisabled()
     }
   }
   expectNoFailures(consoleErrors, failedResponses)

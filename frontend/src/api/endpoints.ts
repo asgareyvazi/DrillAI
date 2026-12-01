@@ -313,7 +313,20 @@ export interface SectionUpdatePayload {
   expected_updated_at?: string | null
 }
 
+export interface ArchitectureRecord {
+  artifact: { id: string; title: string; current_version: number }
+  version: { id: string; version: number; state: string; content_hash: string; payload: { capacity_inputs: Record<string, unknown>; section_links: Array<{ element_index: number; section_id: string; kind: 'hole' | 'casing' }> } }
+  changed_sources: Array<{ section_id: string; element_index: number; kind: string }>
+  is_current_revision: boolean
+  runs: EngineRunListItem[]
+}
+
 export const drillingApi = {
+  listArchitectures: (wellId: string, wellboreId: string, signal?: AbortSignal) =>
+    api.get<{ items: ArchitectureRecord[]; total: number }>(`/wells/${enc(wellId)}/well-architectures`, { query: { wellbore_id: wellboreId }, signal }),
+  createArchitecture: (wellId: string, body: unknown) => api.post<ArchitectureRecord>(`/wells/${enc(wellId)}/well-architectures`, body),
+  reviseArchitecture: (id: string, body: unknown) => api.post<ArchitectureRecord>(`/well-architectures/${enc(id)}/revisions`, body),
+  calculateArchitecture: (id: string, revision: string) => api.post<unknown>(`/well-architectures/${enc(id)}/revisions/${enc(revision)}/calculate`).then(engineRunEnvelope),
   // ------------------------------------------------------------------ assets
   listWells: (
     params: { project_id?: string; field_id?: string; q?: string; limit?: number; offset?: number } = {},

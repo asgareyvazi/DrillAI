@@ -11,7 +11,7 @@ import { PageHeader } from '../../components/layout/AppShell'
 import { useActionGate } from '../../hooks/useActionGate'
 import { useI18n } from '../../i18n'
 
-type Row = { kind: string; name: string; top: string; bottom: string; od: string; id: string; mass: string }
+type Row = { kind: string; name: string; top: string; bottom: string; od: string; id: string; mass: string; sourceSection?: string; sourceKind?: 'hole' | 'casing' }
 type Declaration = { top: string; bottom: string; by: string; at: string; basis: string }
 const blankDeclaration = (): Declaration => ({ top: '', bottom: '', by: '', at: '', basis: '' })
 const blank = (): Row => ({ kind: 'hole', name: '', top: '', bottom: '', od: '', id: '', mass: '' })
@@ -66,6 +66,11 @@ export default function CirculationWorkspace() {
   const wellbores = useQuery({ queryKey: ['wellbores', wellId], queryFn: ({ signal }) => drillingApi.listWellbores(wellId, signal) })
   const [wellbore, setWellbore] = useState('')
   const sections = useQuery({ queryKey: ['circulation-sections', wellbore], queryFn: ({ signal }) => drillingApi.listSections(wellbore, signal), enabled: Boolean(wellbore) })
+  const [architectureId, setArchitectureId] = useState('')
+  const [architectureTitle, setArchitectureTitle] = useState('')
+  const [changeReason, setChangeReason] = useState('')
+  const architectures = useQuery({ queryKey: ['well-architectures', wellId, wellbore], queryFn: ({ signal }) => drillingApi.listArchitectures(wellId, wellbore, signal), enabled: Boolean(wellbore) })
+  const activeArchitecture = architectures.data?.items.find((item) => item.artifact.id === architectureId)
   const [mode, setMode] = useState<'capacity' | 'hydraulics'>('capacity')
   const [rows, setRows] = useState<Row[]>([blank()])
   const [declarations, setDeclarations] = useState<Declaration[]>([])
@@ -77,6 +82,16 @@ export default function CirculationWorkspace() {
   const run = useMutation({
     mutationFn: (inputs: Record<string, unknown>) => drillingApi.runEngine(key, { well_id: wellId, wellbore_id: wellbore, inputs }),
     onSuccess: () => { void client.invalidateQueries({ queryKey: ['circulation-runs', wellId] }) },
+  })
+  const saveArchitecture = useMutation({
+    mutationFn: (body: Record<string, unknown>) => activeArchitecture
+      ? drillingApi.reviseArchitecture(activeArchitecture.artifact.id, { ...body, expected_current_version: activeArchitecture.artifact.current_version, change_reason: changeReason })
+      : drillingApi.createArchitecture(wellId, { ...body, title: architectureTitle, wellbore_id: wellbore }),
+    onSuccess: (item) => { calculateArchitecture.reset(); setArchitectureId(item.artifact.id); setChangeReason(''); void client.invalidateQueries({ queryKey: ['well-architectures', wellId, wellbore] }) },
+  })
+  const calculateArchitecture = useMutation({
+    mutationFn: () => drillingApi.calculateArchitecture(activeArchitecture!.artifact.id, activeArchitecture!.version.id),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['well-architectures', wellId, wellbore] }); void client.invalidateQueries({ queryKey: ['circulation-runs', wellId] }) },
   })
   function changed() { setError(''); setSelected(''); run.reset() }
   function field(name: string, en: string, fa: string, numeric = false) {
@@ -90,15 +105,15 @@ export default function CirculationWorkspace() {
     const numberText = (value: number | null) => value === null ? '' : String(value)
     const copied: Row[] = []
     for (const section of sections.data.items) {
-      copied.push({ kind: 'hole', name: `${section.name} (${section.id})`, top: numberText(section.planned_top_md_si), bottom: numberText(section.planned_bottom_md_si), od: numberText(section.hole_diameter_si), id: '', mass: '' })
+      copied.push({ kind: 'hole', name: `${section.name} (${section.id})`, top: numberText(section.planned_top_md_si), bottom: numberText(section.planned_bottom_md_si), od: numberText(section.hole_diameter_si), id: '', mass: '', sourceSection: section.id, sourceKind: 'hole' })
       if (section.casing_od_si !== null || section.casing_top_md_si !== null || section.casing_shoe_md_si !== null) {
-        copied.push({ kind: section.kind === 'liner' ? 'liner' : 'casing', name: `${section.name} casing (${section.id})`, top: numberText(section.casing_top_md_si), bottom: numberText(section.casing_shoe_md_si), od: numberText(section.casing_od_si), id: '', mass: '' })
+        copied.push({ kind: section.kind === 'liner' ? 'liner' : 'casing', name: `${section.name} casing (${section.id})`, top: numberText(section.casing_top_md_si), bottom: numberText(section.casing_shoe_md_si), od: numberText(section.casing_od_si), id: '', mass: '', sourceSection: section.id, sourceKind: 'casing' })
       }
     }
     changed()
     setRows([...rows.filter((row) => [row.name, row.top, row.bottom, row.od, row.id, row.mass].some((value) => value !== '')), ...copied])
   }
-  function submit() {
+  function submit(save = false) {
     try {
       if (!wellbore) throw new Error(tr('Select a wellbore.', 'یک شاخه چاه انتخاب کنید.'))
       const elements = rows.map((row) => ({ kind: row.kind, ...(row.name.trim() ? { name: row.name.trim() } : {}), from_depth_si: requiredNumber(row.top), to_depth_si: requiredNumber(row.bottom), od_si: requiredNumber(row.od), ...(row.id.trim() ? { id_si: requiredNumber(row.id) } : {}), ...(row.mass.trim() ? { linear_mass_si: requiredNumber(row.mass) } : {}) }))
@@ -127,7 +142,14 @@ export default function CirculationWorkspace() {
           ...(values.surface?.trim() ? { surface_pressure_loss_si: num('surface') } : {}),
           ...(values.extra?.trim() ? { additional_downhole_pressure_loss_si: num('extra') } : {}) })
       }
-      setError(''); setSelected(''); run.mutate(payload)
+      setError(''); setSelected('')
+      if (save) {
+        if (mode !== 'capacity') throw new Error(tr('Only capacity geometry can be saved as an architecture draft.', 'فقط هندسه ظرفیت به‌صورت پیش‌نویس ساختار ذخیره می‌شود.'))
+        if (activeArchitecture && !changeReason.trim()) throw new Error(tr('A change reason is required.', 'دلیل تغییر الزامی است.'))
+        if (!activeArchitecture && !architectureTitle.trim()) throw new Error(tr('A title is required.', 'عنوان الزامی است.'))
+        const section_links = rows.flatMap((row, element_index) => row.sourceSection && row.sourceKind ? [{ element_index, section_id: row.sourceSection, kind: row.sourceKind }] : [])
+        saveArchitecture.mutate({ capacity_inputs: payload, section_links })
+      } else run.mutate(payload)
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
   const old = history.data?.items.find((item) => item.id === selected && item.wellbore_id === wellbore)
@@ -143,19 +165,53 @@ export default function CirculationWorkspace() {
         <Field label={tr('Wellbore', 'شاخه چاه')}><select disabled={run.isPending} className={cls} value={wellbore} onChange={(e) => {
           const next = e.target.value
           if (wellbore && next !== wellbore && !window.confirm(tr('Changing wellbore clears the unsaved geometry and operating inputs. Continue?', 'تغییر شاخه چاه هندسه و ورودی‌های ذخیره‌نشده را پاک می‌کند. ادامه می‌دهید؟'))) return
-          changed(); setWellbore(next); setRows([blank()]); setDeclarations([]); setValues({})
+          changed(); calculateArchitecture.reset(); saveArchitecture.reset(); setArchitectureId(''); setWellbore(next); setRows([blank()]); setDeclarations([]); setValues({})
         }}><option value="">{tr('Select a wellbore', 'انتخاب شاخه چاه')}</option>{wellbores.data?.items.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></Field>
         <Field label={tr('Calculation', 'محاسبه')}><select disabled={run.isPending} className={cls} value={mode} onChange={(e) => { changed(); setMode(e.target.value as 'capacity' | 'hydraulics') }}><option value="capacity">{tr('Capacity & circulation', 'ظرفیت و گردش')}</option><option value="hydraulics">{tr('Laminar hydraulics & bit ECD', 'هیدرولیک لایه‌ای و ECD مته')}</option></select></Field>
       </div>
     </Card>
+    {mode === 'capacity' && <Card title={tr('Persistent architecture drafts', 'پیش‌نویس‌های پایدار ساختار چاه')} subtitle={tr('Drafts are not approved. Calculation uses the saved revision, not unsaved editor changes.', 'پیش‌نویس تأییدشده نیست. محاسبه از نسخه ذخیره‌شده استفاده می‌کند، نه تغییرات ذخیره‌نشده ویرایشگر.')}>
+      {architectures.isError && <ErrorState error={architectures.error} />}
+      <Field label={tr('Architecture', 'ساختار')}><select className={cls} value={architectureId} onChange={(e) => {
+        const id = e.target.value
+        if (!window.confirm(tr('Load the selected revision and replace unsaved editor inputs?', 'نسخه انتخابی بارگذاری و ورودی‌های ذخیره‌نشده جایگزین شود؟'))) return
+        calculateArchitecture.reset(); saveArchitecture.reset(); setArchitectureId(id)
+        const record = architectures.data?.items.find((item) => item.artifact.id === id)
+        if (!record) return
+        const input = record.version.payload.capacity_inputs
+        const elements = input.elements as Array<Record<string, unknown>>
+        setRows(elements.map((element, index) => {
+          const link = record.version.payload.section_links.find((item) => item.element_index === index)
+          const text = (value: unknown) => value == null ? '' : String(value)
+          return { kind: text(element.kind), name: text(element.name), top: text(element.from_depth_si), bottom: text(element.to_depth_si), od: text(element.od_si), id: text(element.id_si), mass: text(element.linear_mass_si), sourceSection: link?.section_id, sourceKind: link?.kind }
+        }))
+        const declarations = (input.open_bore_declarations ?? []) as Array<Record<string, unknown>>
+        setDeclarations(declarations.map((d) => ({ top: String(d.from_depth_si), bottom: String(d.to_depth_si), by: String(d.declared_by), at: String(d.declared_at), basis: String(d.basis) })))
+        const pump = input.pump as Record<string, unknown> | undefined
+        const text = (value: unknown) => value == null ? '' : String(value)
+        setValues({ depth: text(input.current_depth_si), flow: text(input.flow_rate_si), capacityDensity: text(input.fluid_density_si), pump: text(pump?.output_per_stroke_si), spm: text(pump?.strokes_per_minute), count: text(pump?.count) })
+        changed()
+      }}><option value="">{tr('New draft', 'پیش‌نویس جدید')}</option>{architectures.data?.items.map((item) => <option key={item.artifact.id} value={item.artifact.id}>{item.artifact.title} · v{item.version.version}</option>)}</select></Field>
+      {!activeArchitecture ? <Field label={tr('New draft title', 'عنوان پیش‌نویس جدید')}><input className={cls} value={architectureTitle} onChange={(e) => setArchitectureTitle(e.target.value)} /></Field> : <>
+        <p dir="ltr">v{activeArchitecture.version.version} · {activeArchitecture.version.id} · SHA256 {activeArchitecture.version.content_hash}</p>
+        {activeArchitecture.changed_sources.length > 0 && <p role="alert">{tr('Linked master geometry changed. Refresh editor values and save a new revision before calculating.', 'هندسه داده اصلی تغییر کرده است. پیش از محاسبه مقادیر ویرایشگر را به‌روز و نسخه جدید ذخیره کنید.')}</p>}
+        <Field label={tr('Reason for new revision', 'دلیل نسخه جدید')}><input className={cls} value={changeReason} onChange={(e) => setChangeReason(e.target.value)} /></Field>
+        <Button onClick={() => calculateArchitecture.mutate()} disabled={calculateArchitecture.isPending || activeArchitecture.changed_sources.length > 0}>{tr('Calculate saved revision', 'محاسبه نسخه ذخیره‌شده')}</Button>
+        <p>{tr('Saved revision runs', 'اجراهای نسخه ذخیره‌شده')}: {activeArchitecture.runs.map((r) => r.id).join(', ') || '—'}</p>
+      </>}
+      <Button onClick={() => submit(true)} disabled={!wellbore || saveArchitecture.isPending || architectures.isError}>{activeArchitecture ? tr('Save new revision', 'ذخیره نسخه جدید') : tr('Save new draft', 'ذخیره پیش‌نویس جدید')}</Button>
+      {saveArchitecture.isError && <ErrorState error={saveArchitecture.error} />}{calculateArchitecture.isError && <ErrorState error={calculateArchitecture.error} />}
+      {calculateArchitecture.isSuccess && <div className="space-y-2"><p>{tr('Saved run', 'اجرای ذخیره‌شده')}: {calculateArchitecture.data.engine_run_id}</p><p dir="ltr">input SHA: {calculateArchitecture.data.inputs_hash}<br />output SHA: {calculateArchitecture.data.outputs_hash}</p><CapacityIntervals outputs={calculateArchitecture.data.outputs} tr={tr} /><UnitAwareResult value={calculateArchitecture.data.outputs} unitFields={calculateArchitecture.data.units.output_fields} />{[calculateArchitecture.data.warnings, calculateArchitecture.data.assumptions, calculateArchitecture.data.limitations].map((items, i) => <ul key={i}>{items.map((item) => <li key={item}>{item}</li>)}</ul>)}</div>}
+    </Card>}
     <Card title={tr('Geometry sections (SI)', 'بخش‌های هندسه (SI)')} subtitle={tr('Every interval must be explicit. Missing inner geometry is not assumed empty.', 'هر بازه باید صریح باشد. هندسه داخلی ناموجود خالی فرض نمی‌شود.')}>
-      <p className="mb-2 text-xs">{tr('Copy planned sections from master data as editable inputs. This is a manual snapshot, not a live source link: changes to master data will not invalidate saved runs. Check every interval and enter casing IDs explicitly.', 'مقاطع برنامه‌ای را به‌صورت ورودی قابل ویرایش از داده اصلی کپی کنید. این تصویر دستی است، نه پیوند زنده؛ تغییر داده اصلی اجرای ذخیره‌شده را خودکار بی‌اعتبار نمی‌کند. همه بازه‌ها را بررسی و قطر داخلی جداری را صریح وارد کنید.')}</p>
+      <p className="mb-2 text-xs">{tr('Copy planned sections as editable inputs. Direct engine runs are manual snapshots, not live source links. For saved architecture drafts, linked planned geometry is checked for changes before calculation; other values are operator-entered. Check every interval and enter casing IDs explicitly.', 'مقاطع برنامه‌ای را به‌صورت ورودی قابل ویرایش کپی کنید. اجرای مستقیم موتور تصویر دستی است؛ در پیش‌نویس ساختار، هندسه برنامه‌ای پیوندی قبل از محاسبه از نظر تغییر بررسی می‌شود و سایر مقادیر ورود کاربر است. همه بازه‌ها و قطر داخلی جداری را بررسی کنید.')}</p>
       {sections.isError && <ErrorState error={sections.error} />}
       <Button onClick={copyMasterSections} disabled={!wellbore || sections.isPending || sections.isError || !sections.data?.items.length || run.isPending}>{tr('Append planned master sections', 'افزودن مقاطع برنامه‌ای داده اصلی')}</Button>
       <fieldset disabled={run.isPending} className="mt-3 space-y-3">
         {rows.map((row, i) => <div key={i} className="grid gap-2 rounded border p-2 sm:grid-cols-7">
           <Field label={`${tr('Kind', 'نوع')} ${i + 1}`}><select className={cls} value={row.kind} onChange={(e) => setRow(i, 'kind', e.target.value)}>{kinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}</select></Field>
           <Field label={`${tr('Name or source', 'نام یا منبع')} ${i + 1}`}><input className={cls} value={row.name} onChange={(e) => setRow(i, 'name', e.target.value)} /></Field>
+          {row.sourceSection && <div className="text-xs">{tr('Linked master section', 'مقطع اصلی پیوندی')}: {row.sourceSection} <Button onClick={() => { changed(); setRows(rows.map((r, index) => index === i ? { ...r, sourceSection: undefined, sourceKind: undefined } : r)) }}>{tr('Unlink', 'قطع پیوند')}</Button></div>}
           {(['top', 'bottom', 'od', 'id'] as const).map((name) => <Field key={name} label={`${({ top: tr('Top MD', 'عمق بالایی'), bottom: tr('Bottom MD', 'عمق پایینی'), od: tr('OD / bore', 'قطر بیرونی / چاه'), id: tr('ID', 'قطر داخلی') })[name]} ${i + 1} (m)`}><input type="number" step="any" className={cls} value={row[name]} onChange={(e) => setRow(i, name, e.target.value)} /></Field>)}
           <Field label={`${tr('Linear mass', 'جرم طولی')} ${i + 1} (kg/m)`}><input type="number" step="any" className={cls} value={row.mass} onChange={(e) => setRow(i, 'mass', e.target.value)} /></Field>
           <Button onClick={() => { changed(); setRows(rows.filter((_, index) => index !== i)) }} disabled={rows.length === 1}>{tr('Remove', 'حذف')}</Button>
@@ -182,7 +238,7 @@ export default function CirculationWorkspace() {
         </>}
       </fieldset>
       {mode === 'capacity' && <p className="mt-2 text-xs">{tr('Displacement uses nominal tubular wall geometry. Mass requires a declared linear mass for every inner component; buoyed weight additionally requires a uniform fluid density and assumes complete submergence. It is not hookload or a mechanical design.', 'جابجایی از هندسه اسمی دیواره لوله محاسبه می‌شود. جرم به جرم طولی اظهاری همه اجزای داخلی نیاز دارد؛ وزن شناور علاوه بر آن چگالی سیال یکنواخت و غوطه‌وری کامل را فرض می‌کند. این مقدار بار قلاب یا طراحی مکانیکی نیست.')}</p>}
-      <div className="mt-3"><Button variant="primary" onClick={submit} disabled={run.isPending || gate.suggestDisabled || !wellbore || wellbores.isError}>{tr('Calculate and save run', 'محاسبه و ذخیره اجرا')}</Button></div>
+      <div className="mt-3"><Button variant="primary" onClick={() => submit()} disabled={run.isPending || gate.suggestDisabled || !wellbore || wellbores.isError}>{tr('Calculate and save run', 'محاسبه و ذخیره اجرا')}</Button></div>
       {gate.state !== 'ready' && <p>{gate.reason}</p>}{error && <p role="alert">{error}</p>}{run.isError && <ErrorState error={run.error} />}{run.isPending && <Loading />}
     </Card>
     <Card title={tr('Saved calculation records', 'سوابق محاسبه ذخیره‌شده')} subtitle={tr('Selecting a record shows its saved result; it does not modify the editor.', 'انتخاب سابقه نتیجه ذخیره‌شده را نشان می‌دهد و ویرایشگر را تغییر نمی‌دهد.')}>

@@ -41,6 +41,7 @@ from drillai.api.routers import (
     surveys,
     timeseries,
     twin,
+    well_architecture,
     workflows,
 )
 from drillai.api.version import API_VERSION
@@ -292,6 +293,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(twin.router, prefix=prefix)
         app.include_router(drilling.router, prefix=prefix)
         app.include_router(engineering_products.router, prefix=prefix)
+        app.include_router(well_architecture.router, prefix=prefix)
 
         if settings.e2e_faults:
             from drillai.api.routers import faults
