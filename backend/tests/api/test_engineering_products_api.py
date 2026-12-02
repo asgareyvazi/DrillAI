@@ -278,6 +278,14 @@ async def test_versioned_program_and_procedure_review_export_and_stale_link(clie
     ]
     revised_program = next(response for response in competing_revisions if response.status_code == 201)
     v2 = revised_program.json()["version"]
+    procedure_path = f"/api/v1/engineering-products/{procedure['artifact']['id']}/versions/{procedure['version']['id']}"
+    # Even while the historical revision retains its approval record, a newer draft means
+    # it is not the current program. The old procedure stays readable but cannot be issued.
+    pending = await client.get(procedure_path, headers=headers("engineer"))
+    assert pending.status_code == 200 and pending.json()["linked_program_current_state"] == "missing"
+    assert (await client.get(procedure_path + "/exports/json", headers=headers("engineer"))).status_code == 409
+    rejected_old_link = await client.post(f"/api/v1/wells/{well_id}/engineering-products", json=procedure_body, headers=headers("engineer"))
+    assert rejected_old_link.status_code == 409, rejected_old_link.text
     await _approve(client, artifact["id"], v2["id"])
 
     stale_procedure = await client.post(
@@ -289,6 +297,24 @@ async def test_versioned_program_and_procedure_review_export_and_stale_link(clie
     assert stale_validation["state"] == "blocked"
     assert any(item["code"] == "linked_program_revision_not_currently_approved" for item in stale_validation["findings"])
     assert stale_procedure.json()["version"]["validation_summary"]["linked_program"]["version_id"] == version["id"]
+    relinked = await client.post(f"/api/v1/engineering-products/{procedure['artifact']['id']}/versions",
+        headers=headers("engineer"), json={"expected_current_version": 1, "change_reason": "Relink after program approval",
+        "payload": _procedure_payload(), "linked_program_version_id": v2["id"]})
+    assert relinked.status_code == 201, relinked.text
+    next_procedure = relinked.json()["version"]
+    assert next_procedure["validation_summary"]["linked_program"]["content_hash"] == v2["content_hash"]
+    await _approve(client, procedure["artifact"]["id"], next_procedure["id"])
+    next_path = f"/api/v1/engineering-products/{procedure['artifact']['id']}/versions/{next_procedure['id']}"
+    output = await client.get(next_path + "/exports/json", headers=headers("engineer"))
+    assert output.status_code == 200, output.text
+    assert output.json()["revision"]["state"] == "approved"
+    assert output.json()["revision"]["approved_by"] and output.json()["revision"]["reviewed_by"]
+    assert output.json()["revision"]["approval_history"][0]["status"] == "approved"
+    assert output.json()["revision"]["linked_program_snapshot"]["version_id"] == v2["id"]
+    markdown_procedure = await client.get(next_path + "/exports/markdown", headers=headers("engineer"))
+    assert markdown_procedure.status_code == 200 and "## Review and approval history" in markdown_procedure.text
+    assert "Synthetic independent-review check" in markdown_procedure.text
+    assert (await client.get(procedure_path, headers=headers("engineer"))).json()["version"]["id"] == procedure["version"]["id"]
 
     history = await client.get(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("auditor"))
     assert history.status_code == 200, history.text
@@ -920,9 +946,10 @@ async def test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validat
     readback = await client.get(f"/api/v1/engineering-products/{artifact['id']}", headers=headers("engineer"))
     assert readback.status_code == 200 and readback.json()["linked_program_current_state"] == "missing"
     exported = await client.get(f"{path}/exports/json", headers=headers("engineer"))
-    assert exported.status_code == 200, exported.text
-    assert exported.json()["revision"]["linked_program_current_state"] == "missing"
-    assert exported.json()["revision"]["linked_program_snapshot"]["version_id"] == program["version"]["id"]
+    # Missing or cross-scope program links must not produce a controlled procedure export.
+    assert exported.status_code == 409, exported.text
+    detail = await client.get(path, headers=headers("engineer"))
+    assert detail.status_code == 200 and detail.json()["linked_program"]["version_id"] == program["version"]["id"]
     revision = await client.post(
         f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
         json={"expected_current_version": 1, "change_reason": "Legacy mismatch test", "payload": _procedure_payload()},

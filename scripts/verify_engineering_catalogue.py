@@ -97,6 +97,7 @@ def build() -> tuple[str, str, str]:
         item.update(extra)
     data['mission27_historical_areas'] = supplement['historical_areas']
     data['mission27_note'] = supplement['note']
+    data['mission28_note'] = supplement['mission28_note']
     json_text = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     rows = [f"| `{e['id']}` | {e['version']} | `{e['status']}` | `{e['source']}` |" for e in engines]
     en = '\n'.join(['# Engineering capability inventory — preliminary', '',

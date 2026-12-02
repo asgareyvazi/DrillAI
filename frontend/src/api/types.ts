@@ -1678,6 +1678,8 @@ export interface EngineeringProductRevisionPayload {
   linked_program_version_id?: string | null
   capacity_scenario?: { string_od_m: number; string_id_m: number } | null
   refresh_well_design?: boolean
+  architecture_id?: string
+  architecture_run_id?: string
 }
 
 export interface EngineeringProductDetail {

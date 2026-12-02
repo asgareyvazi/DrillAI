@@ -1,10 +1,11 @@
 {
   "version": 1,
   "backend": {
-    "collected": 2034,
-    "postgres_files": 13,
+    "collected": 2035,
+    "postgres_files": 14,
     "postgres": [
       "tests/api/test_engineering_products_api.py::test_postgres_review_then_competing_withdrawal_preserves_history",
+      "tests/api/test_well_architecture_api.py::test_postgres_calculation_serializes_master_section_change",
       "tests/db/test_cp18_postgres_backup_restore.py::test_cp18_01_postgres_logical_backup_restore_and_migration_recovery_drill",
       "tests/db/test_migrations_postgres.py::test_migration_chain_applies_reverses_and_refuses_duplicates_on_postgres",
       "tests/db/test_persistence.py::test_postgres_migration_matches_metadata",
@@ -23,18 +24,18 @@
     ],
     "default": {
       "passed": 2018,
-      "skipped": 16,
+      "skipped": 17,
       "deselected": 0
     },
     "linux": {
-      "passed": 2034,
+      "passed": 2035,
       "skipped": 0,
       "deselected": 0
     },
     "windows": {
       "passed": 2017,
       "skipped": 1,
-      "deselected": 16,
+      "deselected": 17,
       "expected_skip_path": "tests/ingestion/test_ocr.py",
       "expected_skip_reason": "temporary shebang executables are POSIX-only"
     }

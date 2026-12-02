@@ -490,10 +490,19 @@ describe('ProgramsProceduresWorkspace', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Checking the linked design basis')
     await user.click(screen.getByRole('button', { name: 'Create revision' }))
     await user.type(screen.getByTestId('product-change-reason'), 'Refresh design')
+    apiMock.listArchitectures.mockResolvedValue({ items: [{
+      artifact: { id: 'arch_ui_1', title: 'Refreshed synthetic architecture' },
+      version: { id: 'arch_v2', version: 2 }, changed_sources: [],
+      runs: [{ id: 'run_arch_v2', engine_version: '1.5.0', status: 'succeeded', is_feasible: true }],
+    }], total: 1 } as never)
     await user.click(screen.getByLabelText(/Refresh source-linked well design/))
+    await user.selectOptions(await screen.findByLabelText(/Rebind architecture/), 'arch_ui_1')
+    await user.selectOptions(screen.getByLabelText('Exact capacity run'), 'run_arch_v2')
     await user.click(screen.getByTestId('product-save'))
     await waitFor(() => expect(apiMock.reviseEngineeringProduct).toHaveBeenCalledTimes(1))
-    expect(apiMock.reviseEngineeringProduct.mock.calls[0]?.[1]).toMatchObject({ refresh_well_design: true })
+    expect(apiMock.reviseEngineeringProduct.mock.calls[0]?.[1]).toMatchObject({
+      refresh_well_design: true, architecture_id: 'arch_ui_1', architecture_run_id: 'run_arch_v2',
+    })
   })
 
   it('displays persisted section volumes and warns when a capacity scenario is stale', async () => {
@@ -563,6 +572,11 @@ describe('ProgramsProceduresWorkspace', () => {
     const items = [approved('same', 'Applicable bore program', wellbore.id),
       approved('broad', 'Well-wide program', null), approved('other', 'Other bore program', 'wb_other'),
       approved('section', 'Section only program', wellbore.id, section.id)]
+    items[3]!.current_version.payload = { ...initialProgramPayload(), sections: [{
+      ...initialProgramPayload().sections[0], section_id: section.id, name: 'Synthetic section',
+      planned_operations: [{ sequence: 1, activity: 'Synthetic activity', purpose: 'Test purpose',
+        acceptance_criteria: ['Synthetic criterion'], source_references: [] }],
+    }] }
     apiMock.listEngineeringProducts.mockResolvedValue({ items, total: items.length } as never)
     const user = userEvent.setup()
     renderWorkspace()
@@ -577,6 +591,12 @@ describe('ProgramsProceduresWorkspace', () => {
     const pinned = screen.getByLabelText(/Exact approved drilling-program revision \(required for review\)/)
     expect(screen.getByRole('option', { name: /Section only program/ })).toBeInTheDocument()
     await user.selectOptions(pinned, 'ver_section')
+    await user.selectOptions(screen.getByLabelText('Planned program activity'), '0:0')
+    await user.click(screen.getByRole('button', { name: 'Add activity as an incomplete step' }))
+    expect(screen.getByLabelText('Step title')).toHaveValue('Synthetic activity')
+    expect(screen.getByLabelText('Responsible role')).toHaveValue('')
+    expect(screen.getByLabelText(/Verification criteria/)).toHaveValue('Synthetic criterion')
+    await user.click(screen.getByTestId('procedure-step').querySelector('button')!)
     await user.type(screen.getByTestId('product-title'), 'Section-scoped procedure')
     await user.click(screen.getByTestId('product-save'))
     await waitFor(() => expect(apiMock.createEngineeringProduct).toHaveBeenCalledTimes(1))
@@ -741,6 +761,9 @@ describe('ProgramsProceduresWorkspace', () => {
       linked_program_version_id: null,
     }), expect.any(String))
     await screen.findByRole('button', { name: 'v2 · draft' })
+    await user.selectOptions(await screen.findByLabelText('Compare with revision'), 'ver_ui_1')
+    expect(screen.getByRole('table')).toHaveTextContent('Revised synthetic test purpose; no field design.')
+    expect(screen.getByRole('table')).toHaveTextContent('Synthetic UI workflow only; not a field program.')
 
     const originalCreateObjectURL = Object.getOwnPropertyDescriptor(URL, 'createObjectURL')
     const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL')

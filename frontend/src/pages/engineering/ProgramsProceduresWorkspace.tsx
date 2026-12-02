@@ -107,6 +107,8 @@ type ProductSave = {
   changeReason?: string
   capacityScenario?: { stringOdM: number; stringIdM: number }
   refreshWellDesign?: boolean
+  architectureId?: string
+  architectureRunId?: string
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -603,7 +605,9 @@ function ProductEditor({
   saving: boolean
   onCancel: () => void
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const { wellId = '' } = useParams<{ wellId: string }>()
+  const tr = (en: string, fa: string) => locale === 'fa' ? fa : en
   const [title, setTitle] = useState(artifact?.title ?? '')
   const [code, setCode] = useState(artifact?.code ?? '')
   const [wellboreId, setWellboreId] = useState(artifact?.wellbore_id ?? '')
@@ -616,9 +620,18 @@ function ProductEditor({
   const [linkedProgramVersionId, setLinkedProgramVersionId] = useState(
     text(row(initialVersion?.validation_summary.linked_program).version_id),
   )
+  const [selectedOperation, setSelectedOperation] = useState('')
   const [changeReason, setChangeReason] = useState('')
   const [calculateCapacity, setCalculateCapacity] = useState(false)
   const [refreshWellDesign, setRefreshWellDesign] = useState(false)
+  const [architectureId, setArchitectureId] = useState('')
+  const [architectureRunId, setArchitectureRunId] = useState('')
+  const architectures = useQuery({
+    queryKey: ['well-architectures', wellId, wellboreId],
+    queryFn: ({ signal }) => drillingApi.listArchitectures(wellId, wellboreId, signal),
+    enabled: mode === 'revise' && kind === 'program' && refreshWellDesign && Boolean(wellboreId),
+  })
+  const selectedArchitecture = architectures.data?.items.find((item) => item.artifact.id === architectureId)
   const [stringOdM, setStringOdM] = useState('')
   const [stringIdM, setStringIdM] = useState('')
   const [draft, setDraft] = useState<ProductDraft>(() =>
@@ -634,6 +647,7 @@ function ProductEditor({
       if (mode === 'create' && !wellboreId) throw new Error(t('engineeringProducts.wellboreRequired'))
       if (mode === 'revise' && !changeReason.trim()) throw new Error(t('engineeringProducts.changeReasonRequired'))
       const payload = buildPayload(kind, draft)
+      if (architectureId && !architectureRunId) throw new Error(tr('Select the exact saved capacity run.', 'اجرای ظرفیت ذخیره‌شده را انتخاب کنید.'))
       let capacityScenario: ProductSave['capacityScenario']
       if (kind === 'program' && calculateCapacity) {
         const od = Number(stringOdM)
@@ -653,6 +667,8 @@ function ProductEditor({
         changeReason: changeReason.trim(),
         capacityScenario,
         refreshWellDesign,
+        architectureId: refreshWellDesign && architectureId ? architectureId : undefined,
+        architectureRunId: refreshWellDesign && architectureRunId ? architectureRunId : undefined,
       }).catch((error: unknown) => setFormError(error instanceof Error ? error.message : String(error)))
     } catch (error) {
       setFormError(error instanceof Error ? error.message : String(error))
@@ -674,6 +690,16 @@ function ProductEditor({
     && (!program.section_id || program.section_id === procedureSectionId)
     && (!program.operation_id || program.operation_id === artifact?.operation_id),
   )
+
+  const selectedProgram = applicablePrograms.find((item) => item.version.id === linkedProgramVersionId)
+  const programOperations = rows(selectedProgram?.version.payload.sections).flatMap((section, sectionIndex) =>
+    (!procedureSectionId || !section.section_id || section.section_id === procedureSectionId)
+      ? rows(section.planned_operations).map((operation, index) => ({
+        key: `${sectionIndex}:${index}`,
+        sectionName: text(section.name), operation,
+      })) : [],
+  )
+  const operationToCopy = programOperations.find((item) => item.key === selectedOperation)
 
   return (
     <form onSubmit={submit} className="space-y-4" data-testid="engineering-product-editor">
@@ -704,7 +730,7 @@ function ProductEditor({
             <input className={CONTROL} data-testid="product-change-reason" value={changeReason} onChange={(event) => setChangeReason(event.target.value)} />
           </Field>}
           {kind === 'procedure' && <Field label={t('engineeringProducts.linkedProgramRevision')} hint={t('engineeringProducts.programLinkHint')}>
-            <select className={CONTROL} value={linkedProgramVersionId} onChange={(event) => setLinkedProgramVersionId(event.target.value)}>
+            <select className={CONTROL} value={linkedProgramVersionId} onChange={(event) => { setLinkedProgramVersionId(event.target.value); setSelectedOperation('') }}>
               <option value="">{t('engineeringProducts.noProgramLink')}</option>
               {applicablePrograms.map((item) => <option key={item.version.id} value={item.version.id}>{item.title} · v{item.version.version} · {item.version.id}</option>)}
               {linkedProgramVersionId && !applicablePrograms.some((item) => item.version.id === linkedProgramVersionId) && (
@@ -717,9 +743,26 @@ function ProductEditor({
           <textarea className={TEXTAREA} data-testid="product-purpose" value={draft.purpose} onChange={(event) => setDraft((value) => ({ ...value, purpose: event.target.value }))} />
         </Field>
         {mode === 'revise' && kind === 'program' && Boolean(initialVersion?.payload.design_snapshot) && <label className="mt-3 flex items-start gap-2 text-xs">
-          <input type="checkbox" checked={refreshWellDesign} onChange={(event) => setRefreshWellDesign(event.target.checked)} />
+          <input type="checkbox" checked={refreshWellDesign} onChange={(event) => { setRefreshWellDesign(event.target.checked); if (!event.target.checked) { setArchitectureId(''); setArchitectureRunId('') } }} />
           <span><strong>{t('engineeringProducts.refreshDesign')}</strong><br />{t('engineeringProducts.refreshDesignHint')}</span>
         </label>}
+        {mode === 'revise' && kind === 'program' && refreshWellDesign && <div className="mt-3 space-y-3 rounded border p-3 text-xs">
+          <p>{tr('Compare the saved master values with current values below. User-authored values are never automatically overwritten; conflicting changes are blocked. Review architecture changes in Circulation before choosing a new run.', 'مقادیر ذخیره‌شده داده اصلی را با مقادیر جاری زیر مقایسه کنید. مقادیر تألیفی خودکار جایگزین نمی‌شوند و تعارض مسدود می‌شود. پیش از انتخاب اجرای جدید، تغییرات ساختار را در گردش سیال بررسی کنید.')}</p>
+          {productSections.error && <ErrorState error={productSections.error} onRetry={() => void productSections.refetch()} />}
+          <div className="overflow-x-auto"><table className="w-full text-start"><thead><tr><th>{tr('Section', 'بخش')}</th><th>{tr('Field (SI)', 'فیلد (SI)')}</th><th>{tr('Saved', 'ذخیره‌شده')}</th><th>{tr('Current master', 'داده اصلی جاری')}</th></tr></thead><tbody>
+            {rows(row(initialVersion?.payload.design_snapshot).section_details).flatMap((old) => {
+              const current = productSections.data?.items.find((item) => item.id === old.id)
+              return (['hole_diameter_si', 'planned_top_md_si', 'planned_bottom_md_si', 'mud_weight_min_si', 'mud_weight_max_si', 'casing_od_si', 'casing_shoe_md_si', 'casing_grade', 'pressure_source'] as const).filter((key) => current && old[key] !== current[key]).map((key) => <tr key={`${text(old.id)}-${key}`} className="border-t"><td>{text(old.name)}</td><td><bdi>{key}</bdi></td><td><bdi>{String(old[key] ?? '—')}</bdi></td><td><bdi>{String(current?.[key] ?? '—')}</bdi></td></tr>)
+            })}
+          </tbody></table></div>
+          <Field label={tr('Rebind architecture (optional)', 'اتصال مجدد ساختار چاه (اختیاری)')} hint={tr('Choose a refreshed architecture and its exact run. Only an unchanged generated capacity statement is replaced.', 'ساختار تازه و اجرای دقیق آن را انتخاب کنید. فقط متن ظرفیت تولیدشده و ویرایش‌نشده جایگزین می‌شود.')}>
+            <select className={CONTROL} value={architectureId} onChange={(event) => { setArchitectureId(event.target.value); setArchitectureRunId('') }}>
+              <option value="">{tr('Keep existing architecture link', 'حفظ پیوند ساختار فعلی')}</option>{architectures.data?.items.map((item) => <option key={item.artifact.id} value={item.artifact.id} disabled={item.changed_sources.length > 0}>{item.artifact.title} · v{item.version.version}{item.changed_sources.length ? ` · ${tr('stale', 'قدیمی')}` : ''}</option>)}
+            </select>
+          </Field>
+          {architectureId && <Field label={tr('Exact capacity run', 'اجرای دقیق ظرفیت')}><select className={CONTROL} value={architectureRunId} onChange={(event) => setArchitectureRunId(event.target.value)}><option value="">{tr('Select a saved run', 'انتخاب اجرای ذخیره‌شده')}</option>{selectedArchitecture?.runs.filter((run) => run.is_feasible && run.status === 'succeeded').map((run) => <option value={run.id} key={run.id}>{run.id} · {run.engine_version}</option>)}</select></Field>}
+          {architectures.error && <ErrorState error={architectures.error} onRetry={() => void architectures.refetch()} />}
+        </div>}
       </Card>
 
       {kind === 'program' ? (
@@ -840,6 +883,15 @@ function ProductEditor({
             </div>
           </Card>
           <Card title={t('engineeringProducts.controlledSteps')}>
+            {selectedProgram && <div className="mb-3 space-y-2 rounded border p-3 text-xs">
+              <p>{tr('Copy a planned activity and its stated acceptance criteria as a starting point. This is not an operating instruction: complete the role, instruction, hazards, controls, verification and response yourself. The exact program revision is linked to the procedure.', 'فعالیت برنامه‌ریزی‌شده و معیارهای پذیرش آن را فقط به عنوان نقطه شروع کپی کنید. این دستور عملیات نیست؛ نقش، دستور، خطرها، کنترل‌ها، تأیید و پاسخ را خودتان تکمیل کنید. نسخه دقیق برنامه به رویه پیوند می‌شود.')}</p>
+              <Field label={tr('Planned program activity', 'فعالیت برنامه‌ریزی‌شده')}><select className={CONTROL} value={selectedOperation} onChange={(event) => setSelectedOperation(event.target.value)}><option value="">{tr('Select an activity', 'انتخاب فعالیت')}</option>{programOperations.map((item) => <option key={item.key} value={item.key}>{item.sectionName} · {text(item.operation.activity)}</option>)}</select></Field>
+              <Button size="sm" disabled={!operationToCopy} onClick={() => {
+                if (!operationToCopy) return
+                const operation = operationToCopy.operation
+                setDraft((value) => ({ ...value, steps: [...value.steps, { title: text(operation.activity), instruction: '', responsibleRole: '', preconditionsText: '', hazardsText: '', controlsText: '', verificationText: asLines(operation.acceptance_criteria), response: '', holdPoint: false, extra: { source_references: operation.source_references ?? [] } }] }))
+              }}>{tr('Add activity as an incomplete step', 'افزودن فعالیت به صورت گام ناقص')}</Button>
+            </div>}
             <div className="space-y-3">
               {draft.steps.map((item, index) => (
                 <div className="space-y-2 rounded border border-graphite-200 p-3 dark:border-graphite-800" key={index} data-testid="procedure-step">
@@ -1128,6 +1180,53 @@ function stateTone(state: string): 'ok' | 'warning' | 'danger' | 'neutral' {
   return 'neutral'
 }
 
+function RevisionComparison({ selected, versions }: { selected: EngineeringProductVersion; versions: EngineeringProductVersion[] }) {
+  const { locale } = useI18n()
+  const tr = (en: string, fa: string) => locale === 'fa' ? fa : en
+  const [otherId, setOtherId] = useState('')
+  const other = versions.find((version) => version.id === otherId)
+  const changes: Array<{ label: string; before: string; after: string }> = []
+  const show = (value: unknown): string => {
+    if (value === null || value === undefined || value === '') return '—'
+    if (Array.isArray(value)) return value.map(show).join(' · ') || '—'
+    if (isRecord(value)) {
+      if (value.state === 'known') return `${String(value.value)} ${text(value.unit)} (${text(value.source_kind)} ${text(value.source_ref)})`
+      if (value.state) return `${text(value.state)}: ${text(value.reason)}`
+      return Object.entries(value).map(([key, item]) => `${key}: ${show(item)}`).join('; ') || '—'
+    }
+    return String(value)
+  }
+  const add = (label: string, before: unknown, after: unknown) => {
+    if (JSON.stringify(before) !== JSON.stringify(after)) changes.push({ label, before: show(before), after: show(after) })
+  }
+  if (other) {
+    add(tr('Approval state', 'وضعیت تأیید'), other.state, selected.state)
+    add(tr('Purpose', 'هدف'), other.payload.purpose, selected.payload.purpose)
+    add(tr('Objectives', 'اهداف'), rows(other.payload.objectives).map((x) => x.statement), rows(selected.payload.objectives).map((x) => x.statement))
+    add(tr('Design / architecture sources', 'منابع طراحی / ساختار'), [other.payload.design_snapshot, other.payload.architecture_snapshot], [selected.payload.design_snapshot, selected.payload.architecture_snapshot])
+    add(tr('Calculations', 'محاسبات'), other.engine_run_ids, selected.engine_run_ids)
+    add(tr('Design basis', 'مبنای طراحی'), other.payload.design_basis, selected.payload.design_basis)
+    add(tr('Assumptions', 'فرض‌ها'), other.payload.assumptions, selected.payload.assumptions)
+    add(tr('Risks', 'خطرها'), other.payload.risks, selected.payload.risks)
+    const beforeSections = rows(other.payload.sections)
+    const afterSections = rows(selected.payload.sections)
+    const sectionKeys = (items: Record<string, unknown>[]) => items.map((item, index) => text(item.section_id) || `position:${index}`)
+    const keys = Array.from(new Set([...sectionKeys(beforeSections), ...sectionKeys(afterSections)]))
+    for (const key of keys) {
+      const findSection = (items: Record<string, unknown>[]) => key.startsWith('position:') ? items[Number(key.slice(9))] : items.find((item) => item.section_id === key)
+      const before = findSection(beforeSections), after = findSection(afterSections)
+      const label = text(after?.name) || text(before?.name) || key
+      if (!before || !after) { add(`${tr('Section added / removed', 'بخش افزوده / حذف‌شده')}: ${label}`, before?.name, after?.name); continue }
+      for (const [field, title] of [['name', tr('Name', 'نام')], ['hole_diameter', tr('Hole diameter', 'قطر حفره')], ['planned_md_from', tr('Top MD', 'ابتدای عمق اندازه‌گیری‌شده')], ['planned_md_to', tr('Bottom MD', 'انتهای عمق اندازه‌گیری‌شده')], ['mud_density_min', tr('Minimum mud density', 'حداقل چگالی گل')], ['mud_density_max', tr('Maximum mud density', 'حداکثر چگالی گل')], ['operating_parameters', tr('Operating parameters', 'پارامترهای عملیاتی')], ['planned_operations', tr('Planned operations', 'عملیات برنامه‌ریزی‌شده')]] as const) add(`${label} — ${title}`, before[field], after[field])
+    }
+    add(tr('Procedure scope and steps', 'دامنه و گام‌های رویه'), [other.payload.scope_statement, other.payload.prerequisites, other.payload.steps, other.payload.stop_work_conditions], [selected.payload.scope_statement, selected.payload.prerequisites, selected.payload.steps, selected.payload.stop_work_conditions])
+    add(tr('Linked program', 'برنامه پیوندی'), other.validation_summary.linked_program, selected.validation_summary.linked_program)
+  }
+  return <div className="mt-3 space-y-2 text-xs"><Field label={tr('Compare with revision', 'مقایسه با نسخه')}><select className={CONTROL} value={otherId} onChange={(event) => setOtherId(event.target.value)}><option value="">{tr('Select an earlier or later revision', 'انتخاب نسخه پیشین یا بعدی')}</option>{versions.filter((v) => v.id !== selected.id).map((v) => <option key={v.id} value={v.id}>v{v.version} · {v.state}</option>)}</select></Field>
+    {other && <div className="overflow-x-auto"><table className="w-full text-start"><thead><tr><th>{tr('Engineering item', 'مورد مهندسی')}</th><th>v{other.version}</th><th>v{selected.version}</th></tr></thead><tbody>{changes.map((item) => <tr key={item.label} className="border-t align-top"><th className="p-1 text-start">{item.label}</th><td className="break-words p-1"><bdi>{item.before}</bdi></td><td className="break-words p-1"><bdi>{item.after}</bdi></td></tr>)}</tbody></table>{changes.length === 0 && <p>{tr('No differences in the compared fields.', 'در فیلدهای مقایسه‌شده تفاوتی نیست.')}</p>}<p>{tr('Review the complete revisions and source records; this comparison is not engineering approval.', 'نسخه‌های کامل و منابع را بررسی کنید؛ این مقایسه تأیید مهندسی نیست.')}</p></div>}
+  </div>
+}
+
 export default function ProgramsProceduresWorkspace() {
   const { wellId = '' } = useParams<{ wellId: string }>()
   const { t, locale } = useI18n()
@@ -1205,6 +1304,7 @@ export default function ProgramsProceduresWorkspace() {
         linked_program_version_id: selectedItem.artifact.kind === 'procedure' ? input.linkedProgramVersionId ?? null : null,
         ...(input.capacityScenario ? { capacity_scenario: { string_od_m: input.capacityScenario.stringOdM, string_id_m: input.capacityScenario.stringIdM } } : {}),
         ...(input.refreshWellDesign ? { refresh_well_design: true } : {}),
+        ...(input.architectureId && input.architectureRunId ? { architecture_id: input.architectureId, architecture_run_id: input.architectureRunId } : {}),
       }, globalThis.crypto?.randomUUID?.() ?? `revision-${Date.now()}`)
     },
     onSuccess: async (result) => {
@@ -1385,6 +1485,7 @@ export default function ProgramsProceduresWorkspace() {
                   {versions.isLoading ? <Loading /> : versions.error ? <ErrorState error={versions.error} onRetry={() => void versions.refetch()} /> : (
                     <div className="flex flex-wrap gap-2">{(versions.data?.items ?? []).map((version) => <Button key={version.id} size="sm" variant={activeVersionId === version.id ? 'primary' : 'default'} onClick={() => { setSelectedVersionId(version.id); setWithdrawalReason('') }}>v{version.version} · {version.state}</Button>)}</div>
                   )}
+                  {(versions.data?.items.length ?? 0) > 1 && <RevisionComparison key={selectedVersion.id} selected={selectedVersion} versions={versions.data?.items ?? []} />}
                 </Card>
                 <WellDesignSnapshotView version={selectedVersion} />
                 {selectedVersion.engine_run_ids.length > 0 && <CapacityScenarioResults artifactId={selectedArtifact.id} version={selectedVersion} />}

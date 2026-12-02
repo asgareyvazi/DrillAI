@@ -93,6 +93,8 @@ class EngineeringProductRevision(_StrictModel):
     linked_program_version_id: str | None = Field(default=None, max_length=64)
     capacity_scenario: CapacityScenarioDimensions | None = None
     refresh_well_design: bool = False
+    architecture_id: str | None = Field(default=None, max_length=64)
+    architecture_run_id: str | None = Field(default=None, max_length=64)
 
 
 class EngineeringProductReview(_StrictModel):
@@ -415,34 +417,13 @@ async def generate_well_design_program_draft(
     if bool(payload.architecture_id) != bool(payload.architecture_run_id):
         raise ValidationFailed("architecture and capacity run must be selected together")
     if payload.architecture_id and payload.architecture_run_id:
-        require_permissions(auth.principal, "artifact.read", "engine.read")
-        from drillai.engineering.architecture import _fresh, _get, program_capacity_basis
-        architecture, revision = await _get(session, org_id, payload.architecture_id, lock=True)
-        if (architecture.well_id != well_id or architecture.wellbore_id != scope.wellbore_id
-                or revision.state != "draft"):
-            raise ValidationFailed("architecture must be a current draft in the selected wellbore")
-        if await _fresh(session, org_id, architecture, revision, lock=True):
-            raise Conflict("architecture source changed; refresh the architecture before generating a program")
+        architecture_snapshot, capacity_basis = await _architecture_basis(
+            session, auth, service, well_id, scope.wellbore_id or "", snapshot,
+            payload.architecture_id, payload.architecture_run_id,
+        )
         if make_snapshot(scope.wellbore_id or "", sections, trajectory, run) != snapshot:
             raise Conflict("well design sources changed while the program draft was being generated")
-        selected_run = (await session.execute(select(EngineRun).where(
-            EngineRun.id == payload.architecture_run_id, EngineRun.org_id == org_id,
-            EngineRun.well_id == well_id, EngineRun.wellbore_id == scope.wellbore_id,
-            EngineRun.engine_key == "wellbore.capacity", EngineRun.status == "succeeded",
-            EngineRun.input_source_kind == "well_architecture_revision", EngineRun.input_source_id == revision.id,
-        ))).scalar_one_or_none()
-        if not selected_run or not selected_run.is_feasible or selected_run.inputs != revision.payload.get("capacity_inputs"):
-            raise ValidationFailed("select a feasible capacity run of the exact current architecture revision")
-        service._verify_engine_content(selected_run)
-        holes = [link["section_id"] for link in revision.payload.get("section_links", []) if link.get("kind") == "hole"]
-        elements = revision.payload.get("capacity_inputs", {}).get("elements", [])
-        if (len(holes) != len([element for element in elements if element.get("kind") in ("hole", "open_hole")])
-                or len(holes) != len(set(holes)) or set(holes) != set(snapshot["section_ids"])):
-            raise ValidationFailed("every architecture hole must be linked to a distinct selected master section")
-        architecture_snapshot = {"artifact_id": architecture.id, "version_id": revision.id,
-            "version_hash": revision.content_hash, "engine_run_id": selected_run.id,
-            "inputs_hash": selected_run.inputs_hash, "outputs_hash": selected_run.outputs_hash}
-        basis.append(program_capacity_basis(selected_run))
+        basis.append(capacity_basis)
     body = {
         "design_snapshot": snapshot,
         "architecture_snapshot": architecture_snapshot,
@@ -554,6 +535,80 @@ async def product_capacity_scenarios(
                       for run in runs]}
 
 
+async def _architecture_basis(
+    session: AsyncSession, auth: AuthContext, service: EngineeringProductService,
+    well_id: str, wellbore_id: str, design_snapshot: dict[str, Any], architecture_id: str, run_id: str,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Bind a verified current revision and exact persisted capacity run, never infer geometry."""
+    require_permissions(auth.principal, "well.read", "artifact.read", "engine.read")
+    authorize(auth.principal, "artifact.read", context={"well_id": well_id, "artifact_id": architecture_id})
+    from drillai.engineering.architecture import _fresh, _get, program_capacity_basis
+
+    org = auth.org_id or ""
+    architecture, revision = await _get(session, org, architecture_id, lock=True)
+    if (architecture.well_id != well_id or architecture.wellbore_id != wellbore_id
+            or architecture.status != "draft" or revision.state != "draft"):
+        raise ValidationFailed("architecture must be a current draft in the selected wellbore")
+    if await _fresh(session, org, architecture, revision, lock=True):
+        raise Conflict("architecture source changed; refresh the architecture before binding it")
+    run = (await session.execute(select(EngineRun).where(
+        EngineRun.id == run_id, EngineRun.org_id == org, EngineRun.well_id == well_id,
+        EngineRun.wellbore_id == wellbore_id, EngineRun.engine_key == "wellbore.capacity",
+        EngineRun.status == "succeeded", EngineRun.input_source_kind == "well_architecture_revision",
+        EngineRun.input_source_id == revision.id,
+    ))).scalar_one_or_none()
+    if not run or not run.is_feasible or run.inputs != revision.payload.get("capacity_inputs"):
+        raise ValidationFailed("select a feasible capacity run of the exact current architecture revision")
+    service._verify_engine_content(run)
+    holes = [link["section_id"] for link in revision.payload.get("section_links", []) if link.get("kind") == "hole"]
+    elements = revision.payload.get("capacity_inputs", {}).get("elements", [])
+    if (len(holes) != len([element for element in elements if element.get("kind") in ("hole", "open_hole")])
+            or len(holes) != len(set(holes)) or set(holes) != set(design_snapshot["section_ids"])):
+        raise ValidationFailed("every architecture hole must be linked to a distinct selected master section")
+    snapshot = {"artifact_id": architecture.id, "version_id": revision.id,
+                "version_hash": revision.content_hash, "engine_run_id": run.id,
+                "inputs_hash": run.inputs_hash, "outputs_hash": run.outputs_hash}
+    return snapshot, program_capacity_basis(run)
+
+
+async def _rebind_program_architecture(
+    session: AsyncSession, auth: AuthContext, service: EngineeringProductService,
+    artifact: Artifact, model: Any, architecture_id: str, run_id: str,
+) -> Any:
+    """Replace only the unedited generated basis; leave every manual entry untouched."""
+    from drillai.engineering.architecture import program_capacity_basis
+
+    current = await service.get_current_version(artifact)
+    await service.verify_revision_integrity(artifact, current)
+    body = model.model_dump(mode="json")
+    old = (current.payload or {}).get("architecture_snapshot")
+    if body.get("architecture_snapshot") != old:
+        raise Conflict("the prior architecture binding was edited; reconcile it before refreshing")
+    if not artifact.well_id or not artifact.wellbore_id or not body.get("design_snapshot"):
+        raise ValidationFailed("architecture rebinding requires a wellbore-wide linked well-design program")
+    if old:
+        prior = (await session.execute(select(EngineRun).where(
+            EngineRun.org_id == (auth.org_id or ""), EngineRun.id == old["engine_run_id"],
+            EngineRun.input_source_kind == "well_architecture_revision", EngineRun.input_source_id == old["version_id"],
+        ))).scalar_one_or_none()
+        if not prior:
+            raise Conflict("prior architecture run is missing; automatic replacement is unsafe")
+        service._verify_engine_content(prior)
+        if prior.inputs_hash != old["inputs_hash"] or prior.outputs_hash != old["outputs_hash"]:
+            raise Conflict("prior architecture run changed; automatic replacement is unsafe")
+        original = program_capacity_basis(prior)
+        if (current.payload or {}).get("design_basis", []).count(original) != 1 or body["design_basis"].count(original) != 1:
+            raise Conflict("the generated architecture capacity basis was edited; reconcile it manually")
+        body["design_basis"].remove(original)
+    elif any(item.get("topic") == "architecture_capacity_scenario" for item in body["design_basis"]):
+        raise Conflict("an unbound architecture capacity statement cannot be replaced automatically")
+    body["architecture_snapshot"], basis = await _architecture_basis(
+        session, auth, service, artifact.well_id, artifact.wellbore_id, body["design_snapshot"], architecture_id, run_id,
+    )
+    body["design_basis"].append(basis)
+    return _parse_payload("program", body)
+
+
 async def _refresh_program_well_design(
     session: AsyncSession, auth: AuthContext, service: EngineeringProductService,
     artifact: Artifact, model: Any,
@@ -646,10 +701,29 @@ async def revise_engineering_product(
     )
     if replay is not None:
         return replay
+    # Acquire the program/procedure before architecture and source locks. Procedure
+    # review/export use the same downstream-to-upstream order; this also prevents
+    # a stale candidate from being prepared after a competing revision commits.
+    from drillai.engineering.architecture import _sqlite_write_lock
+    await _sqlite_write_lock(session, Artifact, org_id, artifact_id)
+    artifact = await service.get(artifact_id, for_update=True)
+    if artifact.current_version != payload.expected_current_version:
+        raise Conflict("artifact changed since this draft was read", details={
+            "expected_current_version": payload.expected_current_version,
+            "actual_current_version": artifact.current_version,
+        })
     if payload.refresh_well_design:
         if artifact.kind != "program":
             raise ValidationFailed("only a source-linked program can refresh its well-design basis")
         product_model = await _refresh_program_well_design(session, auth, service, artifact, product_model)
+    if bool(payload.architecture_id) != bool(payload.architecture_run_id):
+        raise ValidationFailed("architecture and capacity run must be selected together")
+    if payload.architecture_id and payload.architecture_run_id:
+        if artifact.kind != "program" or not payload.refresh_well_design:
+            raise ValidationFailed("architecture rebinding requires an explicit well-design refresh")
+        product_model = await _rebind_program_architecture(
+            session, auth, service, artifact, product_model, payload.architecture_id, payload.architecture_run_id,
+        )
     calculation = None
     if payload.capacity_scenario is not None:
         authorize(auth.principal, "engine.run", required_permission="engine.run")
@@ -895,15 +969,21 @@ async def export_engineering_product(
     artifact = await service.get(artifact_id)
     version = await service.get_version(artifact, version_id)
     integrity = await service.verify_revision_integrity(artifact, version)
+    if integrity["linked_program"]:
+        scope = DocumentScope(project_id=artifact.project_id, well_id=artifact.well_id,
+                              wellbore_id=artifact.wellbore_id, section_id=artifact.section_id,
+                              operation_id=artifact.operation_id)
+        linked = await service._get_linked_program_version(integrity["linked_program"], scope, lock_sources=True)
+        if not linked:
+            raise Conflict("the linked program is no longer current and approved, or its source basis is stale; export is blocked")
     engine_findings, _ = await service._engine_validation_data(artifact, version, integrity["source_lineage"], lock_sources=True)
     if any(finding.get("rule_key") in {"capacity_scenario_geometry_stale", "well_design_snapshot_stale", "well_design_evidence_incomplete", "architecture_snapshot_stale"} for finding in engine_findings):
         raise Conflict("a linked capacity or well-design basis is stale or incomplete; reconcile it before export")
-    if await service._linked_program_architecture_stale(integrity["linked_program"], lock_sources=True):
-        raise Conflict("the linked program's architecture basis is stale; export is blocked")
     export_payload = product_export_payload(
         artifact,
         version,
         linked_program_current_state=integrity["linked_program_state"],
+        approval_history=[_approval_json(item) for item in await service.approval_history_for_version(version)],
     )
     if export_format == "json":
         content = render_product_json(export_payload)

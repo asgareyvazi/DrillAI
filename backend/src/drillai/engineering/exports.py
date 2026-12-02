@@ -13,6 +13,7 @@ def product_export_payload(
     version: ArtifactVersion,
     *,
     linked_program_current_state: str | None = None,
+    approval_history: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     summary = dict(version.validation_summary or {})
     return {
@@ -23,6 +24,7 @@ def product_export_payload(
             "title": artifact.title,
             "code": artifact.code,
             "status": artifact.status,
+            "current_version": artifact.current_version,
             "project_id": artifact.project_id,
             "well_id": artifact.well_id,
             "wellbore_id": artifact.wellbore_id,
@@ -38,6 +40,12 @@ def product_export_payload(
             "content_hash": version.content_hash,
             "authored_by": version.authored_by,
             "authored_at": version.authored_at.isoformat() if version.authored_at else None,
+            "reviewed_by": version.reviewed_by,
+            "reviewed_at": version.reviewed_at.isoformat() if version.reviewed_at else None,
+            "approved_by": version.approved_by,
+            "approved_at": version.approved_at.isoformat() if version.approved_at else None,
+            "is_current_revision": version.version == artifact.current_version,
+            "approval_history": approval_history or [],
             "change_reason": version.change_reason,
             "supersedes_version_id": version.supersedes_version_id,
             "payload": version.payload or {},
@@ -101,7 +109,13 @@ def render_product_markdown(payload: dict[str, Any]) -> bytes:
         f"- Schema: `{revision['schema_key']}@{revision['schema_version']}`",
         f"- Content SHA-256: `{revision['content_hash']}`",
         f"- Well ID: `{artifact['well_id']}`",
+        f"- Wellbore ID: `{artifact['wellbore_id']}`",
+        f"- Section ID: `{artifact['section_id']}`",
         f"- Project ID: `{artifact['project_id']}`",
+        f"- Current revision: `{revision['is_current_revision']}`",
+        f"- Authored by: `{revision['authored_by']}` at `{revision['authored_at']}`",
+        f"- Reviewed by: `{revision['reviewed_by']}` at `{revision['reviewed_at']}`",
+        f"- Approved by: `{revision['approved_by']}` at `{revision['approved_at']}`",
         f"- Field acceptance: `{revision['field_acceptance']}`",
         "",
         f"## Purpose\n\n{content.get('purpose') or 'Not recorded.'}",
@@ -221,6 +235,19 @@ def render_product_markdown(payload: dict[str, Any]) -> bytes:
             )
     else:
         lines.append("- No source documents or engine runs were recorded.")
+    lines.extend(["", "## Review and approval history", ""])
+    for entry in revision.get("approval_history") or []:
+        review = (entry.get("request_payload") or {}).get("review") or {}
+        withdrawal = (entry.get("request_payload") or {}).get("withdrawal") or {}
+        lines.extend([
+            f"- Request `{entry.get('id')}`: `{entry.get('status')}` by `{entry.get('requested_by')}` at `{entry.get('requested_at')}`",
+            f"  - Review: {review.get('notes') or 'Not recorded.'}",
+            f"  - Decision: `{entry.get('decided_by')}` at `{entry.get('decided_at')}` — {entry.get('decision_note') or 'Not recorded.'}",
+        ])
+        if withdrawal:
+            lines.append(f"  - Withdrawal: {withdrawal.get('reason') or 'Not recorded.'}")
+    if not revision.get("approval_history"):
+        lines.append("- No review request recorded for this exact revision.")
     lines.extend(["", "## Validation", ""])
     validation = revision.get("validation")
     if validation:

@@ -98,3 +98,32 @@ Path-addition history is not first functional capability. UNKNOWN is retained fo
 | well economics | No integrated economic model | cost, time, risk and uncertainty inputs | transparent scenarios with independently checked arithmetic |
 | lifecycle performance | Lifecycle decisions incomplete | reliable cross-well operational and cost data | traceable outcomes and monitored decision quality |
 | advanced optimization | Optimization not qualified for operational decisions | validated objective models, constraints and uncertainty | independent benchmarking and human approval of recommendations |
+
+## Mission 28 — product workflow update (PARTIAL)
+
+Source-linked program refresh can rebind a current architecture/capacity run without replacing edited generated basis; a procedure linked to an outdated or stale program is blocked from export. Revision comparison and an incomplete program-activity-to-procedure starting step are available in the existing workspace. These are not a complete engineering or field-qualified workflow. [Mission 28 report](mission-reports/MISSION28-REPORT-EN.md).
+
+### Historical areas — current evidence and remaining work
+
+First functional implementation remains UNKNOWN, even where a path addition is traceable.
+
+| Historical area | Purpose | Current source/workflow evidence | Remaining work |
+|---|---|---|---|
+| DDR | Manage manual and imported daily drilling reports. | backend/src/drillai/api/routers/daily_reports.py; frontend/src/pages/wells/DailyReportsWorkspace.tsx | Complete program-to-actual linkage and independent OCR acceptance. |
+| NPT | Summarize recorded nonproductive time without inventing causes. | backend/src/drillai/drilling/npt.py; frontend/src/pages/wells/WellCockpit.tsx | Resolve source completeness and reviewed causation. |
+| OCR | Extract candidate report text and evidence from supported documents. | backend/src/drillai/ingestion/ocr.py; backend/src/drillai/ingestion/ocr_synthetic_quality.py | Repair unchanged deployed Persian quality gate and use authorized independent holdout. |
+| operations and chronology | Capture operational events and timeline. | backend/src/drillai/drilling/timeline.py; frontend/src/pages/wells/OperationsWorkspace.tsx | Complete reviewed source-linked actual-to-plan comparisons. |
+| survey and trajectory | Maintain planned/actual survey revisions and minimum-curvature calculations. | backend/src/drillai/api/routers/surveys.py; frontend/src/pages/wells/SurveysWorkspace.tsx | Full uncertainty, frame and end-to-end source assurance remain open. |
+| geometric proximity | Screen geometric path proximity without uncertainty. | backend/src/drillai/engines/proximity.py; frontend/src/pages/engineering/EngineeringWorkspace.tsx | Add uncertainty-aware collision assessment, reviewed survey selection and qualification. |
+| capacity hydraulics rheology ECD and cuttings screen | Provide limited nominal capacity and laminar screening. | backend/src/drillai/engines/fluids.py; frontend/src/pages/engineering/CirculationWorkspace.tsx | Complete full-well rheology, ECD and transport models with independent validation. |
+| well design and programs/procedures | Author scoped, revisioned design-linked programs and procedures. | backend/src/drillai/api/routers/engineering_products.py; frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx | Complete field-level rebind/conflict resolution, reviewed templates, controlled documents and whole-chain proof. |
+| AI advisor | Answer with scoped facts, calculations and citations. | backend/src/drillai/drilling/advisor.py; frontend/src/pages/engineering/AdvisorWorkspace.tsx | Prove grounded abstention and authorized independent holdout. |
+| RAG | Retrieve scoped evidence for grounded questions. | backend/src/drillai/rag/retriever.py | Measure independent retrieval and embedding quality under authorization. |
+| telemetry connectors and twin | Ingest telemetry and reconcile a limited twin. | backend/src/drillai/telemetry/service.py; backend/src/drillai/api/routers/twin.py | Demonstrate external vendor interop and source validation. |
+| reports | Produce structured well and operation reports. | backend/src/drillai/drilling/reporting.py; frontend/src/pages/engineering/ReportsWorkspace.tsx | Complete revision-accurate professional engineering deliverables. |
+| hole cleaning | Support bounded screening; transport model not complete. | backend/src/drillai/engines/fluids.py | Develop validated transport and bed model. |
+| surge and swab | Transient pressure effects. | UNKNOWN | Develop applicable transient model and validated workflow. |
+| drillstring buckling | Assess drillstring buckling. | UNKNOWN | Develop component/load model and independent benchmarks. |
+| cementing design | Plan cement placement and volumes. | UNKNOWN | Develop multi-annulus and displacement workflow with independent comparison. |
+| wellbore stability | Assess geomechanical stability. | UNKNOWN | Develop validated stress, pore pressure and uncertainty model. |
+| full uncertainty-based anti-collision | Assess survey uncertainty and separation. | backend/src/drillai/engines/proximity.py | Add validated uncertainty model and independent workflow. |

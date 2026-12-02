@@ -36,6 +36,9 @@ async def test_revision_source_freshness_and_calculation(client):
     assert update.status_code == 200, update.text
     stale = await client.get(f"/api/v1/well-architectures/{art}/revisions/{rev}", headers=auth)
     assert stale.json()["changed_sources"]
+    historical_replay = await client.post(f"/api/v1/wells/{well}/well-architectures", json=payload, headers=keyed_auth)
+    assert historical_replay.status_code == 201 and historical_replay.json()["changed_sources"] == []
+    assert (await client.get(f"/api/v1/well-architectures/{art}/revisions/{rev}", headers=auth)).json()["changed_sources"]
     blocked = await client.post(f"/api/v1/well-architectures/{art}/revisions/{rev}/calculate", headers=auth)
     assert blocked.status_code == 409, blocked.text
     revised_inputs = payload["capacity_inputs"]
@@ -193,13 +196,50 @@ async def test_architecture_run_populates_program_and_stale_source_blocks_export
     rejected = await client.post(f"/api/v1/wells/{well}/engineering-products/generate-well-design-draft", headers=auth,
         json={"title": "Stale architecture", "wellbore_id": bore, "architecture_id": aid, "architecture_run_id": run_id})
     assert rejected.status_code == 409
+    # Create the refreshed source and run, then rebind the existing program without
+    # changing manual narrative. No historical payload or approval is modified.
+    arch_body = {"expected_current_version": 1, "change_reason": "Refresh geometry", "capacity_inputs": {
+        "elements": [{"kind": "hole", "from_depth_si": 0, "to_depth_si": 1000, "od_si": 0.23},
+                     {"kind": "drillpipe", "from_depth_si": 0, "to_depth_si": 1000, "od_si": 0.127, "id_si": 0.1}],
+        "current_depth_si": 1000}, "section_links": [{"element_index": 0, "section_id": section, "kind": "hole"}]}
+    new_arch = await client.post(f"/api/v1/well-architectures/{aid}/revisions", headers=auth, json=arch_body)
+    assert new_arch.status_code == 201, new_arch.text
+    new_run = await client.post(f"/api/v1/well-architectures/{aid}/revisions/{new_arch.json()['version']['id']}/calculate", headers=auth)
+    assert new_run.status_code == 201, new_run.text
+    def editable(value):
+        if isinstance(value, list):
+            return [editable(item) for item in value]
+        if isinstance(value, dict):
+            return {key: editable(item) for key, item in value.items()
+                    if key not in {"value_si", "canonical_unit", "entered_by", "entered_at"}}
+        return value
+    edited = editable(item["version"]["payload"])
+    edited["objectives"] = [{"sequence": 1, "statement": "Engineer-authored objective"}]
+    edited["risks"] = [{"sequence": 1, "hazard": "Engineer-authored risk", "contingency": "Review"}]
+    revision_path = f"/api/v1/engineering-products/{art}/versions"
+    body = {"expected_current_version": 1, "change_reason": "Refresh linked design", "payload": edited,
+            "refresh_well_design": True, "architecture_id": aid, "architecture_run_id": new_run.json()["engine_run_id"]}
+    invalid = await client.post(revision_path, headers=auth, json={**body, "architecture_run_id": run_id})
+    assert invalid.status_code in {409, 422}, invalid.text
+    modified = editable(edited)
+    next(x for x in modified["design_basis"] if x["topic"] == "architecture_capacity_scenario")["statement"] = "Manual override"
+    conflict = await client.post(revision_path, headers=auth, json={**body, "payload": modified})
+    assert conflict.status_code == 409, conflict.text
+    saved = await client.post(revision_path, headers=auth, json=body)
+    assert saved.status_code == 201, saved.text
+    fresh = saved.json()["version"]
+    assert fresh["payload"]["architecture_snapshot"]["engine_run_id"] == new_run.json()["engine_run_id"]
+    assert fresh["payload"]["sections"][0]["hole_diameter"]["value_si"] == 0.23
+    assert fresh["payload"]["objectives"][0]["statement"] == "Engineer-authored objective"
+    assert fresh["payload"]["risks"][0]["hazard"] == "Engineer-authored risk"
+    read_new = await client.get(f"/api/v1/engineering-products/{art}/versions/{fresh['id']}", headers=auth)
+    assert read_new.status_code == 200 and read_new.json()["architecture_current"] is True, read_new.text
+    read_old = await client.get(path, headers=auth)
+    assert read_old.status_code == 200 and read_old.json()["version"]["payload"]["architecture_snapshot"]["engine_run_id"] == run_id
 
 
-async def test_stale_architecture_propagates_to_linked_procedure(client, db):
-    from sqlalchemy import select
-    from tests.api.test_engineering_products_api import _procedure_payload
-
-    from drillai.db.models import ArtifactVersion
+async def test_stale_architecture_propagates_to_linked_procedure(client):
+    from tests.api.test_engineering_products_api import _approve, _procedure_payload
 
     _, well, bore, section = await _create_well(client)
     auth = headers("well_manager")
@@ -214,24 +254,108 @@ async def test_stale_architecture_propagates_to_linked_procedure(client, db):
     arch = created.json()
     calc = await client.post(f"/api/v1/well-architectures/{arch['artifact']['id']}/revisions/{arch['version']['id']}/calculate", headers=auth)
     assert calc.status_code == 201, calc.text
-    program = await client.post(f"/api/v1/wells/{well}/engineering-products/generate-well-design-draft", headers=auth, json={
+    program = await client.post(f"/api/v1/wells/{well}/engineering-products/generate-well-design-draft", headers=headers("engineer"), json={
         "title": "Synthetic program", "wellbore_id": bore, "architecture_id": arch["artifact"]["id"],
         "architecture_run_id": calc.json()["engine_run_id"]})
     assert program.status_code == 201, program.text
-    # Arrange a synthetic approved program solely to exercise downstream invalidation; this does not
-    # bypass or test the real approval process and grants no engineering authorization.
-    async with db.session() as session:
-        row = (await session.execute(select(ArtifactVersion).where(ArtifactVersion.id == program.json()["version"]["id"]))).scalar_one()
-        row.state = "approved"
-    procedure = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=auth, json={
+    # Exercise the real three-actor workflow with synthetic references. Structural checks cannot
+    # establish whether any referenced calculation is actually relevant to a claimed discipline.
+    def editable(value):
+        if isinstance(value, list):
+            return [editable(item) for item in value]
+        if isinstance(value, dict):
+            return {key: editable(item) for key, item in value.items()
+                    if key not in {"value_si", "canonical_unit", "entered_by", "entered_at"}}
+        return value
+    body = editable(program.json()["version"]["payload"])
+    body["objectives"] = [{"sequence": 1, "statement": "Synthetic test only"}]
+    for basis in body["design_basis"]:
+        if basis["topic"].startswith("well_design_"):
+            basis.update(basis="reported", statement="Synthetic fixture reference, not engineering evidence",
+                         reason=None, source_references=[{"kind": "engine_run", "id": calc.json()["engine_run_id"]}])
+    revised = await client.post(f"/api/v1/engineering-products/{program.json()['artifact']['id']}/versions", headers=headers("engineer"),
+        json={"expected_current_version": 1, "change_reason": "Synthetic approval test", "payload": body})
+    assert revised.status_code == 201, revised.text
+    approved = revised.json()["version"]
+    await _approve(client, program.json()["artifact"]["id"], approved["id"])
+    procedure = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"), json={
         "kind": "procedure", "title": "Synthetic procedure", "wellbore_id": bore,
-        "payload": _procedure_payload(), "linked_program_version_id": program.json()["version"]["id"]})
+        "payload": _procedure_payload(), "linked_program_version_id": approved["id"]})
     assert procedure.status_code == 201, procedure.text
     proc = procedure.json()
     proc_path = f"/api/v1/engineering-products/{proc['artifact']['id']}/versions/{proc['version']['id']}"
+    # Casing grade is not an architecture geometry field, but it is a well-design dependency.
+    assert (await client.patch(path, headers=auth, json={"casing_grade": "Synthetic changed grade"})).status_code == 200
+    assert (await client.get(proc_path, headers=auth)).json()["linked_program_current_state"] == "missing"
+    assert (await client.get(proc_path + "/exports/json", headers=auth)).status_code == 409
+    assert (await client.patch(path, headers=auth, json={"casing_grade": None})).status_code == 200
     assert (await client.patch(path, headers=auth, json={"hole_diameter_si": 0.23})).status_code == 200
     detail = await client.get(proc_path, headers=auth)
     assert detail.status_code == 200 and detail.json()["linked_program_current_state"] == "missing"
     assert (await client.get(proc_path + "/exports/json", headers=auth)).status_code == 409
     validation = await client.post(proc_path + "/validate", headers=auth)
     assert validation.status_code == 200 and validation.json()["validation"]["state"] == "blocked"
+
+
+@pytest.mark.postgres
+async def test_postgres_calculation_serializes_master_section_change(postgres_url, tmp_path, monkeypatch):
+    """Separate HTTP transactions on real PostgreSQL; not proof of every lock order."""
+    import asyncio
+
+    import httpx
+    import pgserver
+
+    from drillai.api.app import _warm_registries, create_app
+    from drillai.api.routers import well_architecture
+    from drillai.core.config import Settings
+
+    data_dir = tmp_path / "architecture-postgres"
+    data_dir.mkdir()
+    server = pgserver.get_server(str(data_dir))
+    url = server.get_uri().replace("postgresql://", "postgresql+asyncpg://")
+    app = create_app(Settings(_env_file=None, environment="test", auth_enabled=False,
+                              database_url=url, blob_backend="memory", scheduler_enabled=False))
+    app.state.catalogues = _warm_registries()
+    await app.state.database.create_all()
+    entered, release = asyncio.Event(), asyncio.Event()
+    real_execute = well_architecture.execute_engine
+
+    async def delayed(*args, **kwargs):
+        entered.set()
+        await asyncio.wait_for(release.wait(), timeout=15)
+        return await real_execute(*args, **kwargs)
+
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as http:
+            _, well, bore, section = await _create_well(http, name="PG architecture lock")
+            auth = headers("well_manager")
+            section_path = f"/api/v1/wellbores/{bore}/sections/{section}"
+            assert (await http.patch(section_path, headers=auth, json={"planned_top_md_si": 0, "planned_bottom_md_si": 1000, "hole_diameter_si": 0.216})).status_code == 200
+            created = await http.post(f"/api/v1/wells/{well}/well-architectures", headers=auth, json={
+                "title": "PG synthetic", "wellbore_id": bore, "capacity_inputs": {"elements": [
+                    {"kind": "hole", "from_depth_si": 0, "to_depth_si": 1000, "od_si": 0.216},
+                    {"kind": "drillpipe", "from_depth_si": 0, "to_depth_si": 1000, "od_si": 0.127, "id_si": 0.1}]},
+                "section_links": [{"element_index": 0, "section_id": section, "kind": "hole"}]})
+            assert created.status_code == 201, created.text
+            item = created.json()
+            path = f"/api/v1/well-architectures/{item['artifact']['id']}/revisions/{item['version']['id']}"
+            monkeypatch.setattr(well_architecture, "execute_engine", delayed)
+            calculation = asyncio.create_task(http.post(path + "/calculate", headers=auth))
+            edit = None
+            try:
+                await asyncio.wait_for(entered.wait(), timeout=15)
+                edit = asyncio.create_task(http.patch(section_path, headers=auth, json={"hole_diameter_si": 0.23}))
+                await asyncio.sleep(0.2)
+                assert not edit.done(), "the master edit must wait for the held PostgreSQL row lock"
+            finally:
+                release.set()
+            result = await calculation
+            assert result.status_code == 201, result.text
+            assert edit is not None
+            updated = await edit
+            assert updated.status_code == 200, updated.text
+            assert (await http.get(path, headers=auth)).json()["changed_sources"][0]["reason"] == "source_fields_changed"
+    finally:
+        release.set()
+        await app.state.database.dispose()
+        server.cleanup()

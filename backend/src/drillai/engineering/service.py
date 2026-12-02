@@ -83,7 +83,7 @@ class EngineeringProductService:
             Artifact.kind.in_(("program", "procedure")),
         )
         if for_update:
-            statement = statement.with_for_update()
+            statement = statement.with_for_update().execution_options(populate_existing=True)
         artifact = (await self.session.execute(statement)).scalar_one_or_none()
         if artifact is None:
             raise NotFound(f"engineering artifact {artifact_id!r} not found")
@@ -247,6 +247,8 @@ class EngineeringProductService:
         normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
         if (current.payload or {}).get("design_snapshot") and not normalized.get("design_snapshot"):
             raise ValidationFailed("a source-linked program revision cannot discard its design snapshot")
+        if (current.payload or {}).get("architecture_snapshot") and not normalized.get("architecture_snapshot"):
+            raise ValidationFailed("a source-linked program revision cannot silently discard its architecture snapshot")
         await self._validate_product_scope(artifact.kind, normalized, resolved_scope)
         source_lineage = await self._resolve_source_lineage(normalized, resolved_scope)
         program_link = None
@@ -373,7 +375,7 @@ class EngineeringProductService:
         linked_snapshot = summary.get("linked_program")
         linked_state: str | None = None
         if linked_snapshot:
-            linked_version = await self._get_linked_program_version(linked_snapshot, scope)
+            linked_version = await self._get_linked_program_version(linked_snapshot, scope, lock_sources=True)
             linked_state = linked_version.state if linked_version else "missing"
         engine_findings, engine_snapshots = await self._engine_validation_data(artifact, version, source_lineage, lock_sources=True)
         attached_engine_findings = await self.engine_findings(version)
@@ -1246,17 +1248,21 @@ class EngineeringProductService:
         if linked is None:
             raise NotFound(f"approved drilling-program revision {version_id!r} not found")
         linked_version, linked_artifact = linked
-        if (linked_version.payload or {}).get("architecture_snapshot") and not await self._architecture_snapshot_current(linked_artifact, linked_version, lock_sources=True):
-            raise Conflict("the linked program's architecture or calculation basis is stale")
-        if linked_version.state != "approved":
-            raise Conflict(
-                "a controlled procedure can link only to an approved drilling-program revision",
-                details={"version_id": linked_version.id, "state": linked_version.state},
-            )
         if not self._program_scope_applies(linked_artifact, expected_scope):
             raise ValidationFailed(
                 "the linked program's scope does not cover the procedure scope",
                 details={"program_id": linked_artifact.id},
+            )
+        current = await self._get_linked_program_version(
+            {"artifact_id": linked_artifact.id, "version_id": linked_version.id, "content_hash": linked_version.content_hash},
+            expected_scope, lock_sources=True,
+        )
+        if current is None:
+            raise Conflict("the linked program is not the current approved revision, or its source basis is stale")
+        if linked_version.state != "approved":
+            raise Conflict(
+                "a controlled procedure can link only to an approved drilling-program revision",
+                details={"version_id": linked_version.id, "state": linked_version.state},
             )
         return {
             "artifact_id": linked_artifact.id,
@@ -1278,19 +1284,6 @@ class EngineeringProductService:
             for field in ("project_id", "well_id", "wellbore_id", "section_id", "operation_id")
         )
 
-    async def _linked_program_architecture_stale(self, snapshot: dict[str, Any] | None, *, lock_sources: bool = False) -> bool:
-        if not snapshot:
-            return False
-        row = (await self.session.execute(select(ArtifactVersion, Artifact).join(
-            Artifact, Artifact.id == ArtifactVersion.artifact_id,
-        ).where(ArtifactVersion.id == snapshot.get("version_id"), Artifact.id == snapshot.get("artifact_id"),
-                ArtifactVersion.org_id == self.org_id, Artifact.org_id == self.org_id,
-                Artifact.kind == "program"))).one_or_none()
-        if row is None:
-            return False  # Historical legacy export retains its explicit missing-link state.
-        version, artifact = row
-        return bool((version.payload or {}).get("architecture_snapshot")) and not await self._architecture_snapshot_current(artifact, version, lock_sources=lock_sources)
-
     async def _get_linked_program_version(
         self, snapshot: dict[str, Any], scope: DocumentScope, *, lock_sources: bool = False,
     ) -> ArtifactVersion | None:
@@ -1298,26 +1291,47 @@ class EngineeringProductService:
         artifact_id = snapshot.get("artifact_id")
         if not isinstance(version_id, str) or not isinstance(artifact_id, str):
             return None
-        result = (
-            await self.session.execute(
-                select(ArtifactVersion, Artifact)
-                .join(Artifact, Artifact.id == ArtifactVersion.artifact_id)
-                .where(
-                    ArtifactVersion.id == version_id,
-                    ArtifactVersion.artifact_id == artifact_id,
-                    ArtifactVersion.org_id == self.org_id,
-                    Artifact.org_id == self.org_id,
-                    Artifact.kind == "program",
-                )
-            )
-        ).one_or_none()
+        if lock_sources:
+            # PostgreSQL locks the program artifact; SQLite requires an explicit write to
+            # serialize against a competing revision. No engineering fields are modified.
+            from drillai.engineering.architecture import _sqlite_write_lock
+            await _sqlite_write_lock(self.session, Artifact, self.org_id, artifact_id)
+        statement = (
+            select(ArtifactVersion, Artifact)
+            .join(Artifact, Artifact.id == ArtifactVersion.artifact_id)
+            .where(
+                ArtifactVersion.id == version_id,
+                ArtifactVersion.artifact_id == artifact_id,
+                ArtifactVersion.org_id == self.org_id,
+                Artifact.org_id == self.org_id,
+                Artifact.kind == "program",
+            ).execution_options(populate_existing=True)
+        )
+        if lock_sources:
+            statement = statement.with_for_update(of=Artifact)
+        result = (await self.session.execute(statement)).one_or_none()
         if result is None:
             return None
         linked_version, linked_artifact = result
         if (linked_version.content_hash != snapshot.get("content_hash")
+                or linked_version.version != linked_artifact.current_version
+                or linked_artifact.status != "approved" or linked_version.state != "approved"
                 or not self._program_scope_applies(linked_artifact, scope)):
             return None
-        if (linked_version.payload or {}).get("architecture_snapshot") and not await self._architecture_snapshot_current(linked_artifact, linked_version, lock_sources=lock_sources):
+        try:
+            # A program must not contain a linked program. Verify its own immutable
+            # payload and all referenced engine/document records before trusting it.
+            if (linked_version.validation_summary or {}).get("linked_program"):
+                return None
+            integrity = await self.verify_revision_integrity(linked_artifact, linked_version)
+            findings, _ = await self._engine_validation_data(
+                linked_artifact, linked_version, integrity["source_lineage"], lock_sources=lock_sources,
+            )
+            stale = {"capacity_scenario_geometry_stale", "well_design_snapshot_stale",
+                     "well_design_evidence_incomplete", "architecture_snapshot_stale"}
+            if any(finding.get("rule_key") in stale for finding in findings):
+                return None
+        except (Conflict, NotFound, ValidationFailed, KeyError, TypeError, ValueError):
             return None
         return linked_version
 
