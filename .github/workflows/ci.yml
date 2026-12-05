@@ -329,8 +329,10 @@ jobs:
         run: |
           set -euo pipefail
           # These routes are GET-only; HEAD returns 405 and is not a valid security-header probe.
-          curl -fsS -D - -o /dev/null http://127.0.0.1:8080/api/v1/health/ready | grep -iq 'x-content-type-options: nosniff'
-          curl -fsS -D - -o /dev/null http://127.0.0.1:8080/api/v1/health/ready | grep -iq 'content-security-policy:'
+          # Read the complete response: grep -q may close the pipe early, making curl exit 23
+          # under pipefail even when the required header is present.
+          curl -fsS -D - -o /dev/null http://127.0.0.1:8080/api/v1/health/ready | grep -i 'x-content-type-options: nosniff' > /dev/null
+          curl -fsS -D - -o /dev/null http://127.0.0.1:8080/api/v1/health/ready | grep -i 'content-security-policy:' > /dev/null
 
       - name: Compose connector profile authorization probe
         if: ${{ !cancelled() && steps.compose_up.outcome == 'success' }}

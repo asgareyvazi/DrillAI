@@ -456,6 +456,12 @@ async def test_cp31_ci_02_workflow_probe_assertions_hold_against_the_real_applic
     workflow_text = WORKFLOW_PATH.read_text(encoding="utf-8")
     extracted = extract_probes(workflow_text)
 
+    # `grep -q` can exit before curl finishes writing and turn a matching header into
+    # curl exit 23 under pipefail. Keep security-header checks consuming all headers.
+    for line in workflow_text.splitlines():
+        if "curl " in line and "-D -" in line and "| grep" in line:
+            assert not re.search(r"\bgrep\s+-[a-zA-Z]*q", line), line
+
     asserted = [probe for probe in extracted.probes if probe.grep_pattern]
     assert asserted, f"no asserted API probe found in {WORKFLOW_PATH}; the parser is broken"
 
