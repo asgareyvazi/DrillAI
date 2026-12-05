@@ -75,7 +75,7 @@ def build() -> tuple[str, str, str]:
     data = {'schema': 'drillai.capability-catalogue.v1', 'scope': 'initial source-linked inventory; independent per-engine audit, full history and product catalogue remain incomplete',
             'history_selected_events': HISTORY, 'engines': engines,
             'product_workflows': [
-                {'id': 'wellbore.capacity.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['authenticated source-linked declaration review', 'design revisions', 'review', 'comparison', 'report']},
+                {'id': 'wellbore.capacity.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['approved architecture and design workflow', 'complete multi-annulus model', 'independent design qualification', 'complete engineering reports']},
                 {'id': 'hydraulics.ecd.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['verified survey linkage', 'profile by TVD', 'scenario comparison', 'review', 'report']},
                 {'id': 'anti_collision', 'status': 'PARTIAL', 'missing': ['uncertainty model', 'survey database integration', 'dedicated UI', 'review', 'report']},
                 {'id': 'ocr.persian', 'status': 'PARTIAL', 'missing': ['passing deployed CP135 gate', 'independent holdout']},
@@ -98,13 +98,14 @@ def build() -> tuple[str, str, str]:
     data['mission27_historical_areas'] = supplement['historical_areas']
     data['mission27_note'] = supplement['note']
     data['mission28_note'] = supplement['mission28_note']
+    data['mission29_note'] = supplement['mission29_note']
     json_text = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     rows = [f"| `{e['id']}` | {e['version']} | `{e['status']}` | `{e['source']}` |" for e in engines]
     en = '\n'.join(['# Engineering capability inventory — preliminary', '',
         'This source-linked inventory is not the requested comprehensive historical/product catalogue or an independent engineering audit. No field, vendor or customer acceptance is implied.', '',
         '| Engine | Version | Status | Source |', '|---|---|---|---|', *rows, '',
         '## Historical milestones (selected, not exhaustive)', *[f"- `{h['revision']}` — {h['event']}" for h in HISTORY], '',
-        '## Product workflow status', '- Capacity/circulation: PARTIAL — structured input and persisted runs; no approved revisions, comparisons or reports.',
+        '## Product workflow status', '- Capacity/circulation: PARTIAL — source-linked draft architecture and persisted nominal runs exist; approved architecture, full multi-annulus design and complete reports do not.',
         '- Hydraulics/ECD: PARTIAL — structured input and declared references; no verified survey linkage or ECD depth profile.',
         '- Anti-collision: PARTIAL — `GEOMETRIC_PROXIMITY_ONLY`; no uncertainty model, integrated survey selection or dedicated workflow.',
         '- Persian OCR: NOT ACCEPTED on the unchanged deployed gate; independent holdout absent.', '',
@@ -117,7 +118,7 @@ def build() -> tuple[str, str, str]:
         '- `80aee9f`: آزمون‌های تحلیلی نرم‌افزاری؛ نه اعتبارسنجی میدانی.', '- `658c4f0`: منشأ مبنا و زمان برداشت مسیر.',
         '- `d7526a1`: محصولات مهندسی دارای حاکمیت و شواهد OCR.', '- `11e6cd2`: اصلاح OCR بدون احراز معیار پذیرش.',
         '- `85396bc` و `e212fa1`: محافظت عددی و هندسی ظرفیت و هیدرولیک.', '- `0735fc1`: ترتیب قطعی داده آزمون شواهد.', '',
-        '## وضعیت گردش‌کار', '- ظرفیت و گردش: ناقص؛ ورود ساخت‌یافته و ذخیره اجرا وجود دارد، نسخه تأییدشده و گزارش کامل وجود ندارد.',
+        '## وضعیت گردش‌کار', '- ظرفیت و گردش: ناقص؛ ساختار پیش‌نویس متصل به منبع و اجرای اسمی ذخیره می‌شوند؛ ساختار تأییدشده، مدل چندحلقه‌ای کامل و گزارش جامع وجود ندارد.',
         '- هیدرولیک و ECD: ناقص؛ اتصال معتبر برداشت، مقایسه و گزارش کامل وجود ندارد.',
         '- ضدبرخورد: فقط `GEOMETRIC_PROXIMITY_ONLY`؛ بدون عدم‌قطعیت و ضریب جدایش.',
         '- OCR فارسی: پذیرفته نشده؛ آزمون مستقل holdout موجود نیست.', '',

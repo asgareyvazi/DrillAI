@@ -33,7 +33,7 @@ This source-linked inventory is not the requested comprehensive historical/produ
 - `0735fc1` — Evidence pagination test setup matches API ordering.
 
 ## Product workflow status
-- Capacity/circulation: PARTIAL — structured input and persisted runs; no approved revisions, comparisons or reports.
+- Capacity/circulation: PARTIAL — source-linked draft architecture and persisted nominal runs exist; approved architecture, full multi-annulus design and complete reports do not.
 - Hydraulics/ECD: PARTIAL — structured input and declared references; no verified survey linkage or ECD depth profile.
 - Anti-collision: PARTIAL — `GEOMETRIC_PROXIMITY_ONLY`; no uncertainty model, integrated survey selection or dedicated workflow.
 - Persian OCR: NOT ACCEPTED on the unchanged deployed gate; independent holdout absent.
@@ -127,3 +127,7 @@ First functional implementation remains UNKNOWN, even where a path addition is t
 | cementing design | Plan cement placement and volumes. | UNKNOWN | Develop multi-annulus and displacement workflow with independent comparison. |
 | wellbore stability | Assess geomechanical stability. | UNKNOWN | Develop validated stress, pore pressure and uncertainty model. |
 | full uncertainty-based anti-collision | Assess survey uncertainty and separation. | backend/src/drillai/engines/proximity.py | Add validated uncertainty model and independent workflow. |
+
+## Mission 29 — historical program identity (PARTIAL)
+
+A procedure now displays the exact pinned program revision state separately from current link eligibility and an actionable reason. A newer draft does not change an approved historical revision into a missing record; superseded, corrupt, missing and cross-scope records are distinguished. A current controlled export still fails closed on ineligible links. The existing real two-well pilot covers explicit re-linking and scope rejection. This is not multi-annulus engineering, complete design or field qualification. See [Mission 29](mission-reports/MISSION29-REPORT-EN.md). The preceding 18-area historical table and all 22 domain gap/dependency/acceptance rows remain open; earliest-functional dates remain UNKNOWN.

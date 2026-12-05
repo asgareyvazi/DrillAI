@@ -998,18 +998,9 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
     `/api/v1/engineering-products/${encodeURIComponent(procedureA.artifact.id)}/versions/${encodeURIComponent(procedureA.version.id)}/exports/json`,
     { headers: { 'X-Dev-Roles': 'engineer' } },
   )
-  expect(supersededProgramExport.status()).toBe(200)
-  const supersededProgramExportBody = await supersededProgramExport.json() as {
-    revision: { linked_program_snapshot: Record<string, unknown>; linked_program_current_state: string; field_acceptance: string }
-  }
-  expect(supersededProgramExportBody.revision).toMatchObject({
-    linked_program_snapshot: {
-      version_id: programA.version.id,
-      content_hash: programA.version.content_hash,
-    },
-    linked_program_current_state: 'superseded',
-    field_acceptance: 'not_established',
-  })
+  // Historical reads remain available, but an obsolete dependency must not be issued
+  // as a current controlled procedure. The API intentionally blocks this export.
+  expect(supersededProgramExport.status()).toBe(409)
 
   const [productsA, productsB] = await Promise.all([
     apiGet<EngineeringProductListRead>(request, `/wells/${encodeURIComponent(wellA.well_id)}/engineering-products`),

@@ -282,7 +282,7 @@ async def test_versioned_program_and_procedure_review_export_and_stale_link(clie
     # Even while the historical revision retains its approval record, a newer draft means
     # it is not the current program. The old procedure stays readable but cannot be issued.
     pending = await client.get(procedure_path, headers=headers("engineer"))
-    assert pending.status_code == 200 and pending.json()["linked_program_current_state"] == "missing"
+    assert pending.status_code == 200 and pending.json()["linked_program_current_state"] == "approved" and pending.json()["linked_program_eligibility"] == "ineligible"
     assert (await client.get(procedure_path + "/exports/json", headers=headers("engineer"))).status_code == 409
     rejected_old_link = await client.post(f"/api/v1/wells/{well_id}/engineering-products", json=procedure_body, headers=headers("engineer"))
     assert rejected_old_link.status_code == 409, rejected_old_link.text
@@ -944,7 +944,7 @@ async def test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validat
         persisted.wellbore_id = second.json()["id"]
         await session.commit()
     readback = await client.get(f"/api/v1/engineering-products/{artifact['id']}", headers=headers("engineer"))
-    assert readback.status_code == 200 and readback.json()["linked_program_current_state"] == "missing"
+    assert readback.status_code == 200 and readback.json()["linked_program_current_state"] == "scope_mismatch"
     exported = await client.get(f"{path}/exports/json", headers=headers("engineer"))
     # Missing or cross-scope program links must not produce a controlled procedure export.
     assert exported.status_code == 409, exported.text
@@ -1437,3 +1437,68 @@ async def test_well_design_program_links_sections_and_trajectory_and_refreshes_s
     cross = await client.post(f"/api/v1/wells/{foreign_well}/engineering-products/generate-well-design-draft",
         headers=headers("engineer"), json={"title": "Forbidden", "wellbore_id": foreign_bore, "trajectory_id": trajectory["id"]})
     assert cross.status_code in {404, 422}, cross.text
+
+
+async def test_historical_program_identity_is_distinct_from_current_eligibility(client, db):
+    """A real approval chain retains its historical identity without granting export authority."""
+    from drillai.db.models import ArtifactVersion
+    from drillai.documents.scope import DocumentScope
+    from drillai.engineering.service import EngineeringProductService
+
+    project, well, bore, section = await _create_well(client, name="Historical eligibility")
+    created = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+        json={"kind": "program", "title": "Historical program", "project_id": project,
+              "wellbore_id": bore, "payload": _program_payload(section)})
+    assert created.status_code == 201, created.text
+    program = created.json()
+    await _approve(client, program["artifact"]["id"], program["version"]["id"])
+    created_proc = await client.post(f"/api/v1/wells/{well}/engineering-products", headers=headers("engineer"),
+        json={"kind": "procedure", "title": "Historical procedure", "project_id": project,
+              "wellbore_id": bore, "payload": _procedure_payload(),
+              "linked_program_version_id": program["version"]["id"]})
+    assert created_proc.status_code == 201, created_proc.text
+    procedure = created_proc.json()
+    await _approve(client, procedure["artifact"]["id"], procedure["version"]["id"])
+    path = f"/api/v1/engineering-products/{procedure['artifact']['id']}/versions/{procedure['version']['id']}"
+    saved_link = procedure["version"]["validation_summary"]["linked_program"]
+    initial = (await client.get(path, headers=headers("engineer"))).json()
+    assert (initial["linked_program_current_state"], initial["linked_program_eligibility"]) == ("approved", "eligible")
+    new_program = await client.post(f"/api/v1/engineering-products/{program['artifact']['id']}/versions",
+        headers=headers("engineer"), json={"expected_current_version": 1, "change_reason": "Change fixture program",
+        "payload": {**_program_payload(section), "purpose": "Revised synthetic program"}})
+    assert new_program.status_code == 201, new_program.text
+    pending = (await client.get(path, headers=headers("engineer"))).json()
+    assert (pending["linked_program_current_state"], pending["linked_program_eligibility"]) == ("approved", "ineligible")
+    assert pending["linked_program_eligibility_reason"] == "revision_not_current"
+    assert (await client.get(path + "/exports/json", headers=headers("engineer"))).status_code == 409
+    await _approve(client, program["artifact"]["id"], new_program.json()["version"]["id"])
+    historical = (await client.get(path, headers=headers("engineer"))).json()
+    assert historical["linked_program"] == saved_link
+    assert (historical["linked_program_current_state"], historical["linked_program_eligibility"]) == ("superseded", "ineligible")
+    assert historical["linked_program_eligibility_reason"] == "program_not_approved"
+    bad = await client.post(f"/api/v1/engineering-products/{procedure['artifact']['id']}/versions",
+        headers=headers("engineer"), json={"expected_current_version": 1, "change_reason": "Old link",
+        "payload": _procedure_payload(), "linked_program_version_id": program["version"]["id"]})
+    assert bad.status_code == 409, bad.text
+    rebind = await client.post(f"/api/v1/engineering-products/{procedure['artifact']['id']}/versions",
+        headers=headers("engineer"), json={"expected_current_version": 1, "change_reason": "Explicit relink",
+        "payload": _procedure_payload(), "linked_program_version_id": new_program.json()["version"]["id"]})
+    assert rebind.status_code == 201, rebind.text
+    assert rebind.json()["version"]["state"] == "draft"
+    await _approve(client, procedure["artifact"]["id"], rebind.json()["version"]["id"])
+    historical = (await client.get(path, headers=headers("engineer"))).json()
+    assert historical["version"]["state"] == "superseded" and historical["linked_program"] == saved_link
+    assert historical["linked_program_current_state"] == "superseded"
+    assert (await client.get(path + "/exports/json", headers=headers("engineer"))).status_code == 409
+    newpath = f"/api/v1/engineering-products/{procedure['artifact']['id']}/versions/{rebind.json()['version']['id']}"
+    assert (await client.get(newpath + "/exports/json", headers=headers("engineer"))).status_code == 200
+    async with db.session_factory() as session:
+        service = EngineeringProductService(session, org_id=program["artifact"]["org_id"])
+        scope = DocumentScope(project_id=project, well_id=well, wellbore_id=bore)
+        assert await service._historical_program_state({**saved_link, "version_id": "nonexistent"}, scope) == "missing"
+        assert await service._historical_program_state({**saved_link, "content_hash": "invalid"}, scope) == "corrupt"
+        stored = (await session.execute(select(ArtifactVersion).where(ArtifactVersion.id == program["version"]["id"]))).scalar_one()
+        stored.payload = {**stored.payload, "purpose": "tampered"}
+        await session.flush()
+        assert await service._historical_program_state(saved_link, scope) == "corrupt"
+        await session.rollback()

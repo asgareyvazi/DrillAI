@@ -286,12 +286,13 @@ async def test_stale_architecture_propagates_to_linked_procedure(client):
     proc_path = f"/api/v1/engineering-products/{proc['artifact']['id']}/versions/{proc['version']['id']}"
     # Casing grade is not an architecture geometry field, but it is a well-design dependency.
     assert (await client.patch(path, headers=auth, json={"casing_grade": "Synthetic changed grade"})).status_code == 200
-    assert (await client.get(proc_path, headers=auth)).json()["linked_program_current_state"] == "missing"
+    assert (await client.get(proc_path, headers=auth)).json()["linked_program_current_state"] == "approved"
     assert (await client.get(proc_path + "/exports/json", headers=auth)).status_code == 409
     assert (await client.patch(path, headers=auth, json={"casing_grade": None})).status_code == 200
     assert (await client.patch(path, headers=auth, json={"hole_diameter_si": 0.23})).status_code == 200
     detail = await client.get(proc_path, headers=auth)
-    assert detail.status_code == 200 and detail.json()["linked_program_current_state"] == "missing"
+    assert detail.status_code == 200 and detail.json()["linked_program_current_state"] == "approved"
+    assert detail.json()["linked_program_eligibility_reason"] == "source_stale_or_integrity_unverified"
     assert (await client.get(proc_path + "/exports/json", headers=auth)).status_code == 409
     validation = await client.post(proc_path + "/validate", headers=auth)
     assert validation.status_code == 200 and validation.json()["validation"]["state"] == "blocked"

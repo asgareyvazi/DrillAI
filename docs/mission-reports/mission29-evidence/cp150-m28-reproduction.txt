@@ -1,0 +1,50 @@
+
+> drillai-frontend@0.1.0 e2e:cp150
+> node scripts/run-e2e.mjs --config=playwright.cp150.config.ts
+
+[WebServer] {"ts": "2026-12-05T06:44:56.394147+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 16, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer] 6:44:57 AM [vite] (client) Re-optimizing dependencies because vite config has changed
+[WebServer]
+[WebServer]   VITE v6.4.5  ready in 470 ms
+[WebServer]
+[WebServer]   ➜  Local:   http://127.0.0.1:5209/
+
+Running 1 test using 1 worker
+
+[WebServer] {"ts": "2026-12-05T06:45:12.987607+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "daily report 'ddr_01M92F66GD5XAT4HXM2EN7HEAA' not found", "request_id": "req_01M92F674PMZ3K83W0NXMNKJ9F", "http_path": "/api/v1/wells/wel_01M92F5G9TFXETNG2Z2Q25DHKW/daily-reports/ddr_01M92F66GD5XAT4HXM2EN7HEAA", "http_method": "GET", "code": "platform.not_found", "path": "/api/v1/wells/wel_01M92F5G9TFXETNG2Z2Q25DHKW/daily-reports/ddr_01M92F66GD5XAT4HXM2EN7HEAA"}
+[WebServer] {"ts": "2026-12-05T06:45:46.255536+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program's scope does not cover the procedure scope", "request_id": "req_01M92F77M92A40N473M0BTY5K7", "http_path": "/api/v1/wells/wel_01M92F5G9TFXETNG2Z2Q25DHKW/engineering-products", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M92F5G9TFXETNG2Z2Q25DHKW/engineering-products"}
+  ✘  1 [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells (54.1s)
+
+
+  1) [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells
+
+    Error: expect(received).toBe(expected) // Object.is equality
+
+    Expected: "superseded"
+    Received: "missing"
+
+      897 |     content_hash: programA.version.content_hash,
+      898 |   })
+    > 899 |   expect(pinnedProcedureARevision1BeforeReplacement.linked_program_current_state).toBe('superseded')
+          |                                                                                   ^
+      900 |   expect(pinnedProcedureARevision1BeforeReplacement.linked_program).toEqual(
+      901 |     procedureA.version.validation_summary.linked_program,
+      902 |   )
+        at /tmp/drillai-m29-1796452484/m28-baseline/frontend/e2e/cp150-two-well-pilot.spec.ts:899:83
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261205064443187-8291feda-a8eb-44e7-bdc3-0ef1845bec3f/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .e2e-cp150-results-20261205064443187-8291feda-a8eb-44e7-bdc3-0ef1845bec3f/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261205064443187-8291feda-a8eb-44e7-bdc3-0ef1845bec3f/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/trace.zip
+    Usage:
+
+        npx playwright show-trace .e2e-cp150-results-20261205064443187-8291feda-a8eb-44e7-bdc3-0ef1845bec3f/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells

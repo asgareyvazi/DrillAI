@@ -454,6 +454,7 @@ async def get_engineering_product(
     artifact = await service.get(artifact_id)
     version = await service.get_current_version(artifact)
     linked_snapshot, linked_state = await service.linked_program_state(version)
+    eligibility, eligibility_reason = await service.linked_program_eligibility(version)
     history = await service.approval_history_for_version(version)
     approval = history[0] if history else None
     return {
@@ -461,6 +462,8 @@ async def get_engineering_product(
         "current_version": _version_json(version),
         "linked_program": linked_snapshot,
         "linked_program_current_state": linked_state,
+        "linked_program_eligibility": eligibility,
+        "linked_program_eligibility_reason": eligibility_reason,
         "approval_request": _approval_json(approval) if approval else None,
         "approval_history": [_approval_json(item) for item in history],
     }
@@ -492,6 +495,7 @@ async def get_engineering_product_version(
     artifact = await service.get(artifact_id)
     version = await service.get_version(artifact, version_id)
     linked_snapshot, linked_state = await service.linked_program_state(version)
+    eligibility, eligibility_reason = await service.linked_program_eligibility(version)
     history = await service.approval_history_for_version(version)
     approval = history[0] if history else None
     design_current = None
@@ -509,6 +513,8 @@ async def get_engineering_product_version(
         "well_design_missing_basis": missing_design_basis(version.payload or {}) if design_current is not None else [],
         "linked_program": linked_snapshot,
         "linked_program_current_state": linked_state,
+        "linked_program_eligibility": eligibility,
+        "linked_program_eligibility_reason": eligibility_reason,
         "approval_request": _approval_json(approval) if approval else None,
         "approval_history": [_approval_json(item) for item in history],
     }

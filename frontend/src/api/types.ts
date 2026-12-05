@@ -1604,7 +1604,7 @@ export interface EngineeringProductValidation {
   engine_finding_count: number
   engine_run_snapshots: Array<Record<string, unknown>>
   attached_engine_findings_fingerprint: string
-  linked_program_state: EngineeringProductState | 'missing' | null
+  linked_program_state: EngineeringProductState | 'ineligible' | 'missing' | null
   field_acceptance: 'not_established'
   findings: EngineeringProductFinding[]
   finding_ids?: string[]
@@ -1686,7 +1686,9 @@ export interface EngineeringProductDetail {
   artifact: EngineeringProductArtifact
   current_version: EngineeringProductVersion
   linked_program: Record<string, unknown> | null
-  linked_program_current_state: EngineeringProductState | 'missing' | null
+  linked_program_current_state: EngineeringProductState | 'missing' | 'corrupt' | 'scope_mismatch' | null
+  linked_program_eligibility: 'eligible' | 'ineligible' | null
+  linked_program_eligibility_reason: 'missing' | 'corrupt' | 'scope_mismatch' | 'program_not_approved' | 'revision_not_current' | 'source_stale_or_integrity_unverified' | null
   approval_request: EngineeringProductApproval | null
   approval_history?: EngineeringProductApproval[]
 }
@@ -1698,7 +1700,9 @@ export interface EngineeringProductVersionDetail {
   architecture_current?: boolean | null
   well_design_missing_basis?: string[]
   linked_program: Record<string, unknown> | null
-  linked_program_current_state: EngineeringProductState | 'missing' | null
+  linked_program_current_state: EngineeringProductState | 'missing' | 'corrupt' | 'scope_mismatch' | null
+  linked_program_eligibility: 'eligible' | 'ineligible' | null
+  linked_program_eligibility_reason: 'missing' | 'corrupt' | 'scope_mismatch' | 'program_not_approved' | 'revision_not_current' | 'source_stale_or_integrity_unverified' | null
   approval_request: EngineeringProductApproval | null
   approval_history?: EngineeringProductApproval[]
 }

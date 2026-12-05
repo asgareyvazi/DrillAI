@@ -345,8 +345,7 @@ class EngineeringProductService:
         linked_snapshot = summary.get("linked_program")
         linked_program_state = None
         if isinstance(linked_snapshot, dict):
-            linked_version = await self._get_linked_program_version(linked_snapshot, scope)
-            linked_program_state = linked_version.state if linked_version else "missing"
+            linked_program_state = await self._historical_program_state(linked_snapshot, scope)
         return {
             "source_lineage": current_lineage,
             "linked_program": linked_snapshot,
@@ -376,7 +375,7 @@ class EngineeringProductService:
         linked_state: str | None = None
         if linked_snapshot:
             linked_version = await self._get_linked_program_version(linked_snapshot, scope, lock_sources=True)
-            linked_state = linked_version.state if linked_version else "missing"
+            linked_state = linked_version.state if linked_version else "ineligible"
         engine_findings, engine_snapshots = await self._engine_validation_data(artifact, version, source_lineage, lock_sources=True)
         attached_engine_findings = await self.engine_findings(version)
         attached_engine_fingerprint = self._engine_row_fingerprint(attached_engine_findings)
@@ -803,7 +802,7 @@ class EngineeringProductService:
         current_linked_state = None
         if linked_snapshot:
             linked_version = await self._get_linked_program_version(linked_snapshot, scope, lock_sources=True)
-            current_linked_state = linked_version.state if linked_version else "missing"
+            current_linked_state = linked_version.state if linked_version else "ineligible"
         current_engine_findings, current_engine_snapshots = await self._engine_validation_data(
             artifact, version, current_lineage, lock_sources=True
         )
@@ -1142,8 +1141,33 @@ class EngineeringProductService:
             project_id=artifact.project_id, well_id=artifact.well_id, wellbore_id=artifact.wellbore_id,
             section_id=artifact.section_id, operation_id=artifact.operation_id,
         )
-        linked_version = await self._get_linked_program_version(snapshot, scope)
-        return snapshot, linked_version.state if linked_version else "missing"
+        return snapshot, await self._historical_program_state(snapshot, scope)
+
+    async def linked_program_eligibility(self, version: ArtifactVersion) -> tuple[str | None, str | None]:
+        """Observational status only; mutations recheck eligibility under source locks."""
+        snapshot = (version.validation_summary or {}).get("linked_program")
+        if not isinstance(snapshot, dict):
+            return None, None
+        procedure = await self.get(version.artifact_id)
+        scope = DocumentScope(project_id=procedure.project_id, well_id=procedure.well_id,
+                              wellbore_id=procedure.wellbore_id, section_id=procedure.section_id,
+                              operation_id=procedure.operation_id)
+        historical = await self._historical_program_state(snapshot, scope)
+        if historical in {"missing", "corrupt", "scope_mismatch"}:
+            return "ineligible", historical
+        if historical != "approved":
+            return "ineligible", "program_not_approved"
+        artifact = (await self.session.execute(select(Artifact).where(
+            Artifact.id == snapshot.get("artifact_id"), Artifact.org_id == self.org_id,
+            Artifact.kind == "program").execution_options(populate_existing=True))).scalar_one_or_none()
+        if artifact is None:
+            return "ineligible", "missing"
+        if artifact.current_version != snapshot.get("version"):
+            return "ineligible", "revision_not_current"
+        if artifact.status != "approved":
+            return "ineligible", "program_not_approved"
+        eligible = await self._get_linked_program_version(snapshot, scope)
+        return ("eligible", None) if eligible else ("ineligible", "source_stale_or_integrity_unverified")
 
     async def approval_history_for_version(self, version: ArtifactVersion) -> list[ApprovalRequest]:
         """Return this tenant's complete review history for the exact revision."""
@@ -1253,17 +1277,17 @@ class EngineeringProductService:
                 "the linked program's scope does not cover the procedure scope",
                 details={"program_id": linked_artifact.id},
             )
+        if linked_version.state != "approved":
+            raise Conflict(
+                "a controlled procedure can link only to an approved drilling-program revision",
+                details={"version_id": linked_version.id, "state": linked_version.state},
+            )
         current = await self._get_linked_program_version(
             {"artifact_id": linked_artifact.id, "version_id": linked_version.id, "content_hash": linked_version.content_hash},
             expected_scope, lock_sources=True,
         )
         if current is None:
             raise Conflict("the linked program is not the current approved revision, or its source basis is stale")
-        if linked_version.state != "approved":
-            raise Conflict(
-                "a controlled procedure can link only to an approved drilling-program revision",
-                details={"version_id": linked_version.id, "state": linked_version.state},
-            )
         return {
             "artifact_id": linked_artifact.id,
             "version_id": linked_version.id,
@@ -1283,6 +1307,42 @@ class EngineeringProductService:
             getattr(program, field) is None or getattr(program, field) == getattr(procedure_scope, field)
             for field in ("project_id", "well_id", "wellbore_id", "section_id", "operation_id")
         )
+
+    async def _historical_program_state(self, snapshot: dict[str, Any], scope: DocumentScope) -> str:
+        """Resolve the exact tenant-scoped historical identity without demanding freshness.
+
+        The stored fingerprint checks the revision and its recorded lineage; it does not
+        assert that referenced sources are still available/current or tamper-proof.
+        """
+        version_id, artifact_id = snapshot.get("version_id"), snapshot.get("artifact_id")
+        if not isinstance(version_id, str) or not isinstance(artifact_id, str):
+            return "corrupt"
+        row = (await self.session.execute(
+            select(ArtifactVersion, Artifact).join(Artifact, Artifact.id == ArtifactVersion.artifact_id)
+            .where(ArtifactVersion.id == version_id, ArtifactVersion.artifact_id == artifact_id,
+                   ArtifactVersion.org_id == self.org_id, Artifact.org_id == self.org_id,
+                   Artifact.kind == "program").execution_options(populate_existing=True)
+        )).one_or_none()
+        if row is None:
+            return "missing"
+        version, artifact = row
+        if not self._program_scope_applies(artifact, scope):
+            return "scope_mismatch"
+        summary = version.validation_summary or {}
+        if not isinstance(summary, dict):
+            return "corrupt"
+        try:
+            expected = self._content_hash(schema_key=version.schema_key, schema_version=version.schema_version,
+                                          payload=version.payload or {},
+                                          source_lineage=summary.get("source_lineage") or [],
+                                          linked_program=summary.get("linked_program"))
+            if (SCHEMA_KEYS.get("program") != (version.schema_key, version.schema_version)
+                    or summary.get("linked_program") or not version.content_hash
+                    or version.content_hash != snapshot.get("content_hash") or expected != version.content_hash):
+                return "corrupt"
+        except (TypeError, ValueError):
+            return "corrupt"
+        return version.state
 
     async def _get_linked_program_version(
         self, snapshot: dict[str, Any], scope: DocumentScope, *, lock_sources: bool = False,

@@ -30456,6 +30456,7 @@
   ],
   "mission27_note": "Workflow status PARTIAL, not engineering, independent, field, vendor, customer, deployment or regulatory qualification.",
   "mission28_note": "PARTIAL: program refresh/rebinding and stale procedure checks improved; complete engineering workflow and independent/field qualification remain NOT_ACCEPTED.",
+  "mission29_note": "PARTIAL / NOT_ACCEPTED: historical program revision identity is distinct from present eligibility; multi-annulus and multidisciplinary integrated design remain incomplete.",
   "notes": [
     "Status is deliberately conservative and does not imply independent, field, vendor or customer validation.",
     "Registry metadata is self-declared. The source-linked historical examples are not a complete history audit.",
@@ -30465,11 +30466,10 @@
     {
       "id": "wellbore.capacity.workspace",
       "missing": [
-        "authenticated source-linked declaration review",
-        "design revisions",
-        "review",
-        "comparison",
-        "report"
+        "approved architecture and design workflow",
+        "complete multi-annulus model",
+        "independent design qualification",
+        "complete engineering reports"
       ],
       "status": "PARTIAL",
       "ui": "frontend/src/pages/engineering/CirculationWorkspace.tsx"
