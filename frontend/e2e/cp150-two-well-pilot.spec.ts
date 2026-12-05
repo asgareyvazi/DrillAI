@@ -1275,13 +1275,20 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
       await page.getByRole('button', { name: 'Calculate and save run' }).click()
       const calculation = await runResponse
       expect(calculation.status()).toBe(200)
-      const body = await calculation.json() as { engine_run_id: string; result: { annulus_volume_si: number; string_displacement_si: number; string_buoyed_weight_si: number } }
+      const body = await calculation.json() as { engine_run_id: string; engine_key: string; engine_version: string; result: { annulus_volume_si: number; string_displacement_si: number; string_buoyed_weight_si: number } }
+      expect(body.engine_key).toBe('wellbore.capacity')
+      expect(body.engine_version).toBe('1.5.0')
       expect(body.result.annulus_volume_si).toBeCloseTo(Math.PI / 4 * ((0.18 ** 2 - 0.1 ** 2) * 100 + (0.19 ** 2 - 0.1 ** 2) * 100), 8)
       const displacement = Math.PI / 4 * (0.1 ** 2 - 0.08 ** 2) * 200
       expect(body.result.string_displacement_si).toBeCloseTo(displacement, 8)
       expect(body.result.string_buoyed_weight_si).toBeCloseTo((20 * 200 - 1000 * displacement) * 9.80665, 6)
-      await expect(page.getByText(body.engine_run_id, { exact: false })).toBeVisible()
-      await expect(page.getByRole('table', { name: 'Capacity by depth interval' })).toContainText('casing/drillpipe')
+      const resultPanel = page.getByRole('region', { name: 'Calculation result', exact: true })
+      await expect(resultPanel.getByText(`${body.engine_run_id} · wellbore.capacity v1.5.0`, { exact: true })).toBeVisible()
+      await expect(resultPanel.getByRole('table', { name: 'Capacity by depth interval' })).toContainText('casing/drillpipe')
+      // Selecting from history discards the live response and renders the persisted record.
+      await page.getByLabel('Run history').selectOption(body.engine_run_id)
+      await expect(resultPanel.getByText(`${body.engine_run_id} · wellbore.capacity v1.5.0`, { exact: true })).toBeVisible()
+      await expect(resultPanel.getByRole('table', { name: 'Capacity by depth interval' })).toContainText('casing/drillpipe')
       // Persist the same scoped geometry as a draft revision, then use its source-linked run.
       await page.getByLabel('New draft title').fill('Synthetic linked architecture')
       const saveArchitecture = waitForApiResponse(page, 'POST', `/api/v1/wells/${fixture.well_id}/well-architectures`)

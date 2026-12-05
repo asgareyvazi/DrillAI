@@ -131,3 +131,7 @@ First functional implementation remains UNKNOWN, even where a path addition is t
 ## Mission 29 — historical program identity (PARTIAL)
 
 A procedure now displays the exact pinned program revision state separately from current link eligibility and an actionable reason. A newer draft does not change an approved historical revision into a missing record; superseded, corrupt, missing and cross-scope records are distinguished. A current controlled export still fails closed on ineligible links. The existing real two-well pilot covers explicit re-linking and scope rejection. This is not multi-annulus engineering, complete design or field qualification. See [Mission 29](mission-reports/MISSION29-REPORT-EN.md). The preceding 18-area historical table and all 22 domain gap/dependency/acceptance rows remain open; earliest-functional dates remain UNKNOWN.
+
+## Mission 30 — conflict protection (PARTIAL)
+
+Source refresh rejects a conflicting quantity rather than silently selecting a known master value; the client must reconcile it explicitly. The synthetic two-well pilot also selects the persisted run from history and checks its exact identity inside a named result region. Full field-level resolution and multi-annulus design remain open. [Report](mission-reports/MISSION30-REPORT-EN.md). The 18-area history, 22-domain dependency table and 16-engine index are retained without promotion.

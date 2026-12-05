@@ -30457,6 +30457,7 @@
   "mission27_note": "Workflow status PARTIAL, not engineering, independent, field, vendor, customer, deployment or regulatory qualification.",
   "mission28_note": "PARTIAL: program refresh/rebinding and stale procedure checks improved; complete engineering workflow and independent/field qualification remain NOT_ACCEPTED.",
   "mission29_note": "PARTIAL / NOT_ACCEPTED: historical program revision identity is distinct from present eligibility; multi-annulus and multidisciplinary integrated design remain incomplete.",
+  "mission30_note": "PARTIAL / NOT_ACCEPTED: source refresh now rejects replacement of submitted conflicting quantities with known master values; complete field-level reconciliation, physical multi-annulus and deployed OCR acceptance remain open.",
   "notes": [
     "Status is deliberately conservative and does not imply independent, field, vendor or customer validation.",
     "Registry metadata is self-declared. The source-linked historical examples are not a complete history audit.",

@@ -1415,6 +1415,21 @@ async def test_well_design_program_links_sections_and_trajectory_and_refreshes_s
         return value
 
     revised_payload = editable(version["payload"])
+    # Retain incompatible observations: a refresh must not silently select master data.
+    conflicted_payload = copy.deepcopy(revised_payload)
+    conflicted_payload["sections"][0]["hole_diameter"] = {
+        "state": "conflicting", "dimension": "length", "reason": "Synthetic conflicting sources",
+        "observations": [
+            {"value": 0.216, "unit": "m", "source_kind": "operator_entered"},
+            {"value": 0.217, "unit": "m", "source_kind": "operator_entered"},
+        ],
+    }
+    conflict = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+        json={"expected_current_version": 1, "change_reason": "Refresh conflicting source", "payload": conflicted_payload,
+              "refresh_well_design": True})
+    assert conflict.status_code == 409, conflict.text
+    assert conflict.json()["error"]["details"]["field"] == "hole_diameter"
+    assert (await client.get(version_path, headers=headers("engineer"))).json()["version"]["version"] == 1
     revised_payload["objectives"] = [{"sequence": 1, "statement": "Synthetic plan only"}]
     revised_payload["risks"] = [{"sequence": 1, "hazard": "Synthetic manual note", "contingency": "Review"}]
     revised = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),

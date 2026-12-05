@@ -669,9 +669,12 @@ async def _refresh_program_well_design(
         target = body["sections"][index]
         for key in ("hole_diameter", "planned_md_from", "planned_md_to", "mud_density_min", "mud_density_max"):
             before, after = target.get(key), source.get(key)
-            if isinstance(before, dict) and before.get("state") == "known" and before.get("source_kind") != "well_section":
+            if isinstance(before, dict) and (
+                before.get("state") == "conflicting"
+                or (before.get("state") == "known" and before.get("source_kind") != "well_section")
+            ):
                 if after and after.get("state") == "known":
-                    raise Conflict("refresh would overwrite an independently authored section value; reconcile it explicitly", details={"section_id": section.id, "field": key})
+                    raise Conflict("refresh would overwrite an independently authored or conflicting section value; reconcile it explicitly", details={"section_id": section.id, "field": key})
                 continue
             target[key] = after
     if trajectory and run:
