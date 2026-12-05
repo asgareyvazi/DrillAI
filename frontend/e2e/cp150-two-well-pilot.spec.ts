@@ -1282,7 +1282,7 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
       const displacement = Math.PI / 4 * (0.1 ** 2 - 0.08 ** 2) * 200
       expect(body.result.string_displacement_si).toBeCloseTo(displacement, 8)
       expect(body.result.string_buoyed_weight_si).toBeCloseTo((20 * 200 - 1000 * displacement) * 9.80665, 6)
-      const resultPanel = page.getByRole('region', { name: 'Calculation result', exact: true })
+      const resultPanel = page.getByRole('region', { name: 'Saved run result', exact: true })
       await expect(resultPanel.getByText(`${body.engine_run_id} · wellbore.capacity v1.5.0`, { exact: true })).toBeVisible()
       await expect(resultPanel.getByRole('table', { name: 'Capacity by depth interval' })).toContainText('casing/drillpipe')
       // Selecting from history discards the live response and renders the persisted record.
