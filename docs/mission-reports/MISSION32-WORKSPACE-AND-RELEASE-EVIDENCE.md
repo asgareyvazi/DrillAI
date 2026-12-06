@@ -18,3 +18,7 @@ Those 169 ignored files were individually compared against the Mission 31 precom
 ## Mandatory independent post-push check (open)
 
 Record exact commit and remote branch tip, protected `origin/main`, `git status --porcelain`, every untracked and ignored path with SHA-256/size/mode and classification, all 28 protected records and 24 inherited artifacts against the initial evidence, all worktrees and process state, exact-SHA CI run IDs/jobs/attempts, and any anomalies. Do not delete unknown files, alter protected records, or infer passing CI. The release remains NOT_ACCEPTED even if unrelated jobs pass while CP135 and the full engineering acceptance remain unmet.
+
+## First pushed increment and PostgreSQL correction
+
+CI [47624804284](https://github.com/asgareyvazi/DrillAI/actions/runs/47624804284) for `9e4385b2ba927c5ff782ea566f331820190ca84d` was still in progress when recorded; its backend-test and unchanged deployed CP135 steps had failed. A locally reproduced shared-PostgreSQL pollution broke the following migration test. The circulation test was moved to its own temporary server; the combined regression passed 11 cases. The CI logs were unavailable at the time of observation, so do not claim the local reproduction explains every CI failure. See [interim job state](mission32-evidence/ci-first-run-interim.json), [local reproduction](mission32-evidence/pg-isolation-reproduction.txt) and [local correction](mission32-evidence/pg-isolation-fixed.txt). This correction needs its own exact-SHA CI and independent final inventory.

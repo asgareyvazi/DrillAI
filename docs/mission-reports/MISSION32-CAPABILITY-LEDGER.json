@@ -394,5 +394,15 @@
     "docs/ENGINEERING_CAPABILITY_CATALOGUE.json",
     "docs/mission-reports/MISSION31-REPORT-EN.md",
     "docs/mission-reports/MISSION32-REPORT-EN.md"
-  ]
+  ],
+  "first_increment_ci": {
+    "sha": "9e4385b2ba927c5ff782ea566f331820190ca84d",
+    "run": "https://github.com/asgareyvazi/DrillAI/actions/runs/47624804284",
+    "interim_failed_steps": [
+      "Backend tests (SQLite + embedded PostgreSQL)",
+      "Deployment-image CP135 OCR quality"
+    ],
+    "local_postgres_isolation_defect": "reproduced and corrected in subsequent commit",
+    "final_failure_log": "NOT_YET_AVAILABLE"
+  }
 }

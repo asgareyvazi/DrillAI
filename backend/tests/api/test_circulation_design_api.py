@@ -177,21 +177,27 @@ async def test_scoped_physical_sample_assembly_survey_run_and_staleness(client, 
 
 
 @pytest.mark.postgres
-async def test_postgres_competing_fluid_revisions_have_one_winner(postgres_url):
+async def test_postgres_competing_fluid_revisions_have_one_winner(postgres_url, tmp_path):
     """Two independent HTTP transactions contend on one exact source revision."""
     import asyncio
 
     import httpx
+    import pgserver
 
     from drillai.api.app import _warm_registries, create_app
     from drillai.core.config import Settings
 
+    # Keep the session-scoped PostgreSQL fixture untouched for subsequent migration tests.
+    data_dir = tmp_path / "circulation-postgres"
+    data_dir.mkdir()
+    server = pgserver.get_server(str(data_dir))
+    isolated_url = server.get_uri().replace("postgresql://", "postgresql+asyncpg://")
     app = create_app(
         Settings(
             _env_file=None,
             environment="test",
             auth_enabled=False,
-            database_url=postgres_url,
+            database_url=isolated_url,
             blob_backend="memory",
             scheduler_enabled=False,
         )
@@ -251,3 +257,4 @@ async def test_postgres_competing_fluid_revisions_have_one_winner(postgres_url):
             await test_scoped_physical_sample_assembly_survey_run_and_staleness(http, app.state.database)
     finally:
         await app.state.database.dispose()
+        server.cleanup()
