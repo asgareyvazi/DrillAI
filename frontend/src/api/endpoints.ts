@@ -17,7 +17,7 @@
  */
 
 import { api, expect } from './client'
-import { engineRunEnvelope } from './engineRun'
+import { architectureRunEnvelope, engineRunEnvelope } from './engineRun'
 import type {
   AdvisorAnswer,
   AdvisorQuestionCatalogue,
@@ -315,7 +315,7 @@ export interface SectionUpdatePayload {
 
 export interface ArchitectureRecord {
   artifact: { id: string; title: string; current_version: number }
-  version: { id: string; version: number; state: string; content_hash: string; payload: { capacity_inputs: Record<string, unknown>; section_links: Array<{ element_index: number; section_id: string; kind: 'hole' | 'casing' }> } }
+  version: { id: string; version: number; state: string; content_hash: string; payload: { capacity_inputs?: Record<string, unknown>; physical_inputs?: Record<string, unknown>; section_links: Array<{ element_index: number; section_id: string; kind: 'hole' | 'casing' }> } }
   changed_sources: Array<{ section_id: string; element_index: number; kind: string; reason: string; fields: Array<{ field: string; before: number | null; after: number | null }> }>
   is_current_revision: boolean
   runs: EngineRunListItem[]
@@ -327,7 +327,7 @@ export const drillingApi = {
   architectureRevisions: (id: string, signal?: AbortSignal) => api.get<{ items: ArchitectureRecord[]; total: number; limit: number }>(`/well-architectures/${enc(id)}/revisions`, { signal }),
   createArchitecture: (wellId: string, body: unknown) => api.post<ArchitectureRecord>(`/wells/${enc(wellId)}/well-architectures`, body),
   reviseArchitecture: (id: string, body: unknown) => api.post<ArchitectureRecord>(`/well-architectures/${enc(id)}/revisions`, body),
-  calculateArchitecture: (id: string, revision: string) => api.post<unknown>(`/well-architectures/${enc(id)}/revisions/${enc(revision)}/calculate`).then(engineRunEnvelope),
+  calculateArchitecture: (id: string, revision: string) => api.post<unknown>(`/well-architectures/${enc(id)}/revisions/${enc(revision)}/calculate`).then(architectureRunEnvelope),
   // ------------------------------------------------------------------ assets
   listWells: (
     params: { project_id?: string; field_id?: string; q?: string; limit?: number; offset?: number } = {},
@@ -754,6 +754,8 @@ export const drillingApi = {
       body,
       idempotencyHeader(idempotencyKey),
     ),
+  reconcileProgramSource: (artifactId: string, body: { expected_current_version: number; section_id: string; field: string; decision: 'observation' | 'master' | 'replacement' | 'unresolved'; reason: string; expected_master_value_si: number | null; observation_index?: number; replacement_value?: number; replacement_unit?: string }) =>
+    api.post<{ artifact: EngineeringProductArtifact; version: EngineeringProductVersion }>(`/engineering-products/${enc(artifactId)}/reconcile-source`, body),
   validateEngineeringProduct: (artifactId: string, versionId: string) =>
     api.post<{
       artifact: EngineeringProductArtifact

@@ -1,0 +1,2236 @@
+F...........s..F....F..FFFF........                                      [100%]
+=================================== FAILURES ===================================
+______ test_versioned_program_and_procedure_review_export_and_stale_link _______
+
+client = <httpx.AsyncClient object at 0x7f931bc94c50>
+db = <drillai.db.session.Database object at 0x7f931b3659d0>
+
+    async def test_versioned_program_and_procedure_review_export_and_stale_link(client, db):
+        project_id, well_id, wellbore_id, section_id = await _create_well(client)
+        payload = _program_payload(section_id)
+        create_body = {
+            "kind": "program",
+            "title": "  Synthetic program v1  ",
+            "code": " SYN-PROG-1 ",
+            "project_id": project_id,
+            "wellbore_id": wellbore_id,
+            "payload": payload,
+        }
+        create_headers = headers("engineer", **{"Idempotency-Key": "synthetic-program-create-v1"})
+        created = await client.post(
+            f"/api/v1/wells/{well_id}/engineering-products",
+            json=create_body,
+            headers=create_headers,
+        )
+        assert created.status_code == 201, created.text
+        created_json = created.json()
+        artifact = created_json["artifact"]
+        version = created_json["version"]
+        assert artifact["title"] == "Synthetic program v1"
+        assert artifact["code"] == "SYN-PROG-1"
+        assert version["schema_key"] == "drilling_program"
+        assert version["payload"]["sections"][0]["hole_diameter"]["value_si"] == pytest.approx(0.2159)
+        assert version["content_hash"]
+
+        replay = await client.post(
+            f"/api/v1/wells/{well_id}/engineering-products",
+            json=create_body,
+            headers=create_headers,
+        )
+        assert replay.status_code == 201, replay.text
+        assert replay.json()["artifact"]["id"] == artifact["id"]
+
+        export_before_validation = await client.get(
+            f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}/exports/json",
+            headers=headers("engineer"),
+        )
+        assert export_before_validation.status_code == 200, export_before_validation.text
+        exported = export_before_validation.json()
+        assert exported["revision"]["content_hash"] == version["content_hash"]
+        assert exported["revision"]["field_acceptance"] == "not_established"
+        assert exported["export_limits"]["operational_control"] == "not_available"
+
+        approved_v1 = await _approve(client, artifact["id"], version["id"])
+        assert approved_v1["version"]["state"] == "approved"
+        assert approved_v1["artifact"]["status"] == "approved"
+        assert approved_v1["version"]["content_hash"] == version["content_hash"]
+        markdown = await client.get(
+            f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}/exports/markdown",
+            headers=headers("engineer"),
+        )
+        assert markdown.status_code == 200, markdown.text
+        assert "Synthetic program v1" in markdown.text
+        assert "does not perform calculations" in markdown.text
+
+        procedure_body = {
+            "kind": "procedure",
+            "title": "Synthetic procedure",
+            "project_id": project_id,
+            "wellbore_id": wellbore_id,
+            "payload": _procedure_payload(),
+            "linked_program_version_id": version["id"],
+        }
+        procedure_response = await client.post(
+            f"/api/v1/wells/{well_id}/engineering-products",
+            json=procedure_body,
+            headers=headers("engineer", **{"Idempotency-Key": "synthetic-procedure-create-v1"}),
+        )
+        assert procedure_response.status_code == 201, procedure_response.text
+        procedure = procedure_response.json()
+        assert procedure["version"]["validation_summary"]["linked_program"]["version_id"] == version["id"]
+        assert (
+            procedure["version"]["validation_summary"]["linked_program"]["content_hash"]
+            == version["content_hash"]
+        )
+
+        # A new approved program supersedes v1. The procedure continues to name v1 exactly and is blocked
+        # until an author creates a new procedure revision with an explicit replacement reference.
+        revision_path = f"/api/v1/engineering-products/{artifact['id']}/versions"
+>       competing_revisions = await asyncio.gather(
+            client.post(
+                revision_path,
+                json={
+                    "expected_current_version": 1,
+                    "change_reason": "Synthetic concurrent candidate A; test exact-version supersession.",
+                    "payload": {**payload, "purpose": "Synthetic program revision candidate A; test data only."},
+                },
+                headers=headers("engineer", **{"Idempotency-Key": "synthetic-program-revision-v2-a"}),
+            ),
+            client.post(
+                revision_path,
+                json={
+                    "expected_current_version": 1,
+                    "change_reason": "Synthetic concurrent candidate B; test exact-version supersession.",
+                    "payload": {**payload, "purpose": "Synthetic program revision candidate B; test data only."},
+                },
+                headers=headers("engineer", **{"Idempotency-Key": "synthetic-program-revision-v2-b"}),
+            ),
+        )
+
+tests/api/test_engineering_products_api.py:263:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/applications.py:1199: in __call__
+    await self._native_telemetry(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:429: in __call__
+    await app(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/app.py:349: in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2809: in app
+    await route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:745: in app
+    raw_response = await run_endpoint_function(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:372: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/routers/engineering_products.py:1103: in revise_engineering_product
+    artifact, version = await service.revise(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <drillai.engineering.service.EngineeringProductService object at 0x7f9319ceb350>
+artifact_id = 'art_01M94Z44JWT8RSKQCRS8N198RR', expected_current_version = 1
+payload_model = DrillingProgramPayload(purpose='Synthetic program revision candidate A; test data only.', source_reconciliations=[], d...ewed design inputs.'], planned_duration=None, source_references=[])], source_references=[])], risks=[], assumptions=[])
+linked_program_version_id = None, linked_program_was_supplied = False
+change_reason = 'Synthetic concurrent candidate A; test exact-version supersession.'
+actor_id = 'usr_dev_engineer', allow_reconciliation_append = False
+
+    async def revise(
+        self,
+        *,
+        artifact_id: str,
+        expected_current_version: int,
+        payload_model: Any,
+        linked_program_version_id: str | None,
+        linked_program_was_supplied: bool,
+        change_reason: str,
+        actor_id: str,
+        allow_reconciliation_append: bool = False,
+    ) -> tuple[Artifact, ArtifactVersion]:
+        artifact = await self.get(artifact_id, for_update=True)
+        current = await self.get_current_version(artifact)
+        if artifact.current_version != expected_current_version:
+            raise Conflict(
+                "artifact changed since this draft was read",
+                details={
+                    "expected_current_version": expected_current_version,
+                    "actual_current_version": artifact.current_version,
+                },
+            )
+        if current.state == "in_review":
+            raise Conflict(
+                "reject the submitted revision before creating another one",
+                details={"version_state": current.state},
+            )
+        if artifact.status == "archived":
+            raise Conflict("archived engineering artifacts cannot be revised")
+        if not change_reason.strip():
+            raise ValidationFailed("a change reason is required for every new revision")
+        resolved_scope = DocumentScope(
+            project_id=artifact.project_id,
+            well_id=artifact.well_id,
+            wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id,
+            operation_id=artifact.operation_id,
+        )
+        now = utc_now()
+        normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        old_decisions = (current.payload or {}).get("source_reconciliations", [])
+        new_decisions = normalized.get("source_reconciliations", [])
+        if (not allow_reconciliation_append and new_decisions != old_decisions) or (
+            allow_reconciliation_append
+            and (new_decisions[:-1] != old_decisions or len(new_decisions) != len(old_decisions) + 1)
+        ):
+            raise ValidationFailed(
+                "source decision history can only be appended by the reconciliation workflow"
+            )
+>       if kind == "program" and not allow_reconciliation_append:
+           ^^^^
+E       NameError: name 'kind' is not defined
+
+src/drillai/engineering/service.py:285: NameError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-06T06:02:10.993480+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author/requester cannot perform the independent review", "request_id": "req_01M94Z44N5PG22ZXX0MAG7DG4Q", "http_path": "/api/v1/engineering-products/art_01M94Z44JWT8RSKQCRS8N198RR/versions/artv_01M94Z44JZGNG3XEPEPH2F8HBV/review", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z44JWT8RSKQCRS8N198RR/versions/artv_01M94Z44JZGNG3XEPEPH2F8HBV/review"}
+{"ts": "2026-12-06T06:02:11.016825+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author, submitter and reviewer must not decide their own review", "request_id": "req_01M94Z44P0YP4S8C56ARFX3XSF", "http_path": "/api/v1/engineering-products/art_01M94Z44JWT8RSKQCRS8N198RR/versions/artv_01M94Z44JZGNG3XEPEPH2F8HBV/decision", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z44JWT8RSKQCRS8N198RR/versions/artv_01M94Z44JZGNG3XEPEPH2F8HBV/decision"}
+{"ts": "2026-12-06T06:02:11.079982+00:00", "level": "ERROR", "logger": "drillai.api.app", "message": "unhandled error", "exception": "Traceback (most recent call last):\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py\", line 151, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/app.py\", line 349, in correlation\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 91, in __call__\n    await self.simple_response(scope, receive, send, request_headers=headers)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 149, in simple_response\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 79, in __call__\n    await responder(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 104, in __call__\n    await self.app(scope, receive, self.send_with_compression)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2809, in app\n    await route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1837, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2892, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1863, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1326, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 745, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 372, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py\", line 1103, in revise_engineering_product\n    artifact, version = await service.revise(\n                        ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/engineering/service.py\", line 285, in revise\n    if kind == \"program\" and not allow_reconciliation_append:\n       ^^^^\nNameError: name 'kind' is not defined", "path": "/api/v1/engineering-products/art_01M94Z44JWT8RSKQCRS8N198RR/versions"}
+------------------------------ Captured log call -------------------------------
+INFO     drillai.api.app:app.py:377 request rejected
+INFO     drillai.api.app:app.py:377 request rejected
+ERROR    drillai.api.app:app.py:411 unhandled error
+Traceback (most recent call last):
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/app.py", line 349, in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 372, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py", line 1103, in revise_engineering_product
+    artifact, version = await service.revise(
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/engineering/service.py", line 285, in revise
+    if kind == "program" and not allow_reconciliation_append:
+       ^^^^
+NameError: name 'kind' is not defined
+__ test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validation ___
+
+client = <httpx.AsyncClient object at 0x7f9313a78210>
+db = <drillai.db.session.Database object at 0x7f9318d86850>
+
+    async def test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validation(client, db):
+        project, well, bore, section = await _create_well(client, name="Legacy link revalidation")
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products",
+            headers=headers("engineer"),
+            json={
+                "kind": "program",
+                "title": "Legacy scoped program",
+                "project_id": project,
+                "wellbore_id": bore,
+                "payload": _program_payload(section),
+            },
+        )
+        assert created.status_code == 201, created.text
+        program = created.json()
+        await _approve(client, program["artifact"]["id"], program["version"]["id"])
+        procedure = await client.post(
+            f"/api/v1/wells/{well}/engineering-products",
+            headers=headers("engineer"),
+            json={
+                "kind": "procedure",
+                "title": "Legacy scoped procedure",
+                "project_id": project,
+                "wellbore_id": bore,
+                "payload": _procedure_payload(),
+                "linked_program_version_id": program["version"]["id"],
+            },
+        )
+        assert procedure.status_code == 201, procedure.text
+        artifact, version = procedure.json()["artifact"], procedure.json()["version"]
+        path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        valid = await client.post(f"{path}/validate", headers=headers("engineer"))
+        assert valid.status_code == 200 and valid.json()["validation"]["state"] in {"passed", "warnings"}
+        # Simulate a legacy, already-persisted mismatched link; the new authoring path rejects it.
+        second = await client.post(
+            f"/api/v1/wells/{well}/wellbores",
+            headers=headers("well_manager"),
+            json={"name": "Legacy other bore", "purpose": "sidetrack", "parent_wellbore_id": bore},
+        )
+        assert second.status_code == 201, second.text
+        async with db.session() as session:
+            persisted = (
+                await session.execute(select(Artifact).where(Artifact.id == artifact["id"]))
+            ).scalar_one()
+            persisted.wellbore_id = second.json()["id"]
+            await session.commit()
+        readback = await client.get(f"/api/v1/engineering-products/{artifact['id']}", headers=headers("engineer"))
+        assert readback.status_code == 200 and readback.json()["linked_program_current_state"] == "scope_mismatch"
+        exported = await client.get(f"{path}/exports/json", headers=headers("engineer"))
+        # Missing or cross-scope program links must not produce a controlled procedure export.
+        assert exported.status_code == 409, exported.text
+        detail = await client.get(path, headers=headers("engineer"))
+        assert (
+            detail.status_code == 200
+            and detail.json()["linked_program"]["version_id"] == program["version"]["id"]
+        )
+>       revision = await client.post(
+            f"/api/v1/engineering-products/{artifact['id']}/versions",
+            headers=headers("engineer"),
+            json={
+                "expected_current_version": 1,
+                "change_reason": "Legacy mismatch test",
+                "payload": _procedure_payload(),
+            },
+        )
+
+tests/api/test_engineering_products_api.py:1186:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/applications.py:1199: in __call__
+    await self._native_telemetry(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:429: in __call__
+    await app(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/app.py:349: in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2809: in app
+    await route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:745: in app
+    raw_response = await run_endpoint_function(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:372: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/routers/engineering_products.py:1103: in revise_engineering_product
+    artifact, version = await service.revise(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <drillai.engineering.service.EngineeringProductService object at 0x7f931381aed0>
+artifact_id = 'art_01M94Z49190YKA60HXDF35PW6D', expected_current_version = 1
+payload_model = ControlledProcedurePayload(purpose='Synthetic controlled-procedure workflow fixture.', scope_statement='Test-only scop...ecord grants no operational authority.', escalation_role='test_reviewer', source_references=[])], source_references=[])
+linked_program_version_id = None, linked_program_was_supplied = False
+change_reason = 'Legacy mismatch test', actor_id = 'usr_dev_engineer'
+allow_reconciliation_append = False
+
+    async def revise(
+        self,
+        *,
+        artifact_id: str,
+        expected_current_version: int,
+        payload_model: Any,
+        linked_program_version_id: str | None,
+        linked_program_was_supplied: bool,
+        change_reason: str,
+        actor_id: str,
+        allow_reconciliation_append: bool = False,
+    ) -> tuple[Artifact, ArtifactVersion]:
+        artifact = await self.get(artifact_id, for_update=True)
+        current = await self.get_current_version(artifact)
+        if artifact.current_version != expected_current_version:
+            raise Conflict(
+                "artifact changed since this draft was read",
+                details={
+                    "expected_current_version": expected_current_version,
+                    "actual_current_version": artifact.current_version,
+                },
+            )
+        if current.state == "in_review":
+            raise Conflict(
+                "reject the submitted revision before creating another one",
+                details={"version_state": current.state},
+            )
+        if artifact.status == "archived":
+            raise Conflict("archived engineering artifacts cannot be revised")
+        if not change_reason.strip():
+            raise ValidationFailed("a change reason is required for every new revision")
+        resolved_scope = DocumentScope(
+            project_id=artifact.project_id,
+            well_id=artifact.well_id,
+            wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id,
+            operation_id=artifact.operation_id,
+        )
+        now = utc_now()
+        normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        old_decisions = (current.payload or {}).get("source_reconciliations", [])
+        new_decisions = normalized.get("source_reconciliations", [])
+        if (not allow_reconciliation_append and new_decisions != old_decisions) or (
+            allow_reconciliation_append
+            and (new_decisions[:-1] != old_decisions or len(new_decisions) != len(old_decisions) + 1)
+        ):
+            raise ValidationFailed(
+                "source decision history can only be appended by the reconciliation workflow"
+            )
+>       if kind == "program" and not allow_reconciliation_append:
+           ^^^^
+E       NameError: name 'kind' is not defined
+
+src/drillai/engineering/service.py:285: NameError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-06T06:02:15.120400+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author/requester cannot perform the independent review", "request_id": "req_01M94Z48P3Q2F2Y0998PABZ48Y", "http_path": "/api/v1/engineering-products/art_01M94Z48MZN94BARC1K00GPZW6/versions/artv_01M94Z48N1YQDQRY1YS9NR8KB0/review", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z48MZN94BARC1K00GPZW6/versions/artv_01M94Z48N1YQDQRY1YS9NR8KB0/review"}
+{"ts": "2026-12-06T06:02:15.147645+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author, submitter and reviewer must not decide their own review", "request_id": "req_01M94Z48Q2HVT1PNJDZF6VGQD8", "http_path": "/api/v1/engineering-products/art_01M94Z48MZN94BARC1K00GPZW6/versions/artv_01M94Z48N1YQDQRY1YS9NR8KB0/decision", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z48MZN94BARC1K00GPZW6/versions/artv_01M94Z48N1YQDQRY1YS9NR8KB0/decision"}
+{"ts": "2026-12-06T06:02:15.422041+00:00", "level": "ERROR", "logger": "asyncio", "message": "Task was destroyed but it is pending!\ntask: <Task pending name='Task-13' coro=<AsyncAdapt_aiosqlite_connection._terminate_graceful_close() running at /tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/sqlalchemy/dialects/sqlite/aiosqlite.py:405> wait_for=<Future pending cb=[Task.task_wakeup()]>>", "request_id": "req_01M94Z48QDY09T5T41V3PG7MVX", "http_path": "/api/v1/engineering-products/art_01M94Z48MZN94BARC1K00GPZW6/versions/artv_01M94Z48N1YQDQRY1YS9NR8KB0/decision", "http_method": "POST"}
+{"ts": "2026-12-06T06:02:15.525893+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program is no longer current and approved, or its source basis is stale; export is blocked", "request_id": "req_01M94Z492WMYP12BW9VYF02QHX", "http_path": "/api/v1/engineering-products/art_01M94Z49190YKA60HXDF35PW6D/versions/artv_01M94Z491AGDDRQ21VGM8H5QMK/exports/json", "http_method": "GET", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z49190YKA60HXDF35PW6D/versions/artv_01M94Z491AGDDRQ21VGM8H5QMK/exports/json"}
+{"ts": "2026-12-06T06:02:15.549002+00:00", "level": "ERROR", "logger": "drillai.api.app", "message": "unhandled error", "exception": "Traceback (most recent call last):\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py\", line 151, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/app.py\", line 349, in correlation\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 91, in __call__\n    await self.simple_response(scope, receive, send, request_headers=headers)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 149, in simple_response\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 79, in __call__\n    await responder(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 104, in __call__\n    await self.app(scope, receive, self.send_with_compression)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2809, in app\n    await route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1837, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2892, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1863, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1326, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 745, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 372, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py\", line 1103, in revise_engineering_product\n    artifact, version = await service.revise(\n                        ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/engineering/service.py\", line 285, in revise\n    if kind == \"program\" and not allow_reconciliation_append:\n       ^^^^\nNameError: name 'kind' is not defined", "path": "/api/v1/engineering-products/art_01M94Z49190YKA60HXDF35PW6D/versions"}
+------------------------------ Captured log call -------------------------------
+INFO     drillai.api.app:app.py:377 request rejected
+INFO     drillai.api.app:app.py:377 request rejected
+ERROR    asyncio:base_events.py:1771 Task was destroyed but it is pending!
+task: <Task pending name='Task-13' coro=<AsyncAdapt_aiosqlite_connection._terminate_graceful_close() running at /tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/sqlalchemy/dialects/sqlite/aiosqlite.py:405> wait_for=<Future pending cb=[Task.task_wakeup()]>>
+INFO     drillai.api.app:app.py:377 request rejected
+ERROR    drillai.api.app:app.py:411 unhandled error
+Traceback (most recent call last):
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/app.py", line 349, in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 372, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py", line 1103, in revise_engineering_product
+    artifact, version = await service.revise(
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/engineering/service.py", line 285, in revise
+    if kind == "program" and not allow_reconciliation_append:
+       ^^^^
+NameError: name 'kind' is not defined
+___ test_legacy_engine_lineage_remains_readable_and_revision_upgrades_basis ____
+
+client = <httpx.AsyncClient object at 0x7f931866d190>
+db = <drillai.db.session.Database object at 0x7f931867c150>
+
+    async def test_legacy_engine_lineage_remains_readable_and_revision_upgrades_basis(client, db):
+        from drillai.db.models import ArtifactVersion
+        from drillai.engineering.service import EngineeringProductService
+
+        project, well, bore, section = await _create_well(client, name="Legacy engine lineage")
+        run = await client.post(
+            "/api/v1/registry/engines/drilling.mse/run",
+            headers=headers("engineer"),
+            json={
+                "project_id": project,
+                "well_id": well,
+                "wellbore_id": bore,
+                "inputs": {
+                    "wob_si": 100000,
+                    "torque_si": 2650,
+                    "rpm_si": 96,
+                    "rop_si": 18,
+                    "bit_diameter_si": 0.2032,
+                },
+            },
+        )
+        assert run.status_code == 200, run.text
+        payload = _program_payload(section)
+        payload["design_basis"][0]["source_references"] = [
+            {"kind": "engine_run", "id": run.json()["engine_run_id"]}
+        ]
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products",
+            headers=headers("engineer"),
+            json={
+                "kind": "program",
+                "title": "Legacy basis",
+                "project_id": project,
+                "wellbore_id": bore,
+                "payload": payload,
+            },
+        )
+        assert created.status_code == 201, created.text
+        artifact, version = created.json()["artifact"], created.json()["version"]
+        async with db.session() as session:
+            row = (
+                await session.execute(select(ArtifactVersion).where(ArtifactVersion.id == version["id"]))
+            ).scalar_one()
+            summary = dict(row.validation_summary)
+            lineage = [dict(item) for item in summary["source_lineage"]]
+            lineage[0].pop("record_fingerprint")
+            summary["source_lineage"] = lineage
+            row.validation_summary = summary
+            row.content_hash = EngineeringProductService._content_hash(
+                schema_key=row.schema_key,
+                schema_version=row.schema_version,
+                payload=row.payload,
+                source_lineage=lineage,
+                linked_program=summary.get("linked_program"),
+            )
+            await session.commit()
+        path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        export = await client.get(path + "/exports/json", headers=headers("engineer"))
+        assert export.status_code == 200, export.text
+        validation = await client.post(path + "/validate", headers=headers("engineer"))
+        assert (
+            validation.status_code == 200
+            and validation.json()["validation"]["ruleset"] == "drillai.program-structure.v5"
+        )
+>       revision = await client.post(
+            f"/api/v1/engineering-products/{artifact['id']}/versions",
+            headers=headers("engineer"),
+            json={"expected_current_version": 1, "change_reason": "Upgrade legacy basis", "payload": payload},
+        )
+
+tests/api/test_engineering_products_api.py:1471:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/applications.py:1199: in __call__
+    await self._native_telemetry(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:429: in __call__
+    await app(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/app.py:349: in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2809: in app
+    await route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:745: in app
+    raw_response = await run_endpoint_function(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:372: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/routers/engineering_products.py:1103: in revise_engineering_product
+    artifact, version = await service.revise(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <drillai.engineering.service.EngineeringProductService object at 0x7f931835c110>
+artifact_id = 'art_01M94Z4AA9WJ0GDY8F4J9XVJ5C', expected_current_version = 1
+payload_model = DrillingProgramPayload(purpose='Synthetic authoring-workflow fixture; not a field program.', source_reconciliations=[]...ewed design inputs.'], planned_duration=None, source_references=[])], source_references=[])], risks=[], assumptions=[])
+linked_program_version_id = None, linked_program_was_supplied = False
+change_reason = 'Upgrade legacy basis', actor_id = 'usr_dev_engineer'
+allow_reconciliation_append = False
+
+    async def revise(
+        self,
+        *,
+        artifact_id: str,
+        expected_current_version: int,
+        payload_model: Any,
+        linked_program_version_id: str | None,
+        linked_program_was_supplied: bool,
+        change_reason: str,
+        actor_id: str,
+        allow_reconciliation_append: bool = False,
+    ) -> tuple[Artifact, ArtifactVersion]:
+        artifact = await self.get(artifact_id, for_update=True)
+        current = await self.get_current_version(artifact)
+        if artifact.current_version != expected_current_version:
+            raise Conflict(
+                "artifact changed since this draft was read",
+                details={
+                    "expected_current_version": expected_current_version,
+                    "actual_current_version": artifact.current_version,
+                },
+            )
+        if current.state == "in_review":
+            raise Conflict(
+                "reject the submitted revision before creating another one",
+                details={"version_state": current.state},
+            )
+        if artifact.status == "archived":
+            raise Conflict("archived engineering artifacts cannot be revised")
+        if not change_reason.strip():
+            raise ValidationFailed("a change reason is required for every new revision")
+        resolved_scope = DocumentScope(
+            project_id=artifact.project_id,
+            well_id=artifact.well_id,
+            wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id,
+            operation_id=artifact.operation_id,
+        )
+        now = utc_now()
+        normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        old_decisions = (current.payload or {}).get("source_reconciliations", [])
+        new_decisions = normalized.get("source_reconciliations", [])
+        if (not allow_reconciliation_append and new_decisions != old_decisions) or (
+            allow_reconciliation_append
+            and (new_decisions[:-1] != old_decisions or len(new_decisions) != len(old_decisions) + 1)
+        ):
+            raise ValidationFailed(
+                "source decision history can only be appended by the reconciliation workflow"
+            )
+>       if kind == "program" and not allow_reconciliation_append:
+           ^^^^
+E       NameError: name 'kind' is not defined
+
+src/drillai/engineering/service.py:285: NameError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-06T06:02:16.826927+00:00", "level": "ERROR", "logger": "drillai.api.app", "message": "unhandled error", "exception": "Traceback (most recent call last):\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py\", line 151, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/app.py\", line 349, in correlation\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 91, in __call__\n    await self.simple_response(scope, receive, send, request_headers=headers)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 149, in simple_response\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 79, in __call__\n    await responder(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 104, in __call__\n    await self.app(scope, receive, self.send_with_compression)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2809, in app\n    await route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1837, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2892, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1863, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1326, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 745, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 372, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py\", line 1103, in revise_engineering_product\n    artifact, version = await service.revise(\n                        ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/engineering/service.py\", line 285, in revise\n    if kind == \"program\" and not allow_reconciliation_append:\n       ^^^^\nNameError: name 'kind' is not defined", "path": "/api/v1/engineering-products/art_01M94Z4AA9WJ0GDY8F4J9XVJ5C/versions"}
+------------------------------ Captured log call -------------------------------
+ERROR    drillai.api.app:app.py:411 unhandled error
+Traceback (most recent call last):
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/app.py", line 349, in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 372, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py", line 1103, in revise_engineering_product
+    artifact, version = await service.revise(
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/engineering/service.py", line 285, in revise
+    if kind == "program" and not allow_reconciliation_append:
+       ^^^^
+NameError: name 'kind' is not defined
+_ test_generated_capacity_revision_with_changed_geometry_cannot_reuse_old_result _
+
+client = <httpx.AsyncClient object at 0x7f9318292310>
+db = <drillai.db.session.Database object at 0x7f9313a642d0>
+
+    async def test_generated_capacity_revision_with_changed_geometry_cannot_reuse_old_result(client, db):
+        import copy
+        from types import SimpleNamespace
+
+        from drillai.core.serialization import content_hash
+        from drillai.db.models import EngineRun
+        from drillai.engineering.service import EngineeringProductService
+
+        project, well, bore, section = await _create_well(client, name="Stale capacity geometry")
+        payload = _program_payload(section)
+        generated = await client.post(
+            f"/api/v1/wells/{well}/engineering-products/generate-capacity-draft",
+            headers=headers("engineer"),
+            json={
+                "title": "Synthetic capacity basis",
+                "project_id": project,
+                "wellbore_id": bore,
+                "payload": payload,
+                "string_od_m": 0.127,
+                "string_id_m": 0.1,
+            },
+        )
+        assert generated.status_code == 201, generated.text
+        artifact, version = generated.json()["artifact"], generated.json()["version"]
+        async with db.session() as session:
+            saved = (
+                await session.execute(select(EngineRun).where(EngineRun.id == version["engine_run_ids"][0]))
+            ).scalar_one()
+            legacy = copy.copy(saved)
+            legacy.input_source_id = None
+            legacy.inputs = copy.deepcopy(saved.inputs)
+            legacy.inputs["elements"][0].pop("name")  # Mission 22 intervals predate named holes.
+            old_fingerprint = content_hash(
+                {
+                    key: getattr(legacy, key)
+                    for key in (
+                        "engine_key",
+                        "engine_version",
+                        "inputs_hash",
+                        "outputs_hash",
+                        "units",
+                        "assumptions",
+                        "limitations",
+                        "status",
+                        "is_feasible",
+                        "constraint_violations",
+                        "warnings",
+                    )
+                }
+            )
+            assert EngineeringProductService._engine_record_fingerprint(legacy) == old_fingerprint
+            assert EngineeringProductService._capacity_scenario_matches_revision(
+                SimpleNamespace(section_id=section), SimpleNamespace(payload=version["payload"]), legacy
+            )
+        manual_basis = {
+            "topic": "single_section_capacity_scenario",
+            "statement": "Engineer note, not a generated result.",
+            "basis": "unknown",
+            "reason": "A manual note must not be discarded.",
+        }
+        payload["design_basis"].append(manual_basis)
+        payload["design_basis"].append(version["payload"]["design_basis"][-1])
+        payload["sections"][0]["hole_diameter"] = _quantity(0.2, "m")
+>       revised = await client.post(
+            f"/api/v1/engineering-products/{artifact['id']}/versions",
+            headers=headers("engineer"),
+            json={
+                "expected_current_version": 1,
+                "change_reason": "Changed declared hole diameter",
+                "payload": payload,
+            },
+        )
+
+tests/api/test_engineering_products_api.py:1675:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/applications.py:1199: in __call__
+    await self._native_telemetry(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:429: in __call__
+    await app(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/app.py:349: in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2809: in app
+    await route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:745: in app
+    raw_response = await run_endpoint_function(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:372: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/routers/engineering_products.py:1103: in revise_engineering_product
+    artifact, version = await service.revise(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <drillai.engineering.service.EngineeringProductService object at 0x7f9318c5c090>
+artifact_id = 'art_01M94Z4B94MHC2Y5BMD8Y0BZN5', expected_current_version = 1
+payload_model = DrillingProgramPayload(purpose='Synthetic authoring-workflow fixture; not a field program.', source_reconciliations=[]...ewed design inputs.'], planned_duration=None, source_references=[])], source_references=[])], risks=[], assumptions=[])
+linked_program_version_id = None, linked_program_was_supplied = False
+change_reason = 'Changed declared hole diameter', actor_id = 'usr_dev_engineer'
+allow_reconciliation_append = False
+
+    async def revise(
+        self,
+        *,
+        artifact_id: str,
+        expected_current_version: int,
+        payload_model: Any,
+        linked_program_version_id: str | None,
+        linked_program_was_supplied: bool,
+        change_reason: str,
+        actor_id: str,
+        allow_reconciliation_append: bool = False,
+    ) -> tuple[Artifact, ArtifactVersion]:
+        artifact = await self.get(artifact_id, for_update=True)
+        current = await self.get_current_version(artifact)
+        if artifact.current_version != expected_current_version:
+            raise Conflict(
+                "artifact changed since this draft was read",
+                details={
+                    "expected_current_version": expected_current_version,
+                    "actual_current_version": artifact.current_version,
+                },
+            )
+        if current.state == "in_review":
+            raise Conflict(
+                "reject the submitted revision before creating another one",
+                details={"version_state": current.state},
+            )
+        if artifact.status == "archived":
+            raise Conflict("archived engineering artifacts cannot be revised")
+        if not change_reason.strip():
+            raise ValidationFailed("a change reason is required for every new revision")
+        resolved_scope = DocumentScope(
+            project_id=artifact.project_id,
+            well_id=artifact.well_id,
+            wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id,
+            operation_id=artifact.operation_id,
+        )
+        now = utc_now()
+        normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        old_decisions = (current.payload or {}).get("source_reconciliations", [])
+        new_decisions = normalized.get("source_reconciliations", [])
+        if (not allow_reconciliation_append and new_decisions != old_decisions) or (
+            allow_reconciliation_append
+            and (new_decisions[:-1] != old_decisions or len(new_decisions) != len(old_decisions) + 1)
+        ):
+            raise ValidationFailed(
+                "source decision history can only be appended by the reconciliation workflow"
+            )
+>       if kind == "program" and not allow_reconciliation_append:
+           ^^^^
+E       NameError: name 'kind' is not defined
+
+src/drillai/engineering/service.py:285: NameError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-06T06:02:17.789264+00:00", "level": "ERROR", "logger": "drillai.api.app", "message": "unhandled error", "exception": "Traceback (most recent call last):\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py\", line 151, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/app.py\", line 349, in correlation\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 91, in __call__\n    await self.simple_response(scope, receive, send, request_headers=headers)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 149, in simple_response\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 79, in __call__\n    await responder(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 104, in __call__\n    await self.app(scope, receive, self.send_with_compression)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2809, in app\n    await route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1837, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2892, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1863, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1326, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 745, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 372, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py\", line 1103, in revise_engineering_product\n    artifact, version = await service.revise(\n                        ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/engineering/service.py\", line 285, in revise\n    if kind == \"program\" and not allow_reconciliation_append:\n       ^^^^\nNameError: name 'kind' is not defined", "path": "/api/v1/engineering-products/art_01M94Z4B94MHC2Y5BMD8Y0BZN5/versions"}
+------------------------------ Captured log call -------------------------------
+ERROR    drillai.api.app:app.py:411 unhandled error
+Traceback (most recent call last):
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/app.py", line 349, in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 372, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py", line 1103, in revise_engineering_product
+    artifact, version = await service.revise(
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/engineering/service.py", line 285, in revise
+    if kind == "program" and not allow_reconciliation_append:
+       ^^^^
+NameError: name 'kind' is not defined
+_ test_well_design_program_links_sections_and_trajectory_and_refreshes_safely __
+
+client = <httpx.AsyncClient object at 0x7f9313974c50>
+
+    async def test_well_design_program_links_sections_and_trajectory_and_refreshes_safely(client):
+        import copy
+
+        project, well, bore, section = await _create_well(client, name="Synthetic design integration")
+        update = await client.patch(
+            f"/api/v1/wellbores/{bore}/sections/{section}",
+            headers=headers("well_manager"),
+            json={
+                "hole_diameter_si": 0.216,
+                "planned_top_md_si": 0.0,
+                "planned_bottom_md_si": 1000.0,
+                "casing_od_si": 0.178,
+                "casing_shoe_md_si": 980.0,
+                "casing_grade": "Synthetic grade",
+                "pore_pressure_gradient_si": 9500.0,
+                "pressure_source": "Synthetic declared estimate",
+            },
+        )
+        assert update.status_code == 200, update.text
+        lower = await client.post(
+            f"/api/v1/wellbores/{bore}/sections",
+            headers=headers("well_manager"),
+            json={
+                "sequence": 2,
+                "name": "Lower planned section",
+                "hole_diameter_si": 0.156,
+                "planned_top_md_si": 1000.0,
+                "planned_bottom_md_si": 2000.0,
+            },
+        )
+        assert lower.status_code == 201, lower.text
+        survey_body = {
+            "wellbore_id": bore,
+            "name": "Synthetic planned path",
+            "kind": "plan",
+            "expected_current_version": 0,
+            "reason": "Synthetic plan",
+            "datum": "rkb",
+            "stations": [
+                {
+                    "md_value": md,
+                    "md_unit": "m",
+                    "inclination_value": 0,
+                    "azimuth_value": 0,
+                    "azimuth_reference": "true",
+                    "azimuth_reference_id": "synthetic-true",
+                    "source": "plan",
+                }
+                for md in (0, 100)
+            ],
+        }
+        survey = await client.post(f"/api/v1/wells/{well}/surveys", headers=headers("engineer"), json=survey_body)
+        assert survey.status_code == 201, survey.text
+        trajectory = survey.json()["trajectory"]
+        body = {
+            "title": "Synthetic source-linked design",
+            "project_id": project,
+            "wellbore_id": bore,
+            "trajectory_id": trajectory["id"],
+        }
+        path = f"/api/v1/wells/{well}/engineering-products/generate-well-design-draft"
+        h = headers("engineer", **{"Idempotency-Key": "well-design-generated"})
+        result = await client.post(path, headers=h, json=body)
+        assert result.status_code == 201, result.text
+        assert (await client.post(path, headers=h, json=body)).json() == result.json()
+        artifact, version = result.json()["artifact"], result.json()["version"]
+        assert [x["section_id"] for x in version["payload"]["sections"]] == [section, lower.json()["id"]]
+        assert version["payload"]["sections"][0]["hole_diameter"]["source_kind"] == "well_section"
+        detail = version["payload"]["design_snapshot"]["section_details"][0]
+        assert detail["casing_od_si"] == 0.178 and detail["pore_pressure_gradient_si"] == 9500.0
+        basis = next(
+            x for x in version["payload"]["design_basis"] if x["topic"] == f"well_section_design:{section}"
+        )
+        assert (
+            "casing OD: 0.178 m" in basis["statement"]
+            and "pore-pressure gradient: 9500.0 Pa/m" in basis["statement"]
+        )
+        assert trajectory["engine_run_id"] in version["engine_run_ids"]
+        version_path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        stripped = copy.deepcopy(version["payload"])
+        stripped["design_snapshot"] = None
+        for section_row in stripped["sections"]:
+            for key in (
+                "hole_diameter",
+                "planned_md_from",
+                "planned_md_to",
+                "mud_density_min",
+                "mud_density_max",
+            ):
+                value = section_row.get(key)
+                if isinstance(value, dict) and value.get("source_kind") == "well_section":
+                    value["source_kind"] = "operator_entered"
+                    value["source_ref"] = None
+        rejected = await client.post(
+            f"/api/v1/engineering-products/{artifact['id']}/versions",
+            headers=headers("engineer"),
+            json={
+                "expected_current_version": 1,
+                "payload": stripped,
+                "change_reason": "Attempt to discard provenance",
+            },
+        )
+        assert rejected.status_code in (409, 422), rejected.text
+        assert (await client.get(version_path, headers=headers("engineer"))).json()["well_design_current"] is True
+        validation = await client.post(version_path + "/validate", headers=headers("engineer"))
+        assert validation.status_code == 200, validation.text
+        assert any(x["code"] == "program_objectives_missing" for x in validation.json()["validation"]["findings"])
+        assert any(
+            x["code"] == "well_design_evidence_incomplete" for x in validation.json()["validation"]["findings"]
+        )
+        assert not any(
+            x["code"] == "well_design_snapshot_stale" for x in validation.json()["validation"]["findings"]
+        )
+        changed = await client.patch(
+            f"/api/v1/wellbores/{bore}/sections/{section}",
+            headers=headers("well_manager"),
+            json={"hole_diameter_si": 0.22},
+        )
+        assert changed.status_code == 200, changed.text
+        assert (await client.get(version_path, headers=headers("engineer"))).json()[
+            "well_design_current"
+        ] is False
+        stale = await client.post(version_path + "/validate", headers=headers("engineer"))
+        assert stale.status_code == 200, stale.text
+        assert any(x["code"] == "well_design_snapshot_stale" for x in stale.json()["validation"]["findings"])
+        assert (await client.get(version_path + "/exports/json", headers=headers("engineer"))).status_code == 409
+        survey_revision = {
+            **survey_body,
+            "expected_current_version": 1,
+            "base_trajectory_id": trajectory["id"],
+            "reason": "Synthetic revision",
+            "stations": copy.deepcopy(survey_body["stations"]),
+        }
+        survey_revision["stations"][1]["md_value"] = 101
+        next_survey = await client.post(
+            f"/api/v1/wells/{well}/surveys", headers=headers("engineer"), json=survey_revision
+        )
+        assert next_survey.status_code == 201, next_survey.text
+
+        def editable(value):
+            if isinstance(value, list):
+                return [editable(item) for item in value]
+            if isinstance(value, dict):
+                return {
+                    key: editable(item)
+                    for key, item in value.items()
+                    if key not in {"value_si", "canonical_unit", "entered_by", "entered_at"}
+                }
+            return value
+
+        revised_payload = editable(version["payload"])
+        # Retain incompatible observations: a refresh must not silently select master data.
+        conflicted_payload = copy.deepcopy(revised_payload)
+        conflicted_payload["sections"][0]["hole_diameter"] = {
+            "state": "conflicting",
+            "dimension": "length",
+            "reason": "Synthetic conflicting sources",
+            "observations": [
+                {"value": 0.216, "unit": "m", "source_kind": "operator_entered"},
+                {"value": 0.217, "unit": "m", "source_kind": "operator_entered"},
+            ],
+        }
+        conflict = await client.post(
+            f"/api/v1/engineering-products/{artifact['id']}/versions",
+            headers=headers("engineer"),
+            json={
+                "expected_current_version": 1,
+                "change_reason": "Refresh conflicting source",
+                "payload": conflicted_payload,
+                "refresh_well_design": True,
+            },
+        )
+        assert conflict.status_code == 409, conflict.text
+        assert conflict.json()["error"]["details"]["field"] == "hole_diameter"
+        assert (await client.get(version_path, headers=headers("engineer"))).json()["version"]["version"] == 1
+        revised_payload["objectives"] = [{"sequence": 1, "statement": "Synthetic plan only"}]
+        revised_payload["risks"] = [{"sequence": 1, "hazard": "Synthetic manual note", "contingency": "Review"}]
+>       revised = await client.post(
+            f"/api/v1/engineering-products/{artifact['id']}/versions",
+            headers=headers("engineer"),
+            json={
+                "expected_current_version": 1,
+                "change_reason": "Refresh master design",
+                "payload": revised_payload,
+                "refresh_well_design": True,
+            },
+        )
+
+tests/api/test_engineering_products_api.py:1947:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/applications.py:1199: in __call__
+    await self._native_telemetry(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:429: in __call__
+    await app(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/app.py:349: in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2809: in app
+    await route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:745: in app
+    raw_response = await run_endpoint_function(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:372: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/routers/engineering_products.py:1103: in revise_engineering_product
+    artifact, version = await service.revise(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <drillai.engineering.service.EngineeringProductService object at 0x7f931817a450>
+artifact_id = 'art_01M94Z4BZ68EM751EX80DXPHZ3', expected_current_version = 1
+payload_model = DrillingProgramPayload(purpose='', source_reconciliations=[], design_snapshot=WellDesignSnapshot(wellbore_id='wlb_01M9...uses=[], consequences=[], safeguards=[], contingency='Review', owner_role=None, source_references=[])], assumptions=[])
+linked_program_version_id = None, linked_program_was_supplied = False
+change_reason = 'Refresh master design', actor_id = 'usr_dev_engineer'
+allow_reconciliation_append = False
+
+    async def revise(
+        self,
+        *,
+        artifact_id: str,
+        expected_current_version: int,
+        payload_model: Any,
+        linked_program_version_id: str | None,
+        linked_program_was_supplied: bool,
+        change_reason: str,
+        actor_id: str,
+        allow_reconciliation_append: bool = False,
+    ) -> tuple[Artifact, ArtifactVersion]:
+        artifact = await self.get(artifact_id, for_update=True)
+        current = await self.get_current_version(artifact)
+        if artifact.current_version != expected_current_version:
+            raise Conflict(
+                "artifact changed since this draft was read",
+                details={
+                    "expected_current_version": expected_current_version,
+                    "actual_current_version": artifact.current_version,
+                },
+            )
+        if current.state == "in_review":
+            raise Conflict(
+                "reject the submitted revision before creating another one",
+                details={"version_state": current.state},
+            )
+        if artifact.status == "archived":
+            raise Conflict("archived engineering artifacts cannot be revised")
+        if not change_reason.strip():
+            raise ValidationFailed("a change reason is required for every new revision")
+        resolved_scope = DocumentScope(
+            project_id=artifact.project_id,
+            well_id=artifact.well_id,
+            wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id,
+            operation_id=artifact.operation_id,
+        )
+        now = utc_now()
+        normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        old_decisions = (current.payload or {}).get("source_reconciliations", [])
+        new_decisions = normalized.get("source_reconciliations", [])
+        if (not allow_reconciliation_append and new_decisions != old_decisions) or (
+            allow_reconciliation_append
+            and (new_decisions[:-1] != old_decisions or len(new_decisions) != len(old_decisions) + 1)
+        ):
+            raise ValidationFailed(
+                "source decision history can only be appended by the reconciliation workflow"
+            )
+>       if kind == "program" and not allow_reconciliation_append:
+           ^^^^
+E       NameError: name 'kind' is not defined
+
+src/drillai/engineering/service.py:285: NameError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-06T06:02:18.503564+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "product payload does not match its versioned schema", "request_id": "req_01M94Z4BZY6G3CRSGX73KJVACV", "http_path": "/api/v1/engineering-products/art_01M94Z4BZ68EM751EX80DXPHZ3/versions", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/engineering-products/art_01M94Z4BZ68EM751EX80DXPHZ3/versions"}
+{"ts": "2026-12-06T06:02:18.633207+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a linked capacity or well-design basis is stale or incomplete; reconcile it before export", "request_id": "req_01M94Z4C3T3EQ8HQMYBWXED40K", "http_path": "/api/v1/engineering-products/art_01M94Z4BZ68EM751EX80DXPHZ3/versions/artv_01M94Z4BZ8JJC61THK3BM1W71K/exports/json", "http_method": "GET", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z4BZ68EM751EX80DXPHZ3/versions/artv_01M94Z4BZ8JJC61THK3BM1W71K/exports/json"}
+{"ts": "2026-12-06T06:02:18.713312+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "refresh would overwrite an independently authored or conflicting section value; reconcile it explicitly", "request_id": "req_01M94Z4C613SJS5PKKRWN3ZF0Q", "http_path": "/api/v1/engineering-products/art_01M94Z4BZ68EM751EX80DXPHZ3/versions", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z4BZ68EM751EX80DXPHZ3/versions"}
+{"ts": "2026-12-06T06:02:18.747214+00:00", "level": "ERROR", "logger": "drillai.api.app", "message": "unhandled error", "exception": "Traceback (most recent call last):\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py\", line 151, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/app.py\", line 349, in correlation\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 91, in __call__\n    await self.simple_response(scope, receive, send, request_headers=headers)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 149, in simple_response\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 79, in __call__\n    await responder(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 104, in __call__\n    await self.app(scope, receive, self.send_with_compression)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2809, in app\n    await route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1837, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2892, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1863, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1326, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 745, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 372, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py\", line 1103, in revise_engineering_product\n    artifact, version = await service.revise(\n                        ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/engineering/service.py\", line 285, in revise\n    if kind == \"program\" and not allow_reconciliation_append:\n       ^^^^\nNameError: name 'kind' is not defined", "path": "/api/v1/engineering-products/art_01M94Z4BZ68EM751EX80DXPHZ3/versions"}
+------------------------------ Captured log call -------------------------------
+INFO     drillai.api.app:app.py:377 request rejected
+INFO     drillai.api.app:app.py:377 request rejected
+INFO     drillai.api.app:app.py:377 request rejected
+ERROR    drillai.api.app:app.py:411 unhandled error
+Traceback (most recent call last):
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/app.py", line 349, in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 372, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py", line 1103, in revise_engineering_product
+    artifact, version = await service.revise(
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/engineering/service.py", line 285, in revise
+    if kind == "program" and not allow_reconciliation_append:
+       ^^^^
+NameError: name 'kind' is not defined
+____ test_historical_program_identity_is_distinct_from_current_eligibility _____
+
+client = <httpx.AsyncClient object at 0x7f9318d8f890>
+db = <drillai.db.session.Database object at 0x7f9313939ad0>
+
+    async def test_historical_program_identity_is_distinct_from_current_eligibility(client, db):
+        """A real approval chain retains its historical identity without granting export authority."""
+        from drillai.db.models import ArtifactVersion
+        from drillai.documents.scope import DocumentScope
+        from drillai.engineering.service import EngineeringProductService
+
+        project, well, bore, section = await _create_well(client, name="Historical eligibility")
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products",
+            headers=headers("engineer"),
+            json={
+                "kind": "program",
+                "title": "Historical program",
+                "project_id": project,
+                "wellbore_id": bore,
+                "payload": _program_payload(section),
+            },
+        )
+        assert created.status_code == 201, created.text
+        program = created.json()
+        await _approve(client, program["artifact"]["id"], program["version"]["id"])
+        created_proc = await client.post(
+            f"/api/v1/wells/{well}/engineering-products",
+            headers=headers("engineer"),
+            json={
+                "kind": "procedure",
+                "title": "Historical procedure",
+                "project_id": project,
+                "wellbore_id": bore,
+                "payload": _procedure_payload(),
+                "linked_program_version_id": program["version"]["id"],
+            },
+        )
+        assert created_proc.status_code == 201, created_proc.text
+        procedure = created_proc.json()
+        await _approve(client, procedure["artifact"]["id"], procedure["version"]["id"])
+        path = f"/api/v1/engineering-products/{procedure['artifact']['id']}/versions/{procedure['version']['id']}"
+        saved_link = procedure["version"]["validation_summary"]["linked_program"]
+        initial = (await client.get(path, headers=headers("engineer"))).json()
+        assert (initial["linked_program_current_state"], initial["linked_program_eligibility"]) == (
+            "approved",
+            "eligible",
+        )
+>       new_program = await client.post(
+            f"/api/v1/engineering-products/{program['artifact']['id']}/versions",
+            headers=headers("engineer"),
+            json={
+                "expected_current_version": 1,
+                "change_reason": "Change fixture program",
+                "payload": {**_program_payload(section), "purpose": "Revised synthetic program"},
+            },
+        )
+
+tests/api/test_engineering_products_api.py:2026:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/applications.py:1199: in __call__
+    await self._native_telemetry(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:429: in __call__
+    await app(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/app.py:349: in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2809: in app
+    await route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:745: in app
+    raw_response = await run_endpoint_function(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:372: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/routers/engineering_products.py:1103: in revise_engineering_product
+    artifact, version = await service.revise(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <drillai.engineering.service.EngineeringProductService object at 0x7f931306e6d0>
+artifact_id = 'art_01M94Z4CVW0ZZ0X1PY18WRWN28', expected_current_version = 1
+payload_model = DrillingProgramPayload(purpose='Revised synthetic program', source_reconciliations=[], design_snapshot=None, architect...ewed design inputs.'], planned_duration=None, source_references=[])], source_references=[])], risks=[], assumptions=[])
+linked_program_version_id = None, linked_program_was_supplied = False
+change_reason = 'Change fixture program', actor_id = 'usr_dev_engineer'
+allow_reconciliation_append = False
+
+    async def revise(
+        self,
+        *,
+        artifact_id: str,
+        expected_current_version: int,
+        payload_model: Any,
+        linked_program_version_id: str | None,
+        linked_program_was_supplied: bool,
+        change_reason: str,
+        actor_id: str,
+        allow_reconciliation_append: bool = False,
+    ) -> tuple[Artifact, ArtifactVersion]:
+        artifact = await self.get(artifact_id, for_update=True)
+        current = await self.get_current_version(artifact)
+        if artifact.current_version != expected_current_version:
+            raise Conflict(
+                "artifact changed since this draft was read",
+                details={
+                    "expected_current_version": expected_current_version,
+                    "actual_current_version": artifact.current_version,
+                },
+            )
+        if current.state == "in_review":
+            raise Conflict(
+                "reject the submitted revision before creating another one",
+                details={"version_state": current.state},
+            )
+        if artifact.status == "archived":
+            raise Conflict("archived engineering artifacts cannot be revised")
+        if not change_reason.strip():
+            raise ValidationFailed("a change reason is required for every new revision")
+        resolved_scope = DocumentScope(
+            project_id=artifact.project_id,
+            well_id=artifact.well_id,
+            wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id,
+            operation_id=artifact.operation_id,
+        )
+        now = utc_now()
+        normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        old_decisions = (current.payload or {}).get("source_reconciliations", [])
+        new_decisions = normalized.get("source_reconciliations", [])
+        if (not allow_reconciliation_append and new_decisions != old_decisions) or (
+            allow_reconciliation_append
+            and (new_decisions[:-1] != old_decisions or len(new_decisions) != len(old_decisions) + 1)
+        ):
+            raise ValidationFailed(
+                "source decision history can only be appended by the reconciliation workflow"
+            )
+>       if kind == "program" and not allow_reconciliation_append:
+           ^^^^
+E       NameError: name 'kind' is not defined
+
+src/drillai/engineering/service.py:285: NameError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-06T06:02:19.435916+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author/requester cannot perform the independent review", "request_id": "req_01M94Z4CX2C02N8QD596Z8YH35", "http_path": "/api/v1/engineering-products/art_01M94Z4CVW0ZZ0X1PY18WRWN28/versions/artv_01M94Z4CVZHD393HR5FW1FDZSP/review", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z4CVW0ZZ0X1PY18WRWN28/versions/artv_01M94Z4CVZHD393HR5FW1FDZSP/review"}
+{"ts": "2026-12-06T06:02:19.459242+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author, submitter and reviewer must not decide their own review", "request_id": "req_01M94Z4CXVJW664FHF73A4P8S2", "http_path": "/api/v1/engineering-products/art_01M94Z4CVW0ZZ0X1PY18WRWN28/versions/artv_01M94Z4CVZHD393HR5FW1FDZSP/decision", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z4CVW0ZZ0X1PY18WRWN28/versions/artv_01M94Z4CVZHD393HR5FW1FDZSP/decision"}
+{"ts": "2026-12-06T06:02:19.534601+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author/requester cannot perform the independent review", "request_id": "req_01M94Z4D035RTJZK7EJ6GBW6DB", "http_path": "/api/v1/engineering-products/art_01M94Z4CZ3HZ81DNHRXSN6DPBG/versions/artv_01M94Z4CZ4D4QCY76GT4V24B3N/review", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z4CZ3HZ81DNHRXSN6DPBG/versions/artv_01M94Z4CZ4D4QCY76GT4V24B3N/review"}
+{"ts": "2026-12-06T06:02:19.559842+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the author, submitter and reviewer must not decide their own review", "request_id": "req_01M94Z4D0XDE4RHPG93Q7T7P4G", "http_path": "/api/v1/engineering-products/art_01M94Z4CZ3HZ81DNHRXSN6DPBG/versions/artv_01M94Z4CZ4D4QCY76GT4V24B3N/decision", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M94Z4CZ3HZ81DNHRXSN6DPBG/versions/artv_01M94Z4CZ4D4QCY76GT4V24B3N/decision"}
+{"ts": "2026-12-06T06:02:19.605731+00:00", "level": "ERROR", "logger": "drillai.api.app", "message": "unhandled error", "exception": "Traceback (most recent call last):\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py\", line 151, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/app.py\", line 349, in correlation\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 91, in __call__\n    await self.simple_response(scope, receive, send, request_headers=headers)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 149, in simple_response\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 79, in __call__\n    await responder(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 104, in __call__\n    await self.app(scope, receive, self.send_with_compression)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2809, in app\n    await route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1837, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2892, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1863, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1326, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 745, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 372, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py\", line 1103, in revise_engineering_product\n    artifact, version = await service.revise(\n                        ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/engineering/service.py\", line 285, in revise\n    if kind == \"program\" and not allow_reconciliation_append:\n       ^^^^\nNameError: name 'kind' is not defined", "path": "/api/v1/engineering-products/art_01M94Z4CVW0ZZ0X1PY18WRWN28/versions"}
+------------------------------ Captured log call -------------------------------
+INFO     drillai.api.app:app.py:377 request rejected
+INFO     drillai.api.app:app.py:377 request rejected
+INFO     drillai.api.app:app.py:377 request rejected
+INFO     drillai.api.app:app.py:377 request rejected
+ERROR    drillai.api.app:app.py:411 unhandled error
+Traceback (most recent call last):
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/app.py", line 349, in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 372, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py", line 1103, in revise_engineering_product
+    artifact, version = await service.revise(
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/engineering/service.py", line 285, in revise
+    if kind == "program" and not allow_reconciliation_append:
+       ^^^^
+NameError: name 'kind' is not defined
+_______ test_source_decision_preserves_observations_and_revision_history _______
+
+client = <httpx.AsyncClient object at 0x7f9312a62790>
+
+    async def test_source_decision_preserves_observations_and_revision_history(client):
+        """A recorded choice is scoped, optimistic and cannot be forged in a normal revision."""
+        import json
+
+        project, well, bore, section = await _create_well(client, name="Synthetic reconciliation")
+        auth = headers("engineer")
+        assert (
+            await client.patch(
+                f"/api/v1/wellbores/{bore}/sections/{section}",
+                headers=headers("well_manager"),
+                json={"hole_diameter_si": 0.22},
+            )
+        ).status_code == 200
+        body = _program_payload(section)
+        body["sections"][0]["hole_diameter"] = {
+            "state": "conflicting",
+            "dimension": "length",
+            "reason": "Different synthetic values",
+            "observations": [
+                {"value": 216, "unit": "mm", "source_kind": "operator_entered"},
+                {"value": 0.217, "unit": "m", "source_kind": "operator_entered"},
+            ],
+        }
+        created = await client.post(
+            f"/api/v1/wells/{well}/engineering-products",
+            headers=auth,
+            json={
+                "kind": "program",
+                "title": "Conflicting",
+                "project_id": project,
+                "wellbore_id": bore,
+                "payload": body,
+            },
+        )
+        assert created.status_code == 201, created.text
+        art, old = created.json()["artifact"]["id"], created.json()["version"]["id"]
+        endpoint = f"/api/v1/engineering-products/{art}/reconcile-source"
+        decision = {
+            "expected_current_version": 1,
+            "section_id": section,
+            "field": "hole_diameter",
+            "decision": "observation",
+            "observation_index": 0,
+            "expected_master_value_si": 0.22,
+            "reason": "Reviewed original synthetic observation",
+        }
+        h = {**auth, "Idempotency-Key": "synthetic-decision"}
+>       result = await client.post(endpoint, headers=h, json=decision)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/api/test_engineering_products_api.py:2150:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/applications.py:1199: in __call__
+    await self._native_telemetry(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:429: in __call__
+    await app(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/app.py:349: in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2809: in app
+    await route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:745: in app
+    raw_response = await run_endpoint_function(
+/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py:372: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/routers/engineering_products.py:1260: in reconcile_program_source
+    artifact, version = await service.revise(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <drillai.engineering.service.EngineeringProductService object at 0x7f93129c3990>
+artifact_id = 'art_01M94Z4DBTYTZ971QTKMG0RATN', expected_current_version = 1
+payload_model = DrillingProgramPayload(purpose='Synthetic authoring-workflow fixture; not a field program.', source_reconciliations=[S...ewed design inputs.'], planned_duration=None, source_references=[])], source_references=[])], risks=[], assumptions=[])
+linked_program_version_id = None, linked_program_was_supplied = False
+change_reason = 'Source reconciliation: Reviewed original synthetic observation'
+actor_id = 'usr_dev_engineer', allow_reconciliation_append = True
+
+    async def revise(
+        self,
+        *,
+        artifact_id: str,
+        expected_current_version: int,
+        payload_model: Any,
+        linked_program_version_id: str | None,
+        linked_program_was_supplied: bool,
+        change_reason: str,
+        actor_id: str,
+        allow_reconciliation_append: bool = False,
+    ) -> tuple[Artifact, ArtifactVersion]:
+        artifact = await self.get(artifact_id, for_update=True)
+        current = await self.get_current_version(artifact)
+        if artifact.current_version != expected_current_version:
+            raise Conflict(
+                "artifact changed since this draft was read",
+                details={
+                    "expected_current_version": expected_current_version,
+                    "actual_current_version": artifact.current_version,
+                },
+            )
+        if current.state == "in_review":
+            raise Conflict(
+                "reject the submitted revision before creating another one",
+                details={"version_state": current.state},
+            )
+        if artifact.status == "archived":
+            raise Conflict("archived engineering artifacts cannot be revised")
+        if not change_reason.strip():
+            raise ValidationFailed("a change reason is required for every new revision")
+        resolved_scope = DocumentScope(
+            project_id=artifact.project_id,
+            well_id=artifact.well_id,
+            wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id,
+            operation_id=artifact.operation_id,
+        )
+        now = utc_now()
+        normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        old_decisions = (current.payload or {}).get("source_reconciliations", [])
+        new_decisions = normalized.get("source_reconciliations", [])
+        if (not allow_reconciliation_append and new_decisions != old_decisions) or (
+            allow_reconciliation_append
+            and (new_decisions[:-1] != old_decisions or len(new_decisions) != len(old_decisions) + 1)
+        ):
+            raise ValidationFailed(
+                "source decision history can only be appended by the reconciliation workflow"
+            )
+>       if kind == "program" and not allow_reconciliation_append:
+           ^^^^
+E       NameError: name 'kind' is not defined
+
+src/drillai/engineering/service.py:285: NameError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-06T06:02:19.925848+00:00", "level": "ERROR", "logger": "drillai.api.app", "message": "unhandled error", "exception": "Traceback (most recent call last):\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py\", line 151, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/app.py\", line 349, in correlation\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 91, in __call__\n    await self.simple_response(scope, receive, send, request_headers=headers)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 149, in simple_response\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 79, in __call__\n    await responder(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 104, in __call__\n    await self.app(scope, receive, self.send_with_compression)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2809, in app\n    await route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1837, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2892, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1863, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1326, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 745, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 372, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py\", line 1260, in reconcile_program_source\n    artifact, version = await service.revise(\n                        ^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/engineering/service.py\", line 285, in revise\n    if kind == \"program\" and not allow_reconciliation_append:\n       ^^^^\nNameError: name 'kind' is not defined", "path": "/api/v1/engineering-products/art_01M94Z4DBTYTZ971QTKMG0RATN/reconcile-source"}
+------------------------------ Captured log call -------------------------------
+ERROR    drillai.api.app:app.py:411 unhandled error
+Traceback (most recent call last):
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/app.py", line 349, in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/fastapi/routing.py", line 372, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py", line 1260, in reconcile_program_source
+    artifact, version = await service.revise(
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/engineering/service.py", line 285, in revise
+    if kind == "program" and not allow_reconciliation_append:
+       ^^^^
+NameError: name 'kind' is not defined
+=============================== warnings summary ===============================
+tests/api/test_engineering_products_api.py::test_program_schema_and_revision_lifecycle_reject_invalid_or_self_approved_drafts
+  /tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/_pytest/threadexception.py:54: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-2 (_connection_worker_thread)
+
+  Traceback (most recent call last):
+    File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/aiosqlite/core.py", line 66, in _connection_worker_thread
+      future.get_loop().call_soon_threadsafe(set_result, future, result)
+    File "/usr/lib/python3.11/asyncio/base_events.py", line 806, in call_soon_threadsafe
+      self._check_closed()
+    File "/usr/lib/python3.11/asyncio/base_events.py", line 519, in _check_closed
+      raise RuntimeError('Event loop is closed')
+  RuntimeError: Event loop is closed
+
+  During handling of the above exception, another exception occurred:
+
+  Traceback (most recent call last):
+    File "/usr/lib/python3.11/threading.py", line 1038, in _bootstrap_inner
+      self.run()
+    File "/usr/lib/python3.11/threading.py", line 975, in run
+      self._target(*self._args, **self._kwargs)
+    File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/aiosqlite/core.py", line 75, in _connection_worker_thread
+      future.get_loop().call_soon_threadsafe(set_exception, future, e)
+    File "/usr/lib/python3.11/asyncio/base_events.py", line 806, in call_soon_threadsafe
+      self._check_closed()
+    File "/usr/lib/python3.11/asyncio/base_events.py", line 519, in _check_closed
+      raise RuntimeError('Event loop is closed')
+  RuntimeError: Event loop is closed
+
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+tests/api/test_engineering_products_api.py::test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validation
+  /tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/_pytest/unraisableexception.py:63: PytestUnraisableExceptionWarning: Exception ignored in: <coroutine object AsyncAdapt_aiosqlite_connection._terminate_graceful_close at 0x7f931b17e680>
+
+  Traceback (most recent call last):
+    File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/sqlalchemy/dialects/sqlite/aiosqlite.py", line 405, in _terminate_graceful_close
+      await self._connection.close()
+  RuntimeError: coroutine ignored GeneratorExit
+
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnraisableExceptionWarning(msg))
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/api/test_engineering_products_api.py::test_versioned_program_and_procedure_review_export_and_stale_link
+FAILED tests/api/test_engineering_products_api.py::test_legacy_scope_mismatch_invalidates_link_readback_and_stale_validation
+FAILED tests/api/test_engineering_products_api.py::test_legacy_engine_lineage_remains_readable_and_revision_upgrades_basis
+FAILED tests/api/test_engineering_products_api.py::test_generated_capacity_revision_with_changed_geometry_cannot_reuse_old_result
+FAILED tests/api/test_engineering_products_api.py::test_well_design_program_links_sections_and_trajectory_and_refreshes_safely
+FAILED tests/api/test_engineering_products_api.py::test_historical_program_identity_is_distinct_from_current_eligibility
+FAILED tests/api/test_engineering_products_api.py::test_source_decision_preserves_observations_and_revision_history

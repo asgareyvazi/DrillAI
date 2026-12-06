@@ -20,6 +20,7 @@ This source-linked inventory is not the requested comprehensive historical/produ
 | `twin.reconciliation` | 1.2.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/twin.py` |
 | `well_control.kill_sheet` | 1.3.0 | `NEEDS_FIELD_VALIDATION` | `backend/src/drillai/engines/wellcontrol.py` |
 | `wellbore.capacity` | 1.5.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/fluids.py` |
+| `wellbore.multi_annulus_capacity` | 1.0.0 | `INDEPENDENT_SOFTWARE_REFERENCE_CHECKED` | `backend/src/drillai/engines/multi_annulus.py` |
 
 ## Historical milestones (selected, not exhaustive)
 - `bfa066b` — Initial repository commit; not current product capability evidence.
@@ -33,7 +34,7 @@ This source-linked inventory is not the requested comprehensive historical/produ
 - `0735fc1` — Evidence pagination test setup matches API ordering.
 
 ## Product workflow status
-- Capacity/circulation: PARTIAL — source-linked draft architecture and persisted nominal runs exist; approved architecture, full multi-annulus design and complete reports do not.
+- Capacity/circulation: PARTIAL — revisioned concentric physical geometry and persisted segmented multi-annulus runs exist; approved complete design and complete reports do not.
 - Hydraulics/ECD: PARTIAL — structured input and declared references; no verified survey linkage or ECD depth profile.
 - Anti-collision: PARTIAL — `GEOMETRIC_PROXIMITY_ONLY`; no uncertainty model, integrated survey selection or dedicated workflow.
 - Persian OCR: NOT ACCEPTED on the unchanged deployed gate; independent holdout absent.

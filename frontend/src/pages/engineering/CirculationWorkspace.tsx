@@ -7,6 +7,7 @@ import { useParams } from 'react-router-dom'
 import { drillingApi } from '../../api/endpoints'
 import { Button, Card, ErrorState, Field, Loading } from '../../components/common'
 import { UnitAwareResult } from '../../components/engineering/UnitAwareResult'
+import MultiAnnulusWorkspace from './MultiAnnulusWorkspace'
 import { PageHeader } from '../../components/layout/AppShell'
 import { useActionGate } from '../../hooks/useActionGate'
 import { useI18n } from '../../i18n'
@@ -202,6 +203,7 @@ export default function CirculationWorkspace() {
         <Field label={tr('Calculation', 'محاسبه')}><select disabled={run.isPending} className={cls} value={mode} onChange={(e) => { changed(); setMode(e.target.value as 'capacity' | 'hydraulics') }}><option value="capacity">{tr('Capacity & circulation', 'ظرفیت و گردش')}</option><option value="hydraulics">{tr('Laminar hydraulics & bit ECD', 'هیدرولیک لایه‌ای و ECD مته')}</option></select></Field>
       </div>
     </Card>
+    {mode === 'capacity' && wellbore && <MultiAnnulusWorkspace key={wellbore} wellId={wellId} wellbore={wellbore} />}
     {mode === 'capacity' && <Card title={tr('Persistent architecture drafts', 'پیش‌نویس‌های پایدار ساختار چاه')} subtitle={tr('Drafts are not approved. Calculation uses the saved revision, not unsaved editor changes.', 'پیش‌نویس تأییدشده نیست. محاسبه از نسخه ذخیره‌شده استفاده می‌کند، نه تغییرات ذخیره‌نشده ویرایشگر.')}>
       {architectures.isError && <ErrorState error={architectures.error} />}
       <Field label={tr('Architecture', 'ساختار')}><select className={cls} value={architectureId} onChange={(e) => {
@@ -211,6 +213,7 @@ export default function CirculationWorkspace() {
         const record = architectures.data?.items.find((item) => item.artifact.id === id)
         if (!record) return
         const input = record.version.payload.capacity_inputs
+        if (!input) return
         const elements = input.elements as Array<Record<string, unknown>>
         setRows(elements.map((element, index) => {
           const link = record.version.payload.section_links.find((item) => item.element_index === index)
@@ -223,7 +226,7 @@ export default function CirculationWorkspace() {
         const text = (value: unknown) => value == null ? '' : String(value)
         setValues({ depth: text(input.current_depth_si), flow: text(input.flow_rate_si), capacityDensity: text(input.fluid_density_si), pump: text(pump?.output_per_stroke_si), spm: text(pump?.strokes_per_minute), count: text(pump?.count) })
         changed()
-      }}><option value="">{tr('New draft', 'پیش‌نویس جدید')}</option>{architectures.data?.items.map((item) => <option key={item.artifact.id} value={item.artifact.id}>{item.artifact.title} · v{item.version.version}</option>)}</select></Field>
+      }}><option value="">{tr('New draft', 'پیش‌نویس جدید')}</option>{architectures.data?.items.filter((item) => item.version.payload.capacity_inputs).map((item) => <option key={item.artifact.id} value={item.artifact.id}>{item.artifact.title} · v{item.version.version}</option>)}</select></Field>
       {!activeArchitecture ? <Field label={tr('New draft title', 'عنوان پیش‌نویس جدید')}><input className={cls} value={architectureTitle} onChange={(e) => setArchitectureTitle(e.target.value)} /></Field> : <>
         <p dir="ltr">v{activeArchitecture.version.version} · {activeArchitecture.version.id} · SHA256 {activeArchitecture.version.content_hash}</p>
         {activeArchitecture.changed_sources.length > 0 && <div role="alert"><p>{tr('Linked master geometry changed or has legacy provenance. Refresh editor values and save a new revision before calculating.', 'هندسه داده اصلی تغییر کرده یا منشأ قدیمی است. پیش از محاسبه مقادیر ویرایشگر را به‌روز و نسخه جدید ذخیره کنید.')}</p><ul>{activeArchitecture.changed_sources.map((source) => <li key={`${source.section_id}-${source.element_index}`}><bdi>{source.section_id} · {source.kind} · {source.reason}</bdi>{source.fields.map((field) => <span key={field.field} dir="ltr"> {field.field}: {String(field.before)} → {String(field.after)}</span>)}</li>)}</ul></div>}

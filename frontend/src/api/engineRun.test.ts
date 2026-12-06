@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { ApiError } from './client'
-import { engineRunEnvelope } from './engineRun'
+import { architectureRunEnvelope, engineRunEnvelope } from './engineRun'
 
 /** The body `POST /registry/engines/{key}/run` produces, key for key. */
 const declaredCountUnit = {
@@ -96,4 +96,14 @@ describe('the engine run response', () => {
     expect(() => engineRunEnvelope({ ...serverBody, engine: undefined })).toThrowError(ApiError)
     expect(() => engineRunEnvelope({ ...serverBody, units: undefined })).toThrowError(ApiError)
   })
+})
+
+
+it('adapts the architecture endpoint flat engine identity without weakening registry validation', () => {
+  const { engine, ...flat } = serverBody
+  void engine
+  expect(architectureRunEnvelope(flat).engine.key).toBe(serverBody.engine_key)
+  expect(architectureRunEnvelope(flat).outputs).toEqual(serverBody.result)
+  expect(() => architectureRunEnvelope({ ...flat, engine_key: undefined })).toThrowError(ApiError)
+  expect(() => engineRunEnvelope(flat)).toThrowError(ApiError)
 })

@@ -122,6 +122,17 @@ async def _fresh(session: AsyncSession, org: str, artifact: Artifact, version: A
 
 def program_capacity_basis(run: Any) -> dict[str, Any]:
     """Describe only computed outputs; preserve uncertainty and the exact run reference."""
+    if run.engine_key == "wellbore.multi_annulus_capacity":
+        totals = run.outputs["annulus_totals"]
+        shown = "; ".join(f"{item['annulus_id']}: {item['volume_si']:.9g} m3" for item in totals[:8])
+        suffix = f"; {len(totals) - 8} more annuli in the exact run" if len(totals) > 8 else ""
+        return {"topic": "architecture_capacity_scenario",
+                "statement": (f"Declared geometric annuli: {shown}{suffix}. "
+                              f"Innermost flow volume {run.outputs['innermost_flow_volume_si']:.9g} m3. "
+                              "Nominal concentric geometry, not cement placement or field verification."),
+                "basis": "assumption",
+                "reason": "Declared physical components and capacity assumptions require independent engineering review.",
+                "source_references": [{"kind": "engine_run", "id": run.id}]}
     return {
         "topic": "architecture_capacity_scenario",
         "statement": (f"Declared architecture capacity: annular volume {run.outputs['annulus_volume_si']:.9g} m3; "

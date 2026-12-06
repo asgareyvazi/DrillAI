@@ -58,7 +58,9 @@ class EngineeringProductService:
         self.session = session
         self.org_id = org_id
 
-    async def list_for_well(self, well_id: str, *, kind: str | None = None) -> list[tuple[Artifact, ArtifactVersion | None]]:
+    async def list_for_well(
+        self, well_id: str, *, kind: str | None = None
+    ) -> list[tuple[Artifact, ArtifactVersion | None]]:
         scope = await DocumentScopeResolver(self.session, org_id=self.org_id).resolve(
             DocumentScope(well_id=well_id)
         )
@@ -69,7 +71,11 @@ class EngineeringProductService:
         )
         if kind is not None:
             statement = statement.where(Artifact.kind == kind)
-        rows = (await self.session.execute(statement.order_by(Artifact.updated_at.desc(), Artifact.id))).scalars().all()
+        rows = (
+            (await self.session.execute(statement.order_by(Artifact.updated_at.desc(), Artifact.id)))
+            .scalars()
+            .all()
+        )
         result: list[tuple[Artifact, ArtifactVersion | None]] = []
         for artifact in rows:
             version = await self._version_number(artifact.id, artifact.current_version)
@@ -106,21 +112,27 @@ class EngineeringProductService:
     async def get_current_version(self, artifact: Artifact) -> ArtifactVersion:
         version = await self._version_number(artifact.id, artifact.current_version)
         if version is None:
-            raise NotFound(f"current version {artifact.current_version} is missing for artifact {artifact.id!r}")
+            raise NotFound(
+                f"current version {artifact.current_version} is missing for artifact {artifact.id!r}"
+            )
         return version
 
     async def list_versions(self, artifact: Artifact, *, limit: int = 100) -> list[ArtifactVersion]:
         rows = (
-            await self.session.execute(
-                select(ArtifactVersion)
-                .where(
-                    ArtifactVersion.artifact_id == artifact.id,
-                    ArtifactVersion.org_id == self.org_id,
+            (
+                await self.session.execute(
+                    select(ArtifactVersion)
+                    .where(
+                        ArtifactVersion.artifact_id == artifact.id,
+                        ArtifactVersion.org_id == self.org_id,
+                    )
+                    .order_by(ArtifactVersion.version.desc())
+                    .limit(max(1, min(limit, 200)))
                 )
-                .order_by(ArtifactVersion.version.desc())
-                .limit(max(1, min(limit, 200)))
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         return list(rows)
 
     async def create(
@@ -150,16 +162,25 @@ class EngineeringProductService:
                 )
             ).scalar_one_or_none()
             if existing_code is not None:
-                raise Conflict("an engineering artifact with this organization-scoped code already exists", details={"code": code_clean})
+                raise Conflict(
+                    "an engineering artifact with this organization-scoped code already exists",
+                    details={"code": code_clean},
+                )
         schema_key, schema_version = SCHEMA_KEYS[kind]
         now = utc_now()
         normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        if normalized.get("source_reconciliations"):
+            raise ValidationFailed("source decisions can only be recorded against an existing revision")
         await self._validate_product_scope(kind, normalized, resolved)
         source_lineage = await self._resolve_source_lineage(normalized, resolved)
-        program_link = await self._resolve_program_link(
-            linked_program_version_id,
-            expected_scope=resolved,
-        ) if kind == "procedure" and linked_program_version_id else None
+        program_link = (
+            await self._resolve_program_link(
+                linked_program_version_id,
+                expected_scope=resolved,
+            )
+            if kind == "procedure" and linked_program_version_id
+            else None
+        )
         if kind == "program" and linked_program_version_id is not None:
             raise ValidationFailed("a drilling program cannot reference another program revision")
         digest = self._content_hash(
@@ -222,16 +243,23 @@ class EngineeringProductService:
         linked_program_was_supplied: bool,
         change_reason: str,
         actor_id: str,
+        allow_reconciliation_append: bool = False,
     ) -> tuple[Artifact, ArtifactVersion]:
         artifact = await self.get(artifact_id, for_update=True)
         current = await self.get_current_version(artifact)
         if artifact.current_version != expected_current_version:
             raise Conflict(
                 "artifact changed since this draft was read",
-                details={"expected_current_version": expected_current_version, "actual_current_version": artifact.current_version},
+                details={
+                    "expected_current_version": expected_current_version,
+                    "actual_current_version": artifact.current_version,
+                },
             )
         if current.state == "in_review":
-            raise Conflict("reject the submitted revision before creating another one", details={"version_state": current.state})
+            raise Conflict(
+                "reject the submitted revision before creating another one",
+                details={"version_state": current.state},
+            )
         if artifact.status == "archived":
             raise Conflict("archived engineering artifacts cannot be revised")
         if not change_reason.strip():
@@ -245,10 +273,42 @@ class EngineeringProductService:
         )
         now = utc_now()
         normalized = normalize_payload(payload_model, actor_id=actor_id, authored_at=now)
+        old_decisions = (current.payload or {}).get("source_reconciliations", [])
+        new_decisions = normalized.get("source_reconciliations", [])
+        if (not allow_reconciliation_append and new_decisions != old_decisions) or (
+            allow_reconciliation_append
+            and (new_decisions[:-1] != old_decisions or len(new_decisions) != len(old_decisions) + 1)
+        ):
+            raise ValidationFailed(
+                "source decision history can only be appended by the reconciliation workflow"
+            )
+        if artifact.kind == "program" and not allow_reconciliation_append:
+            new_sections = {
+                item.get("section_id"): item
+                for item in normalized.get("sections", [])
+                if item.get("section_id")
+            }
+            for old_section in (current.payload or {}).get("sections", []):
+                new_section = new_sections.get(old_section.get("section_id"))
+                for field in (
+                    "hole_diameter",
+                    "planned_md_from",
+                    "planned_md_to",
+                    "mud_density_min",
+                    "mud_density_max",
+                ):
+                    previous = old_section.get(field)
+                    if (isinstance(previous, dict) and previous.get("state") == "conflicting"
+                            and (not new_section or new_section.get(field) != previous)):
+                        raise Conflict("persisted section conflicts require an explicit source decision")
         if (current.payload or {}).get("design_snapshot") and not normalized.get("design_snapshot"):
             raise ValidationFailed("a source-linked program revision cannot discard its design snapshot")
-        if (current.payload or {}).get("architecture_snapshot") and not normalized.get("architecture_snapshot"):
-            raise ValidationFailed("a source-linked program revision cannot silently discard its architecture snapshot")
+        if (current.payload or {}).get("architecture_snapshot") and not normalized.get(
+            "architecture_snapshot"
+        ):
+            raise ValidationFailed(
+                "a source-linked program revision cannot silently discard its architecture snapshot"
+            )
         await self._validate_product_scope(artifact.kind, normalized, resolved_scope)
         source_lineage = await self._resolve_source_lineage(normalized, resolved_scope)
         program_link = None
@@ -259,10 +319,14 @@ class EngineeringProductService:
                 selected_program_version_id = linked_program_version_id
             else:
                 selected_program_version_id = prior_link.get("version_id")
-            program_link = await self._resolve_program_link(
-                selected_program_version_id,
-                expected_scope=resolved_scope,
-            ) if selected_program_version_id else None
+            program_link = (
+                await self._resolve_program_link(
+                    selected_program_version_id,
+                    expected_scope=resolved_scope,
+                )
+                if selected_program_version_id
+                else None
+            )
         elif linked_program_was_supplied and linked_program_version_id is not None:
             raise ValidationFailed("a drilling program cannot reference another program revision")
         schema_key, schema_version = SCHEMA_KEYS[artifact.kind]
@@ -285,7 +349,10 @@ class EngineeringProductService:
             .execution_options(synchronize_session=False)
         )
         if result.rowcount != 1:
-            raise Conflict("another author created a revision first", details={"expected_current_version": expected_current_version})
+            raise Conflict(
+                "another author created a revision first",
+                details={"expected_current_version": expected_current_version},
+            )
         artifact.current_version = next_number
         artifact.status = "draft"
         artifact.updated_at = now
@@ -329,7 +396,9 @@ class EngineeringProductService:
             operation_id=artifact.operation_id,
         )
         current_lineage = await self._resolve_source_lineage(
-            version.payload or {}, scope, stored_lineage=summary.get("source_lineage") or [],
+            version.payload or {},
+            scope,
+            stored_lineage=summary.get("source_lineage") or [],
         )
         if current_lineage != (summary.get("source_lineage") or []):
             raise Conflict("the revision source lineage changed; refusing to export an unverified snapshot")
@@ -353,10 +422,15 @@ class EngineeringProductService:
             "content_hash": expected_hash,
         }
 
-    async def validate(self, artifact: Artifact, version: ArtifactVersion, *, actor_id: str) -> dict[str, Any]:
+    async def validate(
+        self, artifact: Artifact, version: ArtifactVersion, *, actor_id: str
+    ) -> dict[str, Any]:
         """Validate one immutable revision against its exact source and registered-engine snapshots."""
         if artifact.current_version != version.version or version.state != "draft":
-            raise Conflict("only the current draft revision can be validated", details={"version": version.version, "state": version.state})
+            raise Conflict(
+                "only the current draft revision can be validated",
+                details={"version": version.version, "state": version.state},
+            )
         summary = dict(version.validation_summary or {})
         scope = DocumentScope(
             project_id=artifact.project_id,
@@ -366,7 +440,9 @@ class EngineeringProductService:
             operation_id=artifact.operation_id,
         )
         source_lineage = await self._resolve_source_lineage(
-            version.payload or {}, scope, stored_lineage=summary.get("source_lineage") or [],
+            version.payload or {},
+            scope,
+            stored_lineage=summary.get("source_lineage") or [],
         )
         stored_lineage = summary.get("source_lineage") or []
         if source_lineage != stored_lineage:
@@ -376,7 +452,9 @@ class EngineeringProductService:
         if linked_snapshot:
             linked_version = await self._get_linked_program_version(linked_snapshot, scope, lock_sources=True)
             linked_state = linked_version.state if linked_version else "ineligible"
-        engine_findings, engine_snapshots = await self._engine_validation_data(artifact, version, source_lineage, lock_sources=True)
+        engine_findings, engine_snapshots = await self._engine_validation_data(
+            artifact, version, source_lineage, lock_sources=True
+        )
         attached_engine_findings = await self.engine_findings(version)
         attached_engine_fingerprint = self._engine_row_fingerprint(attached_engine_findings)
         engine_findings.extend(
@@ -435,7 +513,8 @@ class EngineeringProductService:
             and previous.get("content_hash") == validation["content_hash"]
             and previous.get("engine_finding_count") == validation["engine_finding_count"]
             and previous.get("engine_run_snapshots") == validation["engine_run_snapshots"]
-            and previous.get("attached_engine_findings_fingerprint") == validation["attached_engine_findings_fingerprint"]
+            and previous.get("attached_engine_findings_fingerprint")
+            == validation["attached_engine_findings_fingerprint"]
             and previous.get("linked_program_state") == linked_state
             and previous.get("findings") == validation["findings"]
         ):
@@ -477,22 +556,32 @@ class EngineeringProductService:
         try:
             # Reject non-finite or non-JSON values rather than hashing a non-standard representation.
             json.dumps({"inputs": run.inputs, "outputs": run.outputs}, allow_nan=False)
-            valid = content_hash(run.inputs) == run.inputs_hash and content_hash(run.outputs) == run.outputs_hash
+            valid = (
+                content_hash(run.inputs) == run.inputs_hash and content_hash(run.outputs) == run.outputs_hash
+            )
         except (TypeError, ValueError, OverflowError):
             valid = False
         if not valid:
-            raise Conflict("the registered engine run's input or output content does not match its stored hash",
-                           details={"engine_run_id": run.id})
+            raise Conflict(
+                "the registered engine run's input or output content does not match its stored hash",
+                details={"engine_run_id": run.id},
+            )
 
     @staticmethod
     def _engine_record_fingerprint(run: EngineRun) -> str:
         """Bind the engineering basis, not just the mutable output-hash column."""
         basis = {
-            "engine_key": run.engine_key, "engine_version": run.engine_version,
-            "inputs_hash": run.inputs_hash, "outputs_hash": run.outputs_hash,
-            "units": run.units, "assumptions": run.assumptions, "limitations": run.limitations,
-            "status": run.status, "is_feasible": run.is_feasible,
-            "constraint_violations": run.constraint_violations, "warnings": run.warnings,
+            "engine_key": run.engine_key,
+            "engine_version": run.engine_version,
+            "inputs_hash": run.inputs_hash,
+            "outputs_hash": run.outputs_hash,
+            "units": run.units,
+            "assumptions": run.assumptions,
+            "limitations": run.limitations,
+            "status": run.status,
+            "is_feasible": run.is_feasible,
+            "constraint_violations": run.constraint_violations,
+            "warnings": run.warnings,
         }
         # Keep pre-existing fingerprints valid; newly generated scenarios additionally bind their
         # author-time quantity/source basis and its interpretation.
@@ -501,7 +590,9 @@ class EngineeringProductService:
         return content_hash(basis)
 
     @staticmethod
-    def _capacity_scenario_matches_revision(artifact: Artifact, version: ArtifactVersion, run: EngineRun) -> bool:
+    def _capacity_scenario_matches_revision(
+        artifact: Artifact, version: ArtifactVersion, run: EngineRun
+    ) -> bool:
         """A generated run is not evidence for a later revision with different section geometry."""
         try:
             expected = declared_hole_intervals(version.payload or {})
@@ -522,8 +613,9 @@ class EngineeringProductService:
                 if any(declared[key] != saved.get(key) for key in ("from_depth_si", "to_depth_si", "od_si")):
                     return False
                 # Mission 22 single-section runs predate named intervals; the artifact scope pins them.
-                if (saved.get("name") != declared["name"]
-                        and not (len(expected) == 1 and not saved.get("name") and artifact.section_id == declared["name"])):
+                if saved.get("name") != declared["name"] and not (
+                    len(expected) == 1 and not saved.get("name") and artifact.section_id == declared["name"]
+                ):
                     return False
             return True
         except (ValidationFailed, KeyError, TypeError, ValueError):
@@ -533,50 +625,98 @@ class EngineeringProductService:
         snapshot = (version.payload or {}).get("design_snapshot")
         if not snapshot:
             return True
-        if artifact.kind != "program" or artifact.wellbore_id != snapshot.get("wellbore_id") or artifact.section_id:
+        if (
+            artifact.kind != "program"
+            or artifact.wellbore_id != snapshot.get("wellbore_id")
+            or artifact.section_id
+        ):
             return False
         try:
             sections, trajectory, run = await load_design_sources(
-                self.session, self.org_id, artifact.wellbore_id, snapshot.get("trajectory_id"),
+                self.session,
+                self.org_id,
+                artifact.wellbore_id,
+                snapshot.get("trajectory_id"),
             )
             if make_snapshot(artifact.wellbore_id, sections, trajectory, run) != snapshot:
                 return False
             if not sections_match_payload(sections, version.payload or {}):
                 return False
             basis = (version.payload or {}).get("design_basis", [])
-            if any(basis.count(section_design_basis(item)) != 1 for item in snapshot.get("section_details", [])):
+            if any(
+                basis.count(section_design_basis(item)) != 1 for item in snapshot.get("section_details", [])
+            ):
                 return False
             return not (trajectory and run and basis.count(trajectory_basis(trajectory, run)) != 1)
         except (ValidationFailed, KeyError, TypeError, ValueError):
             return False
 
-    async def _architecture_snapshot_current(self, artifact: Artifact, version: ArtifactVersion, *, lock_sources: bool = False) -> bool:
+    async def _architecture_snapshot_current(
+        self, artifact: Artifact, version: ArtifactVersion, *, lock_sources: bool = False
+    ) -> bool:
         snapshot = (version.payload or {}).get("architecture_snapshot")
         if not snapshot:
             return True
         from drillai.engineering.architecture import _fresh, _get, program_capacity_basis
+
         try:
-            architecture, revision = await _get(self.session, self.org_id, snapshot["artifact_id"], snapshot["version_id"], lock=lock_sources)
-            if (artifact.kind != "program" or artifact.section_id is not None or architecture.well_id != artifact.well_id
-                    or architecture.wellbore_id != artifact.wellbore_id or architecture.current_version != revision.version
-                    or architecture.status != "draft" or revision.state != "draft" or revision.content_hash != snapshot["version_hash"]):
+            architecture, revision = await _get(
+                self.session, self.org_id, snapshot["artifact_id"], snapshot["version_id"], lock=lock_sources
+            )
+            if (
+                artifact.kind != "program"
+                or artifact.section_id is not None
+                or architecture.well_id != artifact.well_id
+                or architecture.wellbore_id != artifact.wellbore_id
+                or architecture.current_version != revision.version
+                or architecture.status != "draft"
+                or revision.state != "draft"
+                or revision.content_hash != snapshot["version_hash"]
+            ):
                 return False
             if await _fresh(self.session, self.org_id, architecture, revision, lock=lock_sources):
                 return False
-            run = (await self.session.execute(select(EngineRun).where(
-                EngineRun.id == snapshot["engine_run_id"], EngineRun.org_id == self.org_id,
-                EngineRun.well_id == artifact.well_id, EngineRun.wellbore_id == artifact.wellbore_id,
-                EngineRun.input_source_kind == "well_architecture_revision", EngineRun.input_source_id == revision.id,
-                EngineRun.engine_key == "wellbore.capacity", EngineRun.status == "succeeded",
-            ))).scalar_one_or_none()
-            if not run or not run.is_feasible or run.inputs != revision.payload.get("capacity_inputs"):
+            run = (
+                await self.session.execute(
+                    select(EngineRun).where(
+                        EngineRun.id == snapshot["engine_run_id"],
+                        EngineRun.org_id == self.org_id,
+                        EngineRun.well_id == artifact.well_id,
+                        EngineRun.wellbore_id == artifact.wellbore_id,
+                        EngineRun.input_source_kind == "well_architecture_revision",
+                        EngineRun.input_source_id == revision.id,
+                        EngineRun.engine_key.in_(["wellbore.capacity", "wellbore.multi_annulus_capacity"]),
+                        EngineRun.status == "succeeded",
+                    )
+                )
+            ).scalar_one_or_none()
+            geometry_key = "physical_inputs" if "physical_inputs" in revision.payload else "capacity_inputs"
+            engine_key = (
+                "wellbore.multi_annulus_capacity"
+                if geometry_key == "physical_inputs"
+                else "wellbore.capacity"
+            )
+            if (
+                not run
+                or not run.is_feasible
+                or run.engine_key != engine_key
+                or run.inputs != revision.payload.get(geometry_key)
+            ):
                 return False
             self._verify_engine_content(run)
             if run.inputs_hash != snapshot["inputs_hash"] or run.outputs_hash != snapshot["outputs_hash"]:
                 return False
-            holes = [link["section_id"] for link in revision.payload.get("section_links", []) if link.get("kind") == "hole"]
-            elements = revision.payload.get("capacity_inputs", {}).get("elements", [])
-            if len(holes) != len([element for element in elements if element.get("kind") in ("hole", "open_hole")]):
+            holes = [
+                link["section_id"]
+                for link in revision.payload.get("section_links", [])
+                if link.get("kind") == "hole"
+            ]
+            elements = revision.payload[geometry_key].get(
+                "components" if geometry_key == "physical_inputs" else "elements", []
+            )
+            if len(holes) != len(
+                [element for element in elements if element.get("kind") in ("hole", "open_hole")]
+            ):
                 return False
             if set(holes) != set((version.payload or {}).get("design_snapshot", {}).get("section_ids", [])):
                 return False
@@ -591,7 +731,8 @@ class EngineeringProductService:
         artifact: Artifact,
         version: ArtifactVersion,
         source_lineage: list[dict[str, Any]],
-        *, lock_sources: bool = False,
+        *,
+        lock_sources: bool = False,
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """Use only referenced persisted EngineRun results; never recalculate or invent outputs."""
         refs = {
@@ -604,29 +745,44 @@ class EngineeringProductService:
         findings: list[dict[str, Any]] = []
         snapshots: list[dict[str, Any]] = []
         if (version.payload or {}).get("architecture_snapshot"):
-            current_architecture = await self._architecture_snapshot_current(artifact, version, lock_sources=lock_sources)
-            snapshots.append({"id": "architecture_snapshot", "status": "current" if current_architecture else "stale"})
+            current_architecture = await self._architecture_snapshot_current(
+                artifact, version, lock_sources=lock_sources
+            )
+            snapshots.append(
+                {"id": "architecture_snapshot", "status": "current" if current_architecture else "stale"}
+            )
             if not current_architecture:
-                findings.append({"rule_key": "architecture_snapshot_stale", "severity": "error",
-                    "message": "The linked architecture revision, section source, capacity run or generated basis changed; create a refreshed program revision before review or export.",
-                    "details": {}})
+                findings.append(
+                    {
+                        "rule_key": "architecture_snapshot_stale",
+                        "severity": "error",
+                        "message": "The linked architecture revision, section source, capacity run or generated basis changed; create a refreshed program revision before review or export.",
+                        "details": {},
+                    }
+                )
         if (version.payload or {}).get("design_snapshot"):
             current = await self._well_design_snapshot_current(artifact, version)
             snapshots.append({"id": "well_design_snapshot", "status": "current" if current else "stale"})
             if not current:
-                findings.append({
-                    "rule_key": "well_design_snapshot_stale", "severity": "error",
-                    "message": "The linked well-section or planned-trajectory basis changed, or the source-derived content was edited. Refresh the design basis in a new revision before review or export.",
-                    "details": {},
-                })
+                findings.append(
+                    {
+                        "rule_key": "well_design_snapshot_stale",
+                        "severity": "error",
+                        "message": "The linked well-section or planned-trajectory basis changed, or the source-derived content was edited. Refresh the design basis in a new revision before review or export.",
+                        "details": {},
+                    }
+                )
             missing = missing_design_basis(version.payload or {})
             snapshots.append({"id": "well_design_basis", "missing": missing})
             if missing:
-                findings.append({
-                    "rule_key": "well_design_evidence_incomplete", "severity": "error",
-                    "message": "Required discipline bases have not been supplied with source references. A reference alone does not establish engineering adequacy.",
-                    "details": {"missing": missing},
-                })
+                findings.append(
+                    {
+                        "rule_key": "well_design_evidence_incomplete",
+                        "severity": "error",
+                        "message": "Required discipline bases have not been supplied with source references. A reference alone does not establish engineering adequacy.",
+                        "details": {"missing": missing},
+                    }
+                )
         for engine_run_id, reference in sorted(refs.items()):
             run = (
                 await self.session.execute(
@@ -656,13 +812,19 @@ class EngineeringProductService:
                 operation_id=artifact.operation_id,
             )
             self._verify_engine_content(run)
-            if (artifact.kind == "program" and run.input_source_kind == "program_capacity_scenario"
-                    and not self._capacity_scenario_matches_revision(artifact, version, run)):
-                findings.append({
-                    "rule_key": "capacity_scenario_geometry_stale", "severity": "error",
-                    "message": "The generated capacity scenario no longer matches this revision's inputs or generated basis; recalculate before review.",
-                    "details": {"engine_run_id": run.id},
-                })
+            if (
+                artifact.kind == "program"
+                and run.input_source_kind == "program_capacity_scenario"
+                and not self._capacity_scenario_matches_revision(artifact, version, run)
+            ):
+                findings.append(
+                    {
+                        "rule_key": "capacity_scenario_geometry_stale",
+                        "severity": "error",
+                        "message": "The generated capacity scenario no longer matches this revision's inputs or generated basis; recalculate before review.",
+                        "details": {"engine_run_id": run.id},
+                    }
+                )
             run_fingerprint = hashlib.sha256(
                 json.dumps(
                     {
@@ -700,7 +862,11 @@ class EngineeringProductService:
                         "rule_key": "registered_engine_output_hash_changed",
                         "severity": "error",
                         "message": "The referenced engine output hash differs from the source-lineage snapshot.",
-                        "details": {"engine_run_id": run.id, "expected_hash": reference.get("outputs_hash"), "actual_hash": run.outputs_hash},
+                        "details": {
+                            "engine_run_id": run.id,
+                            "expected_hash": reference.get("outputs_hash"),
+                            "actual_hash": run.outputs_hash,
+                        },
                     }
                 )
             if run.status not in {"succeeded", "succeeded_with_violations"}:
@@ -720,7 +886,11 @@ class EngineeringProductService:
                     severity = "warning"
                 if severity == "error":
                     error_count += 1
-                name = violation.get("name", f"constraint_{index + 1}") if isinstance(violation, dict) else f"constraint_{index + 1}"
+                name = (
+                    violation.get("name", f"constraint_{index + 1}")
+                    if isinstance(violation, dict)
+                    else f"constraint_{index + 1}"
+                )
                 message = violation.get("message") if isinstance(violation, dict) else None
                 findings.append(
                     {
@@ -751,7 +921,11 @@ class EngineeringProductService:
                         "rule_key": f"engine.{run.engine_key}.warning.{index + 1}",
                         "severity": "warning",
                         "message": str(warning),
-                        "details": {"engine_run_id": run.id, "engine_version": run.engine_version, "outputs_hash": run.outputs_hash},
+                        "details": {
+                            "engine_run_id": run.id,
+                            "engine_version": run.engine_version,
+                            "outputs_hash": run.outputs_hash,
+                        },
                     }
                 )
         return findings, snapshots
@@ -771,7 +945,9 @@ class EngineeringProductService:
             for row in rows
         ]
         return hashlib.sha256(
-            json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+            json.dumps(
+                material, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+            ).encode("utf-8")
         ).hexdigest()
 
     async def ensure_validation_current(self, artifact: Artifact, version: ArtifactVersion) -> dict[str, Any]:
@@ -789,7 +965,9 @@ class EngineeringProductService:
             operation_id=artifact.operation_id,
         )
         current_lineage = await self._resolve_source_lineage(
-            version.payload or {}, scope, stored_lineage=summary.get("source_lineage") or [],
+            version.payload or {},
+            scope,
+            stored_lineage=summary.get("source_lineage") or [],
         )
         expected_hash = self._content_hash(
             schema_key=version.schema_key,
@@ -852,13 +1030,23 @@ class EngineeringProductService:
                 details={"findings": validation.get("findings", [])},
             )
         if version.state not in {"draft", "in_review"}:
-            raise Conflict("only a draft or submitted revision can use this lifecycle action", details={"state": version.state})
+            raise Conflict(
+                "only a draft or submitted revision can use this lifecycle action",
+                details={"state": version.state},
+            )
         return validation
 
     async def submit(self, artifact: Artifact, version: ArtifactVersion, *, actor_id: str) -> ApprovalRequest:
         await self.ensure_validation_current(artifact, version)
         if artifact.current_version != version.version or version.state != "draft":
-            raise Conflict("only the current draft revision can be submitted", details={"current_version": artifact.current_version, "version": version.version, "state": version.state})
+            raise Conflict(
+                "only the current draft revision can be submitted",
+                details={
+                    "current_version": artifact.current_version,
+                    "version": version.version,
+                    "state": version.state,
+                },
+            )
         now = utc_now()
         request = ApprovalRequest(
             org_id=self.org_id,
@@ -926,7 +1114,12 @@ class EngineeringProductService:
         return request
 
     async def withdraw(
-        self, artifact: Artifact, version: ArtifactVersion, *, actor_id: str, reason: str,
+        self,
+        artifact: Artifact,
+        version: ArtifactVersion,
+        *,
+        actor_id: str,
+        reason: str,
     ) -> ApprovalRequest:
         """Cancel a pending review and return the same immutable revision to draft.
 
@@ -949,10 +1142,18 @@ class EngineeringProductService:
         }
         approval_update = await self.session.execute(
             update(ApprovalRequest)
-            .where(ApprovalRequest.id == approval.id, ApprovalRequest.org_id == self.org_id,
-                   ApprovalRequest.status == "pending")
-            .values(status="cancelled", decided_by=actor_id, decided_at=now, decision_note=reason,
-                    request_payload=archived)
+            .where(
+                ApprovalRequest.id == approval.id,
+                ApprovalRequest.org_id == self.org_id,
+                ApprovalRequest.status == "pending",
+            )
+            .values(
+                status="cancelled",
+                decided_by=actor_id,
+                decided_at=now,
+                decision_note=reason,
+                request_payload=archived,
+            )
             .execution_options(synchronize_session=False)
         )
         if approval_update.rowcount != 1:
@@ -961,12 +1162,16 @@ class EngineeringProductService:
         summary.pop("validation", None)
         version_update = await self.session.execute(
             update(ArtifactVersion)
-            .where(ArtifactVersion.id == version.id, ArtifactVersion.org_id == self.org_id,
-                   ArtifactVersion.artifact_id == artifact.id, ArtifactVersion.state == "in_review",
-                   # SQLite ignores SELECT FOR UPDATE. If review committed since our read,
-                   # abort this transaction rather than overwrite its approval history.
-                   ArtifactVersion.reviewed_by == version.reviewed_by,
-                   ArtifactVersion.reviewed_at == version.reviewed_at)
+            .where(
+                ArtifactVersion.id == version.id,
+                ArtifactVersion.org_id == self.org_id,
+                ArtifactVersion.artifact_id == artifact.id,
+                ArtifactVersion.state == "in_review",
+                # SQLite ignores SELECT FOR UPDATE. If review committed since our read,
+                # abort this transaction rather than overwrite its approval history.
+                ArtifactVersion.reviewed_by == version.reviewed_by,
+                ArtifactVersion.reviewed_at == version.reviewed_at,
+            )
             .values(state="draft", reviewed_by=None, reviewed_at=None, validation_summary=summary)
             .execution_options(synchronize_session=False)
         )
@@ -974,8 +1179,12 @@ class EngineeringProductService:
             raise Conflict("the revision changed before withdrawal")
         artifact_update = await self.session.execute(
             update(Artifact)
-            .where(Artifact.id == artifact.id, Artifact.org_id == self.org_id,
-                   Artifact.current_version == version.version, Artifact.status == "in_review")
+            .where(
+                Artifact.id == artifact.id,
+                Artifact.org_id == self.org_id,
+                Artifact.current_version == version.version,
+                Artifact.status == "in_review",
+            )
             .values(status="draft", updated_at=now)
             .execution_options(synchronize_session=False)
         )
@@ -999,12 +1208,18 @@ class EngineeringProductService:
     ) -> ApprovalRequest:
         await self.ensure_validation_current(artifact, version)
         if artifact.current_version != version.version or version.state != "in_review":
-            raise Conflict("only the current submitted revision can be independently reviewed", details={"state": version.state})
+            raise Conflict(
+                "only the current submitted revision can be independently reviewed",
+                details={"state": version.state},
+            )
         approval = await self._pending_approval(version.id, for_update=True)
         if approval is None:
             raise Conflict("the revision has no pending approval request")
         if actor_id in {version.authored_by, approval.requested_by}:
-            raise Conflict("the author/requester cannot perform the independent review", details={"author_id": version.authored_by})
+            raise Conflict(
+                "the author/requester cannot perform the independent review",
+                details={"author_id": version.authored_by},
+            )
         review_notes = notes.strip()
         if not review_notes:
             raise ValidationFailed("independent review notes are required")
@@ -1045,17 +1260,26 @@ class EngineeringProductService:
     ) -> ApprovalRequest:
         await self.ensure_validation_current(artifact, version)
         if artifact.current_version != version.version or version.state != "in_review":
-            raise Conflict("only the current submitted revision can be decided", details={"state": version.state})
+            raise Conflict(
+                "only the current submitted revision can be decided", details={"state": version.state}
+            )
         approval = await self._pending_approval(version.id, for_update=True)
         if approval is None or approval.id != approval_id:
             raise NotFound(f"pending approval {approval_id!r} not found for this revision")
         if approval.status != "pending":
             raise Conflict("approval request has already been decided", details={"status": approval.status})
         review = (approval.request_payload or {}).get("review") or {}
-        if version.reviewed_by is None or version.reviewed_at is None or review.get("reviewed_by") != version.reviewed_by:
+        if (
+            version.reviewed_by is None
+            or version.reviewed_at is None
+            or review.get("reviewed_by") != version.reviewed_by
+        ):
             raise Conflict("an independent review must be recorded before approval or rejection")
         if actor_id in {version.authored_by, approval.requested_by, version.reviewed_by}:
-            raise Conflict("the author, submitter and reviewer must not decide their own review", details={"author_id": version.authored_by, "reviewer_id": version.reviewed_by})
+            raise Conflict(
+                "the author, submitter and reviewer must not decide their own review",
+                details={"author_id": version.authored_by, "reviewer_id": version.reviewed_by},
+            )
         decision_note = note.strip()
         if not decision_note:
             raise ValidationFailed("a written approval or rejection decision is required")
@@ -1112,14 +1336,18 @@ class EngineeringProductService:
             prior_approved = list(
                 (
                     await self.session.execute(
-                        select(ArtifactVersion).where(
+                        select(ArtifactVersion)
+                        .where(
                             ArtifactVersion.org_id == self.org_id,
                             ArtifactVersion.artifact_id == artifact.id,
                             ArtifactVersion.state == "approved",
                             ArtifactVersion.id != version.id,
-                        ).with_for_update()
+                        )
+                        .with_for_update()
                     )
-                ).scalars().all()
+                )
+                .scalars()
+                .all()
             )
             for old in prior_approved:
                 # Only lifecycle metadata changes. The approved payload and content hash are never edited.
@@ -1132,14 +1360,19 @@ class EngineeringProductService:
         await self.session.flush()
         return approval
 
-    async def linked_program_state(self, version: ArtifactVersion) -> tuple[dict[str, Any] | None, str | None]:
+    async def linked_program_state(
+        self, version: ArtifactVersion
+    ) -> tuple[dict[str, Any] | None, str | None]:
         snapshot = (version.validation_summary or {}).get("linked_program")
         if not isinstance(snapshot, dict):
             return None, None
         artifact = await self.get(version.artifact_id)
         scope = DocumentScope(
-            project_id=artifact.project_id, well_id=artifact.well_id, wellbore_id=artifact.wellbore_id,
-            section_id=artifact.section_id, operation_id=artifact.operation_id,
+            project_id=artifact.project_id,
+            well_id=artifact.well_id,
+            wellbore_id=artifact.wellbore_id,
+            section_id=artifact.section_id,
+            operation_id=artifact.operation_id,
         )
         return snapshot, await self._historical_program_state(snapshot, scope)
 
@@ -1149,17 +1382,29 @@ class EngineeringProductService:
         if not isinstance(snapshot, dict):
             return None, None
         procedure = await self.get(version.artifact_id)
-        scope = DocumentScope(project_id=procedure.project_id, well_id=procedure.well_id,
-                              wellbore_id=procedure.wellbore_id, section_id=procedure.section_id,
-                              operation_id=procedure.operation_id)
+        scope = DocumentScope(
+            project_id=procedure.project_id,
+            well_id=procedure.well_id,
+            wellbore_id=procedure.wellbore_id,
+            section_id=procedure.section_id,
+            operation_id=procedure.operation_id,
+        )
         historical = await self._historical_program_state(snapshot, scope)
         if historical in {"missing", "corrupt", "scope_mismatch"}:
             return "ineligible", historical
         if historical != "approved":
             return "ineligible", "program_not_approved"
-        artifact = (await self.session.execute(select(Artifact).where(
-            Artifact.id == snapshot.get("artifact_id"), Artifact.org_id == self.org_id,
-            Artifact.kind == "program").execution_options(populate_existing=True))).scalar_one_or_none()
+        artifact = (
+            await self.session.execute(
+                select(Artifact)
+                .where(
+                    Artifact.id == snapshot.get("artifact_id"),
+                    Artifact.org_id == self.org_id,
+                    Artifact.kind == "program",
+                )
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
         if artifact is None:
             return "ineligible", "missing"
         if artifact.current_version != snapshot.get("version"):
@@ -1171,14 +1416,22 @@ class EngineeringProductService:
 
     async def approval_history_for_version(self, version: ArtifactVersion) -> list[ApprovalRequest]:
         """Return this tenant's complete review history for the exact revision."""
-        return list((await self.session.execute(
-            select(ApprovalRequest).where(
-                ApprovalRequest.org_id == self.org_id,
-                ApprovalRequest.kind == "engineering_artifact",
-                ApprovalRequest.subject_kind == "engineering_artifact_version",
-                ApprovalRequest.subject_id == version.id,
-            ).order_by(ApprovalRequest.created_at.desc(), ApprovalRequest.id.desc())
-        )).scalars().all())
+        return list(
+            (
+                await self.session.execute(
+                    select(ApprovalRequest)
+                    .where(
+                        ApprovalRequest.org_id == self.org_id,
+                        ApprovalRequest.kind == "engineering_artifact",
+                        ApprovalRequest.subject_kind == "engineering_artifact_version",
+                        ApprovalRequest.subject_id == version.id,
+                    )
+                    .order_by(ApprovalRequest.created_at.desc(), ApprovalRequest.id.desc())
+                )
+            )
+            .scalars()
+            .all()
+        )
 
     async def approval_for_version(self, version: ArtifactVersion) -> ApprovalRequest | None:
         """Return the latest review/decision request attached to this exact immutable revision."""
@@ -1200,13 +1453,17 @@ class EngineeringProductService:
         return list(
             (
                 await self.session.execute(
-                    select(ValidationFinding).where(
+                    select(ValidationFinding)
+                    .where(
                         ValidationFinding.org_id == self.org_id,
                         ValidationFinding.artifact_version_id == version.id,
                         ValidationFinding.engine_run_id.is_not(None),
-                    ).order_by(ValidationFinding.created_at, ValidationFinding.id)
+                    )
+                    .order_by(ValidationFinding.created_at, ValidationFinding.id)
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
     async def _version_number(self, artifact_id: str, version_number: int) -> ArtifactVersion | None:
@@ -1246,7 +1503,9 @@ class EngineeringProductService:
                         ValidationFinding.engine_run_id.is_not(None),
                     )
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
 
     async def _resolve_program_link(
@@ -1283,11 +1542,18 @@ class EngineeringProductService:
                 details={"version_id": linked_version.id, "state": linked_version.state},
             )
         current = await self._get_linked_program_version(
-            {"artifact_id": linked_artifact.id, "version_id": linked_version.id, "content_hash": linked_version.content_hash},
-            expected_scope, lock_sources=True,
+            {
+                "artifact_id": linked_artifact.id,
+                "version_id": linked_version.id,
+                "content_hash": linked_version.content_hash,
+            },
+            expected_scope,
+            lock_sources=True,
         )
         if current is None:
-            raise Conflict("the linked program is not the current approved revision, or its source basis is stale")
+            raise Conflict(
+                "the linked program is not the current approved revision, or its source basis is stale"
+            )
         return {
             "artifact_id": linked_artifact.id,
             "version_id": linked_version.id,
@@ -1317,12 +1583,20 @@ class EngineeringProductService:
         version_id, artifact_id = snapshot.get("version_id"), snapshot.get("artifact_id")
         if not isinstance(version_id, str) or not isinstance(artifact_id, str):
             return "corrupt"
-        row = (await self.session.execute(
-            select(ArtifactVersion, Artifact).join(Artifact, Artifact.id == ArtifactVersion.artifact_id)
-            .where(ArtifactVersion.id == version_id, ArtifactVersion.artifact_id == artifact_id,
-                   ArtifactVersion.org_id == self.org_id, Artifact.org_id == self.org_id,
-                   Artifact.kind == "program").execution_options(populate_existing=True)
-        )).one_or_none()
+        row = (
+            await self.session.execute(
+                select(ArtifactVersion, Artifact)
+                .join(Artifact, Artifact.id == ArtifactVersion.artifact_id)
+                .where(
+                    ArtifactVersion.id == version_id,
+                    ArtifactVersion.artifact_id == artifact_id,
+                    ArtifactVersion.org_id == self.org_id,
+                    Artifact.org_id == self.org_id,
+                    Artifact.kind == "program",
+                )
+                .execution_options(populate_existing=True)
+            )
+        ).one_or_none()
         if row is None:
             return "missing"
         version, artifact = row
@@ -1332,20 +1606,31 @@ class EngineeringProductService:
         if not isinstance(summary, dict):
             return "corrupt"
         try:
-            expected = self._content_hash(schema_key=version.schema_key, schema_version=version.schema_version,
-                                          payload=version.payload or {},
-                                          source_lineage=summary.get("source_lineage") or [],
-                                          linked_program=summary.get("linked_program"))
-            if (SCHEMA_KEYS.get("program") != (version.schema_key, version.schema_version)
-                    or summary.get("linked_program") or not version.content_hash
-                    or version.content_hash != snapshot.get("content_hash") or expected != version.content_hash):
+            expected = self._content_hash(
+                schema_key=version.schema_key,
+                schema_version=version.schema_version,
+                payload=version.payload or {},
+                source_lineage=summary.get("source_lineage") or [],
+                linked_program=summary.get("linked_program"),
+            )
+            if (
+                SCHEMA_KEYS.get("program") != (version.schema_key, version.schema_version)
+                or summary.get("linked_program")
+                or not version.content_hash
+                or version.content_hash != snapshot.get("content_hash")
+                or expected != version.content_hash
+            ):
                 return "corrupt"
         except (TypeError, ValueError):
             return "corrupt"
         return version.state
 
     async def _get_linked_program_version(
-        self, snapshot: dict[str, Any], scope: DocumentScope, *, lock_sources: bool = False,
+        self,
+        snapshot: dict[str, Any],
+        scope: DocumentScope,
+        *,
+        lock_sources: bool = False,
     ) -> ArtifactVersion | None:
         version_id = snapshot.get("version_id")
         artifact_id = snapshot.get("artifact_id")
@@ -1355,6 +1640,7 @@ class EngineeringProductService:
             # PostgreSQL locks the program artifact; SQLite requires an explicit write to
             # serialize against a competing revision. No engineering fields are modified.
             from drillai.engineering.architecture import _sqlite_write_lock
+
             await _sqlite_write_lock(self.session, Artifact, self.org_id, artifact_id)
         statement = (
             select(ArtifactVersion, Artifact)
@@ -1365,7 +1651,8 @@ class EngineeringProductService:
                 ArtifactVersion.org_id == self.org_id,
                 Artifact.org_id == self.org_id,
                 Artifact.kind == "program",
-            ).execution_options(populate_existing=True)
+            )
+            .execution_options(populate_existing=True)
         )
         if lock_sources:
             statement = statement.with_for_update(of=Artifact)
@@ -1373,10 +1660,13 @@ class EngineeringProductService:
         if result is None:
             return None
         linked_version, linked_artifact = result
-        if (linked_version.content_hash != snapshot.get("content_hash")
-                or linked_version.version != linked_artifact.current_version
-                or linked_artifact.status != "approved" or linked_version.state != "approved"
-                or not self._program_scope_applies(linked_artifact, scope)):
+        if (
+            linked_version.content_hash != snapshot.get("content_hash")
+            or linked_version.version != linked_artifact.current_version
+            or linked_artifact.status != "approved"
+            or linked_version.state != "approved"
+            or not self._program_scope_applies(linked_artifact, scope)
+        ):
             return None
         try:
             # A program must not contain a linked program. Verify its own immutable
@@ -1385,10 +1675,17 @@ class EngineeringProductService:
                 return None
             integrity = await self.verify_revision_integrity(linked_artifact, linked_version)
             findings, _ = await self._engine_validation_data(
-                linked_artifact, linked_version, integrity["source_lineage"], lock_sources=lock_sources,
+                linked_artifact,
+                linked_version,
+                integrity["source_lineage"],
+                lock_sources=lock_sources,
             )
-            stale = {"capacity_scenario_geometry_stale", "well_design_snapshot_stale",
-                     "well_design_evidence_incomplete", "architecture_snapshot_stale"}
+            stale = {
+                "capacity_scenario_geometry_stale",
+                "well_design_snapshot_stale",
+                "well_design_evidence_incomplete",
+                "architecture_snapshot_stale",
+            }
             if any(finding.get("rule_key") in stale for finding in findings):
                 return None
         except (Conflict, NotFound, ValidationFailed, KeyError, TypeError, ValueError):
@@ -1402,40 +1699,66 @@ class EngineeringProductService:
         resolver = DocumentScopeResolver(self.session, org_id=self.org_id)
         snapshot = payload.get("design_snapshot")
         architecture_snapshot = payload.get("architecture_snapshot")
-        if any(item.get("topic") == "architecture_capacity_scenario" for item in payload.get("design_basis") or []) and not architecture_snapshot:
-            raise ValidationFailed("architecture capacity basis requires its exact architecture revision snapshot")
+        if (
+            any(
+                item.get("topic") == "architecture_capacity_scenario"
+                for item in payload.get("design_basis") or []
+            )
+            and not architecture_snapshot
+        ):
+            raise ValidationFailed(
+                "architecture capacity basis requires its exact architecture revision snapshot"
+            )
         if architecture_snapshot and not snapshot:
             raise ValidationFailed("architecture capacity basis requires a well-design snapshot")
         if snapshot and (scope.wellbore_id != snapshot.get("wellbore_id") or scope.section_id is not None):
             raise ValidationFailed("a well-design snapshot requires the matching wellbore-wide program scope")
         allowed_sources: set[int] = set()
         for section in payload.get("sections") or []:
-            for key in ("hole_diameter", "planned_md_from", "planned_md_to", "mud_density_min", "mud_density_max"):
+            for key in (
+                "hole_diameter",
+                "planned_md_from",
+                "planned_md_to",
+                "mud_density_min",
+                "mud_density_max",
+            ):
                 quantity = section.get(key)
                 if isinstance(quantity, dict) and quantity.get("source_kind") == "well_section":
                     if not snapshot or quantity.get("source_ref") != section.get("section_id"):
-                        raise ValidationFailed("a well-section quantity must refer to its own section and a design snapshot")
+                        raise ValidationFailed(
+                            "a well-section quantity must refer to its own section and a design snapshot"
+                        )
                     allowed_sources.add(id(quantity))
 
         def check_sources(node: Any) -> None:
             if isinstance(node, dict):
                 if node.get("source_kind") == "well_section" and id(node) not in allowed_sources:
-                    raise ValidationFailed("well-section source is only supported for declared section geometry and mud bounds")
+                    raise ValidationFailed(
+                        "well-section source is only supported for declared section geometry and mud bounds"
+                    )
                 for item in node.values():
                     check_sources(item)
             elif isinstance(node, list):
                 for item in node:
                     check_sources(item)
+
         check_sources(payload)
-        if snapshot and snapshot.get("section_ids") != [s.get("section_id") for s in payload.get("sections") or []]:
-            raise ValidationFailed("well-design snapshot section identities must match the program sections in order")
+        if snapshot and snapshot.get("section_ids") != [
+            s.get("section_id") for s in payload.get("sections") or []
+        ]:
+            raise ValidationFailed(
+                "well-design snapshot section identities must match the program sections in order"
+            )
         seen: set[str] = set()
         for section in payload.get("sections") or []:
             section_id = section.get("section_id") if isinstance(section, dict) else None
             if not section_id:
                 continue
             if section_id in seen:
-                raise ValidationFailed("a drilling-program revision cannot repeat a well-section identity", details={"section_id": section_id})
+                raise ValidationFailed(
+                    "a drilling-program revision cannot repeat a well-section identity",
+                    details={"section_id": section_id},
+                )
             seen.add(section_id)
             if scope.section_id and section_id != scope.section_id:
                 raise ValidationFailed(
@@ -1461,8 +1784,11 @@ class EngineeringProductService:
         # Existing revisions have a narrower legacy lineage and must retain their original content
         # hash. New revisions bind the complete engine basis; v3 revalidation fingerprints legacy runs.
         legacy_ids = {
-            item.get("id") for item in (stored_lineage or [])
-            if isinstance(item, dict) and item.get("kind") == "engine_run" and "record_fingerprint" not in item
+            item.get("id")
+            for item in (stored_lineage or [])
+            if isinstance(item, dict)
+            and item.get("kind") == "engine_run"
+            and "record_fingerprint" not in item
         }
         refs: set[tuple[str, str]] = set()
 
@@ -1503,7 +1829,10 @@ class EngineeringProductService:
                     raise NotFound(f"source document {identifier!r} not found or quarantined")
                 document, raw = match
                 if raw is None:
-                    raise ValidationFailed("a metadata-only document cannot be used as engineering evidence", details={"document_id": identifier})
+                    raise ValidationFailed(
+                        "a metadata-only document cannot be used as engineering evidence",
+                        details={"document_id": identifier},
+                    )
                 validate_source_scope(
                     document,
                     project_id=scope.project_id,
@@ -1536,7 +1865,10 @@ class EngineeringProductService:
                 if row is None:
                     raise NotFound(f"source engine run {identifier!r} not found")
                 if row.status != "succeeded":
-                    raise ValidationFailed("only successful registered-engine runs can support an authored quantity", details={"engine_run_id": identifier, "status": row.status})
+                    raise ValidationFailed(
+                        "only successful registered-engine runs can support an authored quantity",
+                        details={"engine_run_id": identifier, "status": row.status},
+                    )
                 self._verify_engine_content(row)
                 validate_source_scope(
                     row,
@@ -1553,7 +1885,11 @@ class EngineeringProductService:
                         "engine_key": row.engine_key,
                         "engine_version": row.engine_version,
                         "outputs_hash": row.outputs_hash,
-                        **({} if row.id in legacy_ids else {"record_fingerprint": self._engine_record_fingerprint(row)}),
+                        **(
+                            {}
+                            if row.id in legacy_ids
+                            else {"record_fingerprint": self._engine_record_fingerprint(row)}
+                        ),
                         "scope": {
                             "project_id": row.project_id,
                             "well_id": row.well_id,

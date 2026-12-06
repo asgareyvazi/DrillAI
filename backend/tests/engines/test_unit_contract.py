@@ -34,7 +34,7 @@ def test_added_units_keep_pressure_mse_and_force_per_length_dimensions_distinct(
 
 
 def test_all_fourteen_engines_have_schema_contracts_and_explicit_unknown_policy(engines) -> None:
-    assert len(engines.keys()) == 16
+    assert len(engines.keys()) == 17
     for engine in engines:
         spec = engine.spec
         contract = schema_unit_contract(spec.key, spec.inputs_model, spec.outputs_model)
@@ -221,3 +221,12 @@ def test_dynamic_recommendation_parameter_units_are_explicit_or_unknown() -> Non
     assert fields["result[1].value"]["status"] == "unknown"
     assert fields["result[2].value"]["status"] == "unknown"
     assert not any("unit_contract" in path for path in fields)
+
+
+def test_multi_annulus_cement_units_are_explicit(engines):
+    spec = engines.get("wellbore.multi_annulus_capacity").spec
+    contract = schema_unit_contract(spec.key, spec.inputs_model, spec.outputs_model)
+    for path in ("cement_stages[].geometry_volume_si", "cement_stages[].required_slurry_volume_si", "cement_stages[].displacement_volume_si"):
+        assert _descriptor(contract, path)["value_unit"] == "m3"
+    assert _descriptor(contract, "cement_stages[].excess_fraction")["value_unit"] == "1"
+    assert _descriptor(contract, "cement_stages[].from_depth_si")["value_unit"] == "m"

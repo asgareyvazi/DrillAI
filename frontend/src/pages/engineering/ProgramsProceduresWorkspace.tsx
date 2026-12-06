@@ -18,6 +18,7 @@ import { PageHeader } from '../../components/layout/AppShell'
 import { Badge, Button, Card, EmptyState, ErrorState, Field, Json, Loading } from '../../components/common'
 import { useI18n } from '../../i18n'
 import { formatNumber } from '../../lib/format'
+import SourceConflictDecisions from './SourceConflictDecisions'
 
 const CONTROL = 'w-full rounded border border-graphite-300 bg-white px-2 py-1.5 text-sm dark:border-graphite-700 dark:bg-graphite-950'
 const TEXTAREA = `${CONTROL} min-h-16`
@@ -1487,6 +1488,7 @@ export default function ProgramsProceduresWorkspace() {
                   )}
                   {(versions.data?.items.length ?? 0) > 1 && <RevisionComparison key={selectedVersion.id} selected={selectedVersion} versions={versions.data?.items ?? []} />}
                 </Card>
+                {selectedArtifact.kind === 'program' && <SourceConflictDecisions key={selectedVersion.id} artifactId={selectedArtifact.id} wellboreId={selectedArtifact.wellbore_id} version={selectedVersion} current={isCurrentVersion} onSaved={async versionId => { setSelectedVersionId(versionId); await refresh(selectedArtifact.id, versionId) }} />}
                 <WellDesignSnapshotView version={selectedVersion} />
                 {selectedVersion.engine_run_ids.length > 0 && <CapacityScenarioResults artifactId={selectedArtifact.id} version={selectedVersion} />}
                 <Card title={t('engineeringProducts.structuredPayload')}><Json value={selectedVersion.payload} /></Card>

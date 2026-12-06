@@ -15,6 +15,7 @@ REQUIRED_ENGINE_KEYS = {
     "trajectory.minimum_curvature",
     "trajectory.geometric_proximity",
     "wellbore.capacity",
+    "wellbore.multi_annulus_capacity",
     "hydraulics.laminar",
     "hydraulics.power_law_pipe",
     "torque_drag.soft_string",

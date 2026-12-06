@@ -165,6 +165,12 @@ _OUTPUT_FIELD_UNITS: dict[str, dict[str, UnitSpec]] = {
         **_units("s", "time_to_kill_si"),
         **_units("Pa", "schedule[].pressure_si"),
     },
+    "wellbore.multi_annulus_capacity": {
+        **_units("m", "annulus_segments[].from_depth_si", "annulus_segments[].to_depth_si", "annulus_segments[].inner_od_si", "annulus_segments[].outer_bore_si", "components[].from_depth_si", "components[].to_depth_si", "cement_stages[].from_depth_si", "cement_stages[].to_depth_si"),
+        **_units("m2", "annulus_segments[].capacity_si", "components[].internal_capacity_si", "components[].external_area_si", "components[].wall_area_si"),
+        **_units("m3", "annulus_segments[].volume_si", "annulus_totals[].volume_si", "components[].wall_volume_si", "components[].internal_volume_si", "total_annular_volume_si", "innermost_flow_volume_si", "total_fluid_volume_si", "total_wall_displacement_si", "cement_stages[].geometry_volume_si", "cement_stages[].excess_volume_si", "cement_stages[].required_slurry_volume_si", "cement_stages[].spacer_volume_si", "cement_stages[].displacement_volume_si"),
+        **_units("1", "cement_stages[].excess_fraction", semantic="ratio"),
+    },
     "wellbore.capacity": {
         **_units("m2", "string_capacity_si", "annulus_capacity_si", "intervals[].string_capacity_si", "intervals[].annulus_capacity_si"),
         **_units("m3", "string_volume_si", "annulus_volume_si", "total_volume_si", "string_displacement_si", "bottoms_up_volume_si", "intervals[].string_volume_si", "intervals[].annulus_volume_si"),

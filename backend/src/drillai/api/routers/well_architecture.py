@@ -1,14 +1,14 @@
 """Scoped draft architecture revisions linked to declared sections and capacity runs.
 
-This deliberately supports only the existing single-flow-path capacity model. It is not an
-approval workflow, full topology model, cement design, or an operational authorization.
+Revisioned declared physical geometry and the legacy single-flow-path model share one artifact.
+Neither model is an approval workflow, cement design, or an operational authorization.
 """
 from __future__ import annotations
 
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, Request
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +30,7 @@ from drillai.engineering.architecture import (
     _sqlite_write_lock,
 )
 from drillai.engines.fluids import CapacityEngineInput
+from drillai.engines.multi_annulus import PhysicalCapacityInput
 from drillai.engines.registry import load_default_engines
 from drillai.engines.service import execute_engine
 from drillai.security.actions import authorize
@@ -40,8 +41,15 @@ router = APIRouter(tags=["well-architecture"])
 
 class ArchitectureData(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    capacity_inputs: CapacityEngineInput
+    capacity_inputs: CapacityEngineInput | None = None
+    physical_inputs: PhysicalCapacityInput | None = None
     section_links: list[SectionLink] = Field(default_factory=list, max_length=200)
+
+    @model_validator(mode="after")
+    def exactly_one_model(self) -> ArchitectureData:
+        if (self.capacity_inputs is None) == (self.physical_inputs is None):
+            raise ValueError("select exactly one architecture geometry model")
+        return self
 
 
 class ArchitectureCreate(ArchitectureData):
@@ -55,15 +63,18 @@ class ArchitectureRevision(ArchitectureData):
 
 
 async def _snapshot(session: AsyncSession, org: str, well_id: str, wellbore: str, data: ArchitectureData) -> dict[str, Any]:
-    inputs = data.capacity_inputs.model_dump(mode="json", exclude_none=True)
-    if len(inputs["elements"]) > 200:
+    physical = data.physical_inputs is not None
+    model = data.physical_inputs if physical else data.capacity_inputs
+    assert model is not None
+    inputs = model.model_dump(mode="json", exclude_none=True)
+    elements = inputs["components" if physical else "elements"]
+    if len(elements) > 200:
         raise ValidationFailed("architecture supports at most 200 elements")
-    # Use the registered engine's structural validation, not an alternative volume formula.
-    load_default_engines().execute("wellbore.capacity", inputs)
+    load_default_engines().execute("wellbore.multi_annulus_capacity" if physical else "wellbore.capacity", inputs)
     indexes: set[int] = set()
     snapshots = []
     for link in sorted(data.section_links, key=lambda item: (item.section_id, item.element_index)):
-        if link.element_index in indexes or link.element_index >= len(inputs["elements"]):
+        if link.element_index in indexes or link.element_index >= len(elements):
             raise ValidationFailed("section links must identify distinct existing elements")
         indexes.add(link.element_index)
         await _sqlite_write_lock(session, WellSection, org, link.section_id)
@@ -73,12 +84,12 @@ async def _snapshot(session: AsyncSession, org: str, well_id: str, wellbore: str
         if section is None:
             raise ValidationFailed("linked section is not in the selected wellbore")
         material = _material(section, link)
-        element = inputs["elements"][link.element_index]
+        element = elements[link.element_index]
         allowed = {"hole", "open_hole"} if link.kind == "hole" else {"casing", "liner"}
         if element["kind"] not in allowed or any(v is None or element.get(k) != v for k, v in material["values"].items()):
             raise ValidationFailed("linked geometry must match current declared section values; refresh or unlink it")
         snapshots.append(await _source_record(session, org, well_id, wellbore, section, link))
-    return {"capacity_inputs": inputs, "section_links": snapshots}
+    return {"physical_inputs" if physical else "capacity_inputs": inputs, "section_links": snapshots}
 
 
 async def _response(session: AsyncSession, org: str, artifact: Artifact, version: ArtifactVersion) -> dict[str, Any]:
@@ -226,7 +237,9 @@ async def calculate_revision(artifact_id: str, version_id: str, request: Request
     changed = await _fresh(session, org, artifact, version, lock=True)
     if changed:
         raise Conflict("linked section sources changed; create a refreshed revision before calculation", details={"changed_sources": changed})
-    execution = await execute_engine(session, engine_key="wellbore.capacity", inputs=version.payload["capacity_inputs"],
+    physical = "physical_inputs" in version.payload
+    execution = await execute_engine(session, engine_key="wellbore.multi_annulus_capacity" if physical else "wellbore.capacity",
+        inputs=version.payload["physical_inputs" if physical else "capacity_inputs"],
         org_id=org, subject_kind="well", subject_id=artifact.well_id, project_id=artifact.project_id,
         well_id=artifact.well_id, wellbore_id=artifact.wellbore_id, input_source_kind="well_architecture_revision",
         input_source_id=version.id, triggered_by="api", triggered_by_id=auth.principal.id)

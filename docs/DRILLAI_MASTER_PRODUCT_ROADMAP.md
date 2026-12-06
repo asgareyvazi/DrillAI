@@ -67,6 +67,7 @@ The following table is generated from the runtime registry and source files by `
 | `twin.reconciliation` | 1.2.0 | formula_derived | `backend/src/drillai/engines/twin.py` | `5c56256b8f813f531e4aa9e1f771679f93e9297f332d3054e00cda56dc464386` |
 | `well_control.kill_sheet` | 1.3.0 | needs_field_validation | `backend/src/drillai/engines/wellcontrol.py` | `d4b22648b931bb3181d3be8a319dd57a1c79a6f389677eafa87022e16ad40614` |
 | `wellbore.capacity` | 1.5.0 | formula_derived | `backend/src/drillai/engines/fluids.py` | `07d99624bb34cd526c7fb237e7c9b420213f826d59851b0282eafaa28a65aae5` |
+| `wellbore.multi_annulus_capacity` | 1.0.0 | formula_derived | `backend/src/drillai/engines/multi_annulus.py` | `873e77aea76b8a7bf52575781fd6a7f78a0a935362fde392a6f97ee1c69ff878` |
 <!-- END GENERATED ENGINE REGISTRY -->
 
 ## Ordered mission plan and acceptance
@@ -110,3 +111,9 @@ Next priorities: (1) complete field-level refresh and source-diff resolution and
 ## Mission 30 — bounded conflict preservation and CP150 race
 
 **PARTIAL / NOT ACCEPTED.** A known master value no longer silently replaces a submitted conflicting section quantity during a source refresh; the conflicting field is identified and the draft remains unchanged on rejection. The CP150 test now checks exact run identity and engine version in a named result region and selects the persisted history record. This is not complete explicit conflict resolution, multi-annulus architecture, a complete engineering design, or field qualification. See [Mission 30](mission-reports/MISSION30-REPORT-EN.md). Preserve the 16-engine catalogue, 18 historical product areas and 22 planned domains without promoting any incomplete capability. Unchanged CP135 thresholds, exact-SHA CI and independent engineering/field/vendor/regulatory evidence remain release gates.
+
+## Mission 31 — concentric physical architecture and bounded decisions
+
+**PARTIAL / NOT_ACCEPTED.** Revisioned declared physical components now produce separate MD-segmented concentric annuli and bounded geometric cement-stage volumes, and exact runs may be bound to source-linked Program sections. The bilingual physical editor shows persisted geometry and stale links. Five conflicting Program section fields have explicit revisioned, reasoned source decisions; this is not a complete general reconciliation workflow. See [Mission 31](mission-reports/MISSION31-REPORT-EN.md). Preserve the 16 historical engine families, 18 historical product areas and 22 future domains; the registered physical engine is an additional seventeenth engine, not field qualification.
+
+Priorities: real tubular/BHA revision provenance and Well Design integration; dedicated physical-editor browser and PostgreSQL concurrency evidence; full conflict scope and downstream invalidation; independent engineering checks and field/vendor authorization; repair deployed CP135 without relaxing thresholds. No cement placement, pressure design, operational approval or rig actuation is inferred from geometric volumes.

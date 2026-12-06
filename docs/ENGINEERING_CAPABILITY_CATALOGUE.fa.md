@@ -20,6 +20,7 @@
 | `twin.reconciliation` | 1.2.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/twin.py` |
 | `well_control.kill_sheet` | 1.3.0 | `NEEDS_FIELD_VALIDATION` | `backend/src/drillai/engines/wellcontrol.py` |
 | `wellbore.capacity` | 1.5.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/fluids.py` |
+| `wellbore.multi_annulus_capacity` | 1.0.0 | `INDEPENDENT_SOFTWARE_REFERENCE_CHECKED` | `backend/src/drillai/engines/multi_annulus.py` |
 
 ## نقاط تاریخی منتخب
 - `bfa066b`: آغاز مخزن؛ نشانه توانایی فعلی نیست.
@@ -32,7 +33,7 @@
 - `0735fc1`: ترتیب قطعی داده آزمون شواهد.
 
 ## وضعیت گردش‌کار
-- ظرفیت و گردش: ناقص؛ ساختار پیش‌نویس متصل به منبع و اجرای اسمی ذخیره می‌شوند؛ ساختار تأییدشده، مدل چندحلقه‌ای کامل و گزارش جامع وجود ندارد.
+- ظرفیت و گردش: ناقص؛ هندسه فیزیکی متحدالمرکز نسخه‌دار و محاسبات چندحلقه‌ای بخش‌بندی‌شده ذخیره می‌شوند؛ طراحی کامل تأییدشده و گزارش جامع وجود ندارد.
 - هیدرولیک و ECD: ناقص؛ اتصال معتبر برداشت، مقایسه و گزارش کامل وجود ندارد.
 - ضدبرخورد: فقط `GEOMETRIC_PROXIMITY_ONLY`؛ بدون عدم‌قطعیت و ضریب جدایش.
 - OCR فارسی: پذیرفته نشده؛ آزمون مستقل holdout موجود نیست.

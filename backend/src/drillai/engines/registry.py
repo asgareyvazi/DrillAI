@@ -172,6 +172,7 @@ ENGINE_MODULES = (
     "trajectory",
     "proximity",
     "fluids",
+    "multi_annulus",
     "power_law",
     "mechanics",
     "wellcontrol",

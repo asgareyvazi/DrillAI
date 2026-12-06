@@ -1,0 +1,50 @@
+[WebServer] {"ts": "2026-12-06T06:09:37.754233+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 17, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer]
+[WebServer]   VITE v6.4.5  ready in 210 ms
+[WebServer]
+[WebServer]   ➜  Local:   http://127.0.0.1:5199/
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium-cp150] › e2e/mission31-physical.pilot.ts:5:1 › persists and calculates a physical revision without using dirty editor inputs (21.3s)
+
+
+  1) [chromium-cp150] › e2e/mission31-physical.pilot.ts:5:1 › persists and calculates a physical revision without using dirty editor inputs
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('region', { name: 'Physical annulus results' })
+    Expected substring: "pipe::hole"
+    Timeout: 15000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toContainText" getByRole('region', { name: 'Physical annulus results' }) with timeout 15000ms
+      - waiting for getByRole('region', { name: 'Physical annulus results' })
+
+
+      34 |   expect((await calculate).status()).toBe(201)
+      35 |   const result = page.getByRole('region', { name: 'Physical annulus results' })
+    > 36 |   await expect(result).toContainText('pipe::hole')
+         |                        ^
+      37 |   await expect(result).toContainText('wellbore.multi_annulus_capacity v1.0.0')
+      38 |   await page.getByLabel('Physical OD / hole diameter (m) 2').fill('0.11')
+      39 |   await expect(page.getByRole('button', { name: 'Calculate saved physical revision' })).toBeDisabled()
+        at /tmp/drillai-m31.mzDCnO/clone/frontend/e2e/mission31-physical.pilot.ts:36:24
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261206060931581-f67d97b4-56dc-4d8d-b931-fd253d467704/mission31-physical.pilot.t-53507-t-using-dirty-editor-inputs-chromium-cp150/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .e2e-cp150-results-20261206060931581-f67d97b4-56dc-4d8d-b931-fd253d467704/mission31-physical.pilot.t-53507-t-using-dirty-editor-inputs-chromium-cp150/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261206060931581-f67d97b4-56dc-4d8d-b931-fd253d467704/mission31-physical.pilot.t-53507-t-using-dirty-editor-inputs-chromium-cp150/trace.zip
+    Usage:
+
+        npx playwright show-trace .e2e-cp150-results-20261206060931581-f67d97b4-56dc-4d8d-b931-fd253d467704/mission31-physical.pilot.t-53507-t-using-dirty-editor-inputs-chromium-cp150/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-cp150] › e2e/mission31-physical.pilot.ts:5:1 › persists and calculates a physical revision without using dirty editor inputs

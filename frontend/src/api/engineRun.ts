@@ -167,3 +167,12 @@ export function engineRunEnvelope(payload: unknown): EngineRunEnvelope {
     outputs_hash: body.outputs_hash as string,
   }
 }
+
+/** Architecture calculate returns the canonical flat EngineExecution shape, unlike the registry route. */
+export function architectureRunEnvelope(payload: unknown): EngineRunEnvelope {
+  if (!isRecord(payload) || typeof payload.engine_key !== 'string' || typeof payload.engine_version !== 'string') {
+    throw new ApiError(200, 'protocol.malformed_response', 'The server returned a response this page could not read.',
+      { issue: 'the architecture calculation carries no engine key/version' }, null, false, { kind: 'malformed' })
+  }
+  return engineRunEnvelope({ ...payload, engine: { key: payload.engine_key, version: payload.engine_version, validation_status: payload.validation_status } })
+}

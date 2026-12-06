@@ -360,3 +360,46 @@ async def test_postgres_calculation_serializes_master_section_change(postgres_ur
         release.set()
         await app.state.database.dispose()
         server.cleanup()
+
+
+async def test_physical_architecture_run_program_and_revision_history(client):
+    """One physical artifact, exact run provenance, program binding and stale revision."""
+    from tests.engines.test_multi_annulus import component
+    _, well, bore, section = await _create_well(client)
+    auth = headers('well_manager')
+    path = f'/api/v1/wellbores/{bore}/sections/{section}'
+    assert (await client.patch(path, headers=auth, json={'planned_top_md_si': 0, 'planned_bottom_md_si': 1000, 'hole_diameter_si': .4})).status_code == 200
+    components = [component('h', 'hole', 'hole', 0, 1000, .4),
+                  component('c', 'casing', 'casing', 0, 800, .3, .27),
+                  component('p', 'pipe', 'drillpipe', 0, 1000, .1, .08)]
+    body = {'title': 'Physical', 'wellbore_id': bore, 'physical_inputs': {'components': components, 'geometry_complete_declared': True, 'cement_stages': [{'stage_id': 'cement1', 'annulus_id': 'pipe::casing', 'from_depth_si': 100, 'to_depth_si': 300, 'excess_fraction': .1, 'basis': 'Synthetic stated excess'}]},
+            'section_links': [{'element_index': 0, 'section_id': section, 'kind': 'hole'}]}
+    created = await client.post(f'/api/v1/wells/{well}/well-architectures', headers=auth, json=body)
+    assert created.status_code == 201, created.text
+    aid, rid = created.json()['artifact']['id'], created.json()['version']['id']
+    calc = await client.post(f'/api/v1/well-architectures/{aid}/revisions/{rid}/calculate', headers=auth)
+    assert calc.status_code == 201, calc.text
+    result = calc.json()
+    assert result['engine_key'] == 'wellbore.multi_annulus_capacity'
+    assert {x['annulus_id'] for x in result['result']['annulus_totals']} == {'pipe::casing', 'casing::hole', 'pipe::hole'}
+    import math
+    stage = result['result']['cement_stages'][0]
+    assert stage['required_slurry_volume_si'] == pytest.approx(math.pi / 4 * (.27**2 - .1**2) * 200 * 1.1)
+    assert stage['spacer_volume_si'] is None and stage['displacement_volume_si'] is None
+    program = await client.post(f'/api/v1/wells/{well}/engineering-products/generate-well-design-draft', headers=auth,
+        json={'title': 'Physical design', 'wellbore_id': bore, 'architecture_id': aid, 'architecture_run_id': result['engine_run_id']})
+    assert program.status_code == 201, program.text
+    item = program.json()
+    basis = item['version']['payload']['design_basis']
+    assert any('pipe::casing' in b['statement'] and b['topic'] == 'architecture_capacity_scenario' for b in basis)
+    pv = item['version']['id']
+    pid = item['artifact']['id']
+    assert (await client.get(f'/api/v1/engineering-products/{pid}/versions/{pv}', headers=auth)).json()['architecture_current'] is True
+    components[2]['od_si'] = .11
+    revised = await client.post(f'/api/v1/well-architectures/{aid}/revisions', headers=auth, json={
+        'expected_current_version': 1, 'change_reason': 'Change declared pipe', 'physical_inputs': body['physical_inputs'], 'section_links': body['section_links']})
+    assert revised.status_code == 201, revised.text
+    old = await client.get(f'/api/v1/well-architectures/{aid}/revisions/{rid}', headers=auth)
+    assert old.status_code == 200 and old.json()['runs'][0]['id'] == result['engine_run_id']
+    assert (await client.get(f'/api/v1/engineering-products/{pid}/versions/{pv}', headers=auth)).json()['architecture_current'] is False
+    assert (await client.get(f'/api/v1/engineering-products/{pid}/versions/{pv}/exports/json', headers=auth)).status_code == 409

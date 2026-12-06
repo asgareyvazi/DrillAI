@@ -29902,6 +29902,2121 @@
         "violation_fields": {}
       },
       "version": "1.5.0"
+    },
+    {
+      "api": "/api/v1/registry/engines/{engine_key}/run",
+      "assumptions": [
+        "complete caller-declared concentric geometry",
+        "measured depth used as length"
+      ],
+      "dependencies": [
+        "wellbore.geometry",
+        "drillstring.assembly"
+      ],
+      "field_vendor_customer_validation": "NOT_MEASURED",
+      "id": "wellbore.multi_annulus_capacity",
+      "input_schema": {
+        "$defs": {
+          "CementStage": {
+            "additionalProperties": false,
+            "properties": {
+              "annulus_id": {
+                "maxLength": 130,
+                "minLength": 3,
+                "title": "Annulus Id",
+                "type": "string"
+              },
+              "basis": {
+                "maxLength": 500,
+                "minLength": 1,
+                "title": "Basis",
+                "type": "string"
+              },
+              "displacement_volume_si": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "dimension": "volume",
+                "title": "Displacement Volume Si",
+                "unit": "m3"
+              },
+              "excess_fraction": {
+                "description": "Explicit user-specified excess fraction",
+                "dimension": "dimensionless",
+                "maximum": 10,
+                "minimum": 0,
+                "title": "Excess Fraction",
+                "type": "number",
+                "unit": "1"
+              },
+              "from_depth_si": {
+                "dimension": "length",
+                "minimum": 0,
+                "title": "From Depth Si",
+                "type": "number",
+                "unit": "m"
+              },
+              "spacer_volume_si": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "dimension": "volume",
+                "title": "Spacer Volume Si",
+                "unit": "m3"
+              },
+              "stage_id": {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "title": "Stage Id",
+                "type": "string"
+              },
+              "to_depth_si": {
+                "dimension": "length",
+                "exclusiveMinimum": 0,
+                "title": "To Depth Si",
+                "type": "number",
+                "unit": "m"
+              }
+            },
+            "required": [
+              "stage_id",
+              "annulus_id",
+              "from_depth_si",
+              "to_depth_si",
+              "excess_fraction",
+              "basis"
+            ],
+            "title": "CementStage",
+            "type": "object"
+          },
+          "PhysicalComponent": {
+            "additionalProperties": false,
+            "properties": {
+              "component_id": {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "title": "Component Id",
+                "type": "string"
+              },
+              "connection": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Connection"
+              },
+              "diameter_basis": {
+                "enum": [
+                  "nominal",
+                  "caliper",
+                  "measured"
+                ],
+                "title": "Diameter Basis",
+                "type": "string"
+              },
+              "from_depth_si": {
+                "dimension": "length",
+                "minimum": 0,
+                "title": "From Depth Si",
+                "type": "number",
+                "unit": "m"
+              },
+              "grade": {
+                "anyOf": [
+                  {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Grade"
+              },
+              "id_si": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Tubular internal diameter",
+                "dimension": "length",
+                "title": "Id Si",
+                "unit": "m"
+              },
+              "kind": {
+                "enum": [
+                  "hole",
+                  "casing",
+                  "liner",
+                  "tieback",
+                  "riser",
+                  "drillpipe",
+                  "hwdp",
+                  "drillcollar",
+                  "tubing",
+                  "bha"
+                ],
+                "title": "Kind",
+                "type": "string"
+              },
+              "linear_mass_si": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "dimension": "linear_density",
+                "title": "Linear Mass Si",
+                "unit": "kg/m"
+              },
+              "name": {
+                "maxLength": 200,
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              },
+              "od_si": {
+                "description": "Tubular OD or declared hole diameter",
+                "dimension": "length",
+                "exclusiveMinimum": 0,
+                "title": "Od Si",
+                "type": "number",
+                "unit": "m"
+              },
+              "source_reference": {
+                "anyOf": [
+                  {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Source Reference"
+              },
+              "source_revision": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Source Revision"
+              },
+              "status": {
+                "enum": [
+                  "planned",
+                  "installed",
+                  "observed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "string_id": {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "title": "String Id",
+                "type": "string"
+              },
+              "to_depth_si": {
+                "dimension": "length",
+                "exclusiveMinimum": 0,
+                "title": "To Depth Si",
+                "type": "number",
+                "unit": "m"
+              }
+            },
+            "required": [
+              "component_id",
+              "string_id",
+              "kind",
+              "name",
+              "status",
+              "from_depth_si",
+              "to_depth_si",
+              "od_si",
+              "diameter_basis"
+            ],
+            "title": "PhysicalComponent",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "cement_stages": {
+            "items": {
+              "$ref": "#/$defs/CementStage"
+            },
+            "maxItems": 100,
+            "title": "Cement Stages",
+            "type": "array"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/$defs/PhysicalComponent"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Components",
+            "type": "array"
+          },
+          "geometry_complete_declared": {
+            "const": true,
+            "description": "Caller declares all relevant concentric components are represented",
+            "title": "Geometry Complete Declared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "components",
+          "geometry_complete_declared"
+        ],
+        "title": "PhysicalCapacityInput",
+        "type": "object"
+      },
+      "latest_exact_sha_assurance": "NOT_MEASURED_FOR_CURRENT_TREE",
+      "limitations": [
+        "nominal geometric screening, not field validation",
+        "no tool joints, eccentricity, cement placement or hydraulic connectivity",
+        "no pressures or TVD"
+      ],
+      "output_schema": {
+        "$defs": {
+          "AnnulusSegment": {
+            "additionalProperties": false,
+            "properties": {
+              "annulus_id": {
+                "title": "Annulus Id",
+                "type": "string"
+              },
+              "capacity_si": {
+                "title": "Capacity Si",
+                "type": "number"
+              },
+              "from_depth_si": {
+                "title": "From Depth Si",
+                "type": "number"
+              },
+              "inner_component_id": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Inner Component Id"
+              },
+              "inner_od_si": {
+                "title": "Inner Od Si",
+                "type": "number"
+              },
+              "inner_string_id": {
+                "title": "Inner String Id",
+                "type": "string"
+              },
+              "outer_bore_si": {
+                "title": "Outer Bore Si",
+                "type": "number"
+              },
+              "outer_component_id": {
+                "title": "Outer Component Id",
+                "type": "string"
+              },
+              "outer_string_id": {
+                "title": "Outer String Id",
+                "type": "string"
+              },
+              "to_depth_si": {
+                "title": "To Depth Si",
+                "type": "number"
+              },
+              "volume_si": {
+                "title": "Volume Si",
+                "type": "number"
+              }
+            },
+            "required": [
+              "annulus_id",
+              "inner_string_id",
+              "outer_string_id",
+              "inner_component_id",
+              "outer_component_id",
+              "from_depth_si",
+              "to_depth_si",
+              "inner_od_si",
+              "outer_bore_si",
+              "capacity_si",
+              "volume_si"
+            ],
+            "title": "AnnulusSegment",
+            "type": "object"
+          },
+          "AnnulusTotal": {
+            "properties": {
+              "annulus_id": {
+                "title": "Annulus Id",
+                "type": "string"
+              },
+              "volume_si": {
+                "title": "Volume Si",
+                "type": "number"
+              }
+            },
+            "required": [
+              "annulus_id",
+              "volume_si"
+            ],
+            "title": "AnnulusTotal",
+            "type": "object"
+          },
+          "CementStageResult": {
+            "properties": {
+              "annulus_id": {
+                "title": "Annulus Id",
+                "type": "string"
+              },
+              "basis": {
+                "title": "Basis",
+                "type": "string"
+              },
+              "displacement_volume_si": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Displacement Volume Si"
+              },
+              "excess_fraction": {
+                "title": "Excess Fraction",
+                "type": "number"
+              },
+              "excess_volume_si": {
+                "title": "Excess Volume Si",
+                "type": "number"
+              },
+              "from_depth_si": {
+                "title": "From Depth Si",
+                "type": "number"
+              },
+              "geometry_volume_si": {
+                "title": "Geometry Volume Si",
+                "type": "number"
+              },
+              "required_slurry_volume_si": {
+                "title": "Required Slurry Volume Si",
+                "type": "number"
+              },
+              "spacer_volume_si": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Spacer Volume Si"
+              },
+              "stage_id": {
+                "title": "Stage Id",
+                "type": "string"
+              },
+              "to_depth_si": {
+                "title": "To Depth Si",
+                "type": "number"
+              }
+            },
+            "required": [
+              "stage_id",
+              "annulus_id",
+              "from_depth_si",
+              "to_depth_si",
+              "geometry_volume_si",
+              "excess_fraction",
+              "excess_volume_si",
+              "required_slurry_volume_si",
+              "basis",
+              "spacer_volume_si",
+              "displacement_volume_si"
+            ],
+            "title": "CementStageResult",
+            "type": "object"
+          },
+          "ComponentVolume": {
+            "additionalProperties": false,
+            "properties": {
+              "component_id": {
+                "title": "Component Id",
+                "type": "string"
+              },
+              "external_area_si": {
+                "title": "External Area Si",
+                "type": "number"
+              },
+              "from_depth_si": {
+                "title": "From Depth Si",
+                "type": "number"
+              },
+              "internal_capacity_si": {
+                "title": "Internal Capacity Si",
+                "type": "number"
+              },
+              "internal_volume_si": {
+                "title": "Internal Volume Si",
+                "type": "number"
+              },
+              "string_id": {
+                "title": "String Id",
+                "type": "string"
+              },
+              "to_depth_si": {
+                "title": "To Depth Si",
+                "type": "number"
+              },
+              "wall_area_si": {
+                "title": "Wall Area Si",
+                "type": "number"
+              },
+              "wall_volume_si": {
+                "title": "Wall Volume Si",
+                "type": "number"
+              }
+            },
+            "required": [
+              "component_id",
+              "string_id",
+              "from_depth_si",
+              "to_depth_si",
+              "internal_capacity_si",
+              "external_area_si",
+              "wall_area_si",
+              "wall_volume_si",
+              "internal_volume_si"
+            ],
+            "title": "ComponentVolume",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "annulus_segments": {
+            "items": {
+              "$ref": "#/$defs/AnnulusSegment"
+            },
+            "title": "Annulus Segments",
+            "type": "array"
+          },
+          "annulus_totals": {
+            "items": {
+              "$ref": "#/$defs/AnnulusTotal"
+            },
+            "title": "Annulus Totals",
+            "type": "array"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "cement_stages": {
+            "items": {
+              "$ref": "#/$defs/CementStageResult"
+            },
+            "title": "Cement Stages",
+            "type": "array"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/$defs/ComponentVolume"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "innermost_flow_volume_si": {
+            "title": "Innermost Flow Volume Si",
+            "type": "number"
+          },
+          "total_annular_volume_si": {
+            "title": "Total Annular Volume Si",
+            "type": "number"
+          },
+          "total_fluid_volume_si": {
+            "title": "Total Fluid Volume Si",
+            "type": "number"
+          },
+          "total_wall_displacement_si": {
+            "title": "Total Wall Displacement Si",
+            "type": "number"
+          }
+        },
+        "required": [
+          "cement_stages",
+          "annulus_segments",
+          "annulus_totals",
+          "components",
+          "total_annular_volume_si",
+          "innermost_flow_volume_si",
+          "total_fluid_volume_si",
+          "total_wall_displacement_si",
+          "assumptions"
+        ],
+        "title": "PhysicalCapacityOutput",
+        "type": "object"
+      },
+      "persistence": "backend/src/drillai/db/models/engines.py:EngineRun",
+      "primary_tests": [
+        "backend/tests/engines/test_multi_annulus.py"
+      ],
+      "produces": [
+        "wellbore.volumes"
+      ],
+      "references_as_declared": [
+        "circular and annular cross-sectional geometry"
+      ],
+      "registry_self_declaration": "formula_derived",
+      "source": "backend/src/drillai/engines/multi_annulus.py",
+      "source_function": "compute_physical_capacity",
+      "source_sha256_lf": "873e77aea76b8a7bf52575781fd6a7f78a0a935362fde392a6f97ee1c69ff878",
+      "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED",
+      "summary": "Independent geometric spaces between declared concentric strings and the bore.",
+      "ui": "frontend/src/pages/engineering/CirculationWorkspace.tsx (partial)",
+      "units": {
+        "contract_version": "drillai.engine-units.v1",
+        "input_fields": {
+          "cement_stages[].displacement_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "cement_stages[].excess_fraction": {
+            "canonical_unit": "1",
+            "description": "Explicit user-specified excess fraction",
+            "description_status": "declared",
+            "dimension": "dimensionless",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "1",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "1"
+          },
+          "cement_stages[].from_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "cement_stages[].spacer_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "cement_stages[].to_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "components[].from_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "components[].id_si": {
+            "canonical_unit": "m",
+            "description": "Tubular internal diameter",
+            "description_status": "declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "components[].linear_mass_si": {
+            "canonical_unit": "kg/m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "linear_density",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.6719689751395069,
+                "offset": 0.0,
+                "registry_symbol": "lbm/ft",
+                "supported": true,
+                "unit_symbol": "lbm/ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "kg/m",
+                "supported": true,
+                "unit_symbol": "kg/m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "kg/m",
+                "supported": true,
+                "unit_symbol": "kg/m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "kg/m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "kg/m"
+          },
+          "components[].od_si": {
+            "canonical_unit": "m",
+            "description": "Tubular OD or declared hole diameter",
+            "description_status": "declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "components[].to_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          }
+        },
+        "output_fields": {
+          "annulus_segments[].capacity_si": {
+            "canonical_unit": "m2",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "area",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1550.0031000062002,
+                "offset": 0.0,
+                "registry_symbol": "in2",
+                "supported": true,
+                "unit_symbol": "in2"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m2",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m2"
+          },
+          "annulus_segments[].from_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "annulus_segments[].inner_od_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "annulus_segments[].outer_bore_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "annulus_segments[].to_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "annulus_segments[].volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "annulus_totals[].volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "cement_stages[].displacement_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "cement_stages[].excess_fraction": {
+            "canonical_unit": "1",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "dimensionless",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "1",
+            "requested_display_unit": null,
+            "semantic": "ratio",
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "1"
+          },
+          "cement_stages[].excess_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "cement_stages[].from_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "cement_stages[].geometry_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "cement_stages[].required_slurry_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "cement_stages[].spacer_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "cement_stages[].to_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "components[].external_area_si": {
+            "canonical_unit": "m2",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "area",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1550.0031000062002,
+                "offset": 0.0,
+                "registry_symbol": "in2",
+                "supported": true,
+                "unit_symbol": "in2"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m2",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m2"
+          },
+          "components[].from_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "components[].internal_capacity_si": {
+            "canonical_unit": "m2",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "area",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1550.0031000062002,
+                "offset": 0.0,
+                "registry_symbol": "in2",
+                "supported": true,
+                "unit_symbol": "in2"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m2",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m2"
+          },
+          "components[].internal_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "components[].to_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "components[].wall_area_si": {
+            "canonical_unit": "m2",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "area",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1550.0031000062002,
+                "offset": 0.0,
+                "registry_symbol": "in2",
+                "supported": true,
+                "unit_symbol": "in2"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m2",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m2"
+          },
+          "components[].wall_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "innermost_flow_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "total_annular_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "total_fluid_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "total_wall_displacement_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          }
+        },
+        "unit_system": "SI",
+        "unit_system_basis": "per_numeric_field; outputs are never relabelled from field names",
+        "unknown_unit_policy": "unknown values are shown without conversion; no unit is inferred",
+        "violation_fields": {}
+      },
+      "version": "1.0.0"
     }
   ],
   "future": [
@@ -30467,8 +32582,8 @@
     {
       "id": "wellbore.capacity.workspace",
       "missing": [
-        "approved architecture and design workflow",
-        "complete multi-annulus model",
+        "approved complete physical design workflow",
+        "real tubular and BHA provenance integration",
         "independent design qualification",
         "complete engineering reports"
       ],

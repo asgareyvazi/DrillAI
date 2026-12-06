@@ -29,6 +29,7 @@ TESTS = {
     'twin.reconciliation': 'backend/tests/engines/test_twin_optimization_engines.py',
     'well_control.kill_sheet': 'backend/tests/engines/test_safety_engines.py',
     'wellbore.capacity': 'backend/tests/engines/test_fluids.py',
+    'wellbore.multi_annulus_capacity': 'backend/tests/engines/test_multi_annulus.py',
 }
 PLANNED = ['turbulent hydraulics', 'Power Law full-well and annular hydraulics', 'Herschel-Bulkley rheology', 'hole cleaning',
            'cuttings transport', 'uncertainty-based anti-collision', 'advanced torque and drag', 'surge/swab',
@@ -62,10 +63,10 @@ def build() -> tuple[str, str, str]:
             raise ValueError(f'missing reviewed primary test association for {key}')
         engines.append({
             'id': key, 'version': spec['version'], 'source': path, 'source_function': engine._fn.__name__,
-            'source_sha256_lf': sha, 'status': ('NEEDS_FIELD_VALIDATION' if key in {'well_control.kill_sheet', 'tubulars.api_5c3'} else 'INDEPENDENT_SOFTWARE_REFERENCE_CHECKED' if key == 'hydraulics.power_law_pipe' else 'IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED'),
+            'source_sha256_lf': sha, 'status': ('NEEDS_FIELD_VALIDATION' if key in {'well_control.kill_sheet', 'tubulars.api_5c3'} else 'INDEPENDENT_SOFTWARE_REFERENCE_CHECKED' if key in {'hydraulics.power_law_pipe', 'wellbore.multi_annulus_capacity'} else 'IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED'),
             'registry_self_declaration': spec['validation_status'], 'summary': spec['summary'],
             'api': '/api/v1/registry/engines/{engine_key}/run', 'persistence': 'backend/src/drillai/db/models/engines.py:EngineRun',
-            'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx (partial)' if key in {'wellbore.capacity', 'hydraulics.laminar'} else 'frontend/src/pages/engineering/EngineeringWorkspace.tsx (generic runner)',
+            'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx (partial)' if key in {'wellbore.capacity', 'wellbore.multi_annulus_capacity', 'hydraulics.laminar'} else 'frontend/src/pages/engineering/EngineeringWorkspace.tsx (generic runner)',
             'primary_tests': [TESTS[key]], 'input_schema': spec['input_schema'], 'output_schema': spec['output_schema'],
             'units': spec['unit_contract'], 'assumptions': spec['assumptions'], 'limitations': spec['limitations'],
             'references_as_declared': spec['references'], 'dependencies': spec['consumes'], 'produces': spec['produces'],
@@ -75,7 +76,7 @@ def build() -> tuple[str, str, str]:
     data = {'schema': 'drillai.capability-catalogue.v1', 'scope': 'initial source-linked inventory; independent per-engine audit, full history and product catalogue remain incomplete',
             'history_selected_events': HISTORY, 'engines': engines,
             'product_workflows': [
-                {'id': 'wellbore.capacity.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['approved architecture and design workflow', 'complete multi-annulus model', 'independent design qualification', 'complete engineering reports']},
+                {'id': 'wellbore.capacity.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['approved complete physical design workflow', 'real tubular and BHA provenance integration', 'independent design qualification', 'complete engineering reports']},
                 {'id': 'hydraulics.ecd.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['verified survey linkage', 'profile by TVD', 'scenario comparison', 'review', 'report']},
                 {'id': 'anti_collision', 'status': 'PARTIAL', 'missing': ['uncertainty model', 'survey database integration', 'dedicated UI', 'review', 'report']},
                 {'id': 'ocr.persian', 'status': 'PARTIAL', 'missing': ['passing deployed CP135 gate', 'independent holdout']},
@@ -106,7 +107,7 @@ def build() -> tuple[str, str, str]:
         'This source-linked inventory is not the requested comprehensive historical/product catalogue or an independent engineering audit. No field, vendor or customer acceptance is implied.', '',
         '| Engine | Version | Status | Source |', '|---|---|---|---|', *rows, '',
         '## Historical milestones (selected, not exhaustive)', *[f"- `{h['revision']}` — {h['event']}" for h in HISTORY], '',
-        '## Product workflow status', '- Capacity/circulation: PARTIAL — source-linked draft architecture and persisted nominal runs exist; approved architecture, full multi-annulus design and complete reports do not.',
+        '## Product workflow status', '- Capacity/circulation: PARTIAL — revisioned concentric physical geometry and persisted segmented multi-annulus runs exist; approved complete design and complete reports do not.',
         '- Hydraulics/ECD: PARTIAL — structured input and declared references; no verified survey linkage or ECD depth profile.',
         '- Anti-collision: PARTIAL — `GEOMETRIC_PROXIMITY_ONLY`; no uncertainty model, integrated survey selection or dedicated workflow.',
         '- Persian OCR: NOT ACCEPTED on the unchanged deployed gate; independent holdout absent.', '',
@@ -119,7 +120,7 @@ def build() -> tuple[str, str, str]:
         '- `80aee9f`: آزمون‌های تحلیلی نرم‌افزاری؛ نه اعتبارسنجی میدانی.', '- `658c4f0`: منشأ مبنا و زمان برداشت مسیر.',
         '- `d7526a1`: محصولات مهندسی دارای حاکمیت و شواهد OCR.', '- `11e6cd2`: اصلاح OCR بدون احراز معیار پذیرش.',
         '- `85396bc` و `e212fa1`: محافظت عددی و هندسی ظرفیت و هیدرولیک.', '- `0735fc1`: ترتیب قطعی داده آزمون شواهد.', '',
-        '## وضعیت گردش‌کار', '- ظرفیت و گردش: ناقص؛ ساختار پیش‌نویس متصل به منبع و اجرای اسمی ذخیره می‌شوند؛ ساختار تأییدشده، مدل چندحلقه‌ای کامل و گزارش جامع وجود ندارد.',
+        '## وضعیت گردش‌کار', '- ظرفیت و گردش: ناقص؛ هندسه فیزیکی متحدالمرکز نسخه‌دار و محاسبات چندحلقه‌ای بخش‌بندی‌شده ذخیره می‌شوند؛ طراحی کامل تأییدشده و گزارش جامع وجود ندارد.',
         '- هیدرولیک و ECD: ناقص؛ اتصال معتبر برداشت، مقایسه و گزارش کامل وجود ندارد.',
         '- ضدبرخورد: فقط `GEOMETRIC_PROXIMITY_ONLY`؛ بدون عدم‌قطعیت و ضریب جدایش.',
         '- OCR فارسی: پذیرفته نشده؛ آزمون مستقل holdout موجود نیست.', '',
