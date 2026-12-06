@@ -55,6 +55,39 @@ async def test_scoped_physical_sample_assembly_survey_run_and_staleness(client, 
     assert fluid.status_code == 201, fluid.text
     f = fluid.json()
     assert f["version"]["payload"]["fit"]["viscosity_si"] == pytest.approx(0.1)
+    equipment_payload = {
+        "category": "drillpipe",
+        "product_identifier": "declared-test-pipe",
+        "od_si": 0.1,
+        "id_si": 0.08,
+        "source_reference": "synthetic statement",
+        "source_revision": "1",
+    }
+    equipment_response = await client.post(
+        f"/api/v1/wells/{well}/circulation-sources",
+        headers=auth,
+        json={
+            "title": "Declared pipe",
+            "wellbore_id": bore,
+            "kind": "equipment_item",
+            "equipment": equipment_payload,
+        },
+    )
+    assert equipment_response.status_code == 201, equipment_response.text
+    equipment = equipment_response.json()
+    assert equipment["version"]["payload"]["equipment"]["provenance"] == "user_declared_unverified"
+    assert (
+        await client.post(
+            f"/api/v1/wells/{well}/circulation-sources",
+            headers=auth,
+            json={
+                "title": "Bad claim",
+                "wellbore_id": bore,
+                "kind": "equipment_item",
+                "equipment": {**equipment_payload, "provenance": "manufacturer_verified"},
+            },
+        )
+    ).status_code == 422
     assembly_payload = {
         "architecture_id": a["artifact"]["id"],
         "architecture_revision_id": a["version"]["id"],
@@ -64,7 +97,82 @@ async def test_scoped_physical_sample_assembly_survey_run_and_staleness(client, 
         "continuity_basis": "synthetic explicit",
         "uniform_bores_basis": "synthetic straight bore",
         "concentric_basis": "synthetic centered",
+        "equipment_links": [
+            {
+                "component_id": "p",
+                "artifact_id": equipment["artifact"]["id"],
+                "revision_id": equipment["version"]["id"],
+            }
+        ],
     }
+    mismatched = await client.post(
+        f"/api/v1/wells/{well}/circulation-sources",
+        headers=auth,
+        json={
+            "title": "wrong component",
+            "wellbore_id": bore,
+            "kind": "tubular_assembly",
+            "assembly": {**assembly_payload, "ordered_component_ids": ["h"]},
+        },
+    )
+    assert mismatched.status_code == 422
+    wrong_item = await client.post(
+        f"/api/v1/wells/{well}/circulation-sources",
+        headers=auth,
+        json={
+            "title": "wrong size",
+            "wellbore_id": bore,
+            "kind": "equipment_item",
+            "equipment": {**equipment_payload, "od_si": 0.11},
+        },
+    )
+    assert wrong_item.status_code == 201
+    wrong_link = {
+        **assembly_payload["equipment_links"][0],
+        "artifact_id": wrong_item.json()["artifact"]["id"],
+        "revision_id": wrong_item.json()["version"]["id"],
+    }
+    assert (
+        await client.post(
+            f"/api/v1/wells/{well}/circulation-sources",
+            headers=auth,
+            json={
+                "title": "wrong diameter",
+                "wellbore_id": bore,
+                "kind": "tubular_assembly",
+                "assembly": {**assembly_payload, "equipment_links": [wrong_link]},
+            },
+        )
+    ).status_code == 422
+    _, other_well, other_bore, _ = await _create_well(client, name="Other circulation")
+    foreign_item = await client.post(
+        f"/api/v1/wells/{other_well}/circulation-sources",
+        headers=auth,
+        json={
+            "title": "other well item",
+            "wellbore_id": other_bore,
+            "kind": "equipment_item",
+            "equipment": equipment_payload,
+        },
+    )
+    assert foreign_item.status_code == 201
+    foreign_link = {
+        **assembly_payload["equipment_links"][0],
+        "artifact_id": foreign_item.json()["artifact"]["id"],
+        "revision_id": foreign_item.json()["version"]["id"],
+    }
+    assert (
+        await client.post(
+            f"/api/v1/wells/{well}/circulation-sources",
+            headers=auth,
+            json={
+                "title": "foreign item",
+                "wellbore_id": bore,
+                "kind": "tubular_assembly",
+                "assembly": {**assembly_payload, "equipment_links": [foreign_link]},
+            },
+        )
+    ).status_code == 409
     assembly = await client.post(
         f"/api/v1/wells/{well}/circulation-sources",
         headers=auth,
@@ -131,6 +239,28 @@ async def test_scoped_physical_sample_assembly_survey_run_and_staleness(client, 
     )
     item = next(x for x in listing.json()["items"] if x["artifact"]["kind"] == "circulation_scenario")
     assert item["changed_sources"] == [] and item["runs"][0]["id"] == run["engine_run_id"]
+    equipment_revision = await client.post(
+        f"/api/v1/circulation-sources/{equipment['artifact']['id']}/revisions",
+        headers=auth,
+        json={
+            "expected_current_version": 1,
+            "change_reason": "correct declared source",
+            "equipment": {**equipment_payload, "source_revision": "2"},
+        },
+    )
+    assert equipment_revision.status_code == 201, equipment_revision.text
+    listing = await client.get(
+        f"/api/v1/wells/{well}/circulation-sources", params={"wellbore_id": bore}, headers=auth
+    )
+    item = next(x for x in listing.json()["items"] if x["artifact"]["kind"] == "circulation_scenario")
+    assert item["changed_sources"] == ["equipment:p"] and item["runs"][0]["id"] == run["engine_run_id"]
+    assert (
+        await client.post(f"/api/v1/wells/{well}/circulation-scenarios", headers=auth, json=payload)
+    ).status_code == 409
+    equipment_history = await client.get(
+        f"/api/v1/circulation-sources/{equipment['artifact']['id']}/revisions", headers=auth
+    )
+    assert equipment_history.json()["items"][1]["version"]["payload"]["equipment"]["source_revision"] == "1"
     new_fluid = copy.deepcopy(fluid_payload)
     new_fluid["density_si"] = 1100
     revision = await client.post(
@@ -143,7 +273,9 @@ async def test_scoped_physical_sample_assembly_survey_run_and_staleness(client, 
         f"/api/v1/wells/{well}/circulation-sources", params={"wellbore_id": bore}, headers=auth
     )
     item = next(x for x in listing.json()["items"] if x["artifact"]["kind"] == "circulation_scenario")
-    assert item["changed_sources"] == ["fluid"] and item["runs"][0]["id"] == run["engine_run_id"]
+    assert (
+        item["changed_sources"] == ["fluid", "equipment:p"] and item["runs"][0]["id"] == run["engine_run_id"]
+    )
     assert (
         await client.post(f"/api/v1/wells/{well}/circulation-scenarios", headers=auth, json=payload)
     ).status_code == 409

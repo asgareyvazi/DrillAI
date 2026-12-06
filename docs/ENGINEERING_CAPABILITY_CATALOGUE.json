@@ -35165,6 +35165,7 @@
   "mission29_note": "PARTIAL / NOT_ACCEPTED: historical program revision identity is distinct from present eligibility; multi-annulus and multidisciplinary integrated design remain incomplete.",
   "mission30_note": "PARTIAL / NOT_ACCEPTED: source refresh now rejects replacement of submitted conflicting quantities with known master values; complete field-level reconciliation, physical multi-annulus and deployed OCR acceptance remain open.",
   "mission32_note": "PARTIAL / NOT_ACCEPTED: narrow Newtonian screening only; catalogue, broad rheology, downstream scenario binding, independent software/field validation and deployed OCR acceptance remain open.",
+  "mission33_note": "PARTIAL / NOT_ACCEPTED: user-declared unverified equipment items can be revision-pinned to each ordered straight-bore component; scenario staleness includes those revisions. This is not a verified catalogue, a complete BHA, or qualified full-well hydraulics.",
   "notes": [
     "Status is deliberately conservative and does not imply independent, field, vendor or customer validation.",
     "Registry metadata is self-declared. The source-linked historical examples are not a complete history audit.",
@@ -35193,6 +35194,19 @@
       ],
       "status": "PARTIAL",
       "ui": "frontend/src/pages/engineering/CirculationWorkspace.tsx"
+    },
+    {
+      "api": "/api/v1/wells/{well_id}/circulation-sources",
+      "id": "equipment.user_declared",
+      "missing": [
+        "verified manufacturer specifications and ratings",
+        "connection and tool restriction validation",
+        "complete BHA and full-well topology",
+        "browser and PostgreSQL concurrency evidence",
+        "downstream approved design integration"
+      ],
+      "status": "PARTIAL",
+      "ui": "frontend/src/pages/engineering/EquipmentCatalogue.tsx"
     },
     {
       "id": "anti_collision",

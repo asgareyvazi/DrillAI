@@ -1,0 +1,145 @@
+{
+  "schema": "drillai.mission33.capability-ledger.v1",
+  "verdict": "PARTIAL / NOT_ACCEPTED",
+  "exact_sha_ci": "NOT_YET_OBSERVED_AT_COMMIT",
+  "field_vendor_customer_validation": "NOT_MEASURED",
+  "mission33_journeys_A_through_E": "NOT_COMPLETED",
+  "new_increment": {
+    "id": "equipment.user_declared",
+    "status": "PARTIAL_UNVERIFIED",
+    "scope": "Wellbore-scoped declared item revisions, optional complete ordered straight-bore assembly links, pinned content hashes and scenario stale-source detection; bilingual editor and revision history.",
+    "source": [
+      "backend/src/drillai/api/routers/circulation_design.py",
+      "frontend/src/pages/engineering/EquipmentCatalogue.tsx",
+      "frontend/src/pages/engineering/IntegratedCirculationWorkspace.tsx"
+    ],
+    "software_tests": [
+      "backend/tests/api/test_circulation_design_api.py",
+      "frontend/src/pages/engineering/EquipmentCatalogue.test.tsx"
+    ],
+    "limitations": [
+      "Unverified product and source, not manufacturer rating or approval",
+      "No connection compatibility or strength calculations",
+      "No installed-length inference from nominal length",
+      "No non-straight-bore tool or full BHA model",
+      "No full-well topology or scenario to governed product integration",
+      "Browser journey and PostgreSQL concurrency for this feature not verified"
+    ]
+  },
+  "inherited_engine_families": [
+    {
+      "id": "drilling.mse",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/mechanics.py"
+    },
+    {
+      "id": "hydraulics.laminar",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/fluids.py"
+    },
+    {
+      "id": "hydraulics.power_law_pipe",
+      "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED",
+      "source": "backend/src/drillai/engines/power_law.py"
+    },
+    {
+      "id": "integrity.barrier_envelope",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/integrity.py"
+    },
+    {
+      "id": "offsets.similarity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/offsets.py"
+    },
+    {
+      "id": "optimization.pareto",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/optimization.py"
+    },
+    {
+      "id": "optimization.sweep",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/optimization.py"
+    },
+    {
+      "id": "readiness.assessment",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/readiness.py"
+    },
+    {
+      "id": "schematic.well_model",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/schematic.py"
+    },
+    {
+      "id": "torque_drag.soft_string",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/mechanics.py"
+    },
+    {
+      "id": "trajectory.geometric_proximity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/proximity.py"
+    },
+    {
+      "id": "trajectory.minimum_curvature",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/trajectory.py"
+    },
+    {
+      "id": "tubulars.api_5c3",
+      "status": "NEEDS_FIELD_VALIDATION",
+      "source": "backend/src/drillai/engines/tubulars.py"
+    },
+    {
+      "id": "twin.reconciliation",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/twin.py"
+    },
+    {
+      "id": "well_control.kill_sheet",
+      "status": "NEEDS_FIELD_VALIDATION",
+      "source": "backend/src/drillai/engines/wellcontrol.py"
+    },
+    {
+      "id": "wellbore.capacity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/fluids.py"
+    },
+    {
+      "id": "wellbore.multi_annulus_capacity",
+      "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED",
+      "source": "backend/src/drillai/engines/multi_annulus.py"
+    }
+  ],
+  "inherited_additional_engine": {
+    "id": "hydraulics.concentric_circulation",
+    "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+    "scope": "one declared concentric laminar Newtonian return path; exact source revisions and pressure/ECD profile",
+    "evidence": [
+      "backend/tests/engines/test_circulation_path.py",
+      "backend/tests/api/test_circulation_design_api.py",
+      "frontend/e2e/mission32-circulation.pilot.ts"
+    ],
+    "known_gaps": [
+      "no manufacturer/BHA catalogue",
+      "no non-Newtonian/turbulent/multi-path equipment model",
+      "no circulation scenario binding to Program or controlled Procedure",
+      "no field or independent software qualification",
+      "partial bilingual UX",
+      "A–E not complete"
+    ]
+  },
+  "historical_and_planned_catalogue": "docs/ENGINEERING_CAPABILITY_CATALOGUE.json",
+  "gates": {
+    "focused_backend": "9 passed, 1 PostgreSQL skipped",
+    "frontend": "432 existing tests plus 2 new component tests passed separately; typecheck, lint and build passed",
+    "full_backend": "STARTED_NOT_CLAIMED_AT_COMMIT",
+    "A_E_browser": "NOT_RUN",
+    "final_sha_cp150": "NOT_RUN_LOCALLY",
+    "deployed_cp135": "NOT_RUN_LOCALLY; Mission 32 exact SHA failed",
+    "exact_sha_ci": "NOT_YET_OBSERVED_AT_COMMIT"
+  },
+  "next_phase": "Complete catalogue/BHA/topology, dependency propagation and PostgreSQL/browser evidence; then multi-model measured rheology and independently checked full-well hydraulics, scenario envelopes, hole cleaning, governed design/program/procedure and unchanged deployment gates."
+}

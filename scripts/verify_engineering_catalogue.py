@@ -79,6 +79,7 @@ def build() -> tuple[str, str, str]:
             'product_workflows': [
                 {'id': 'wellbore.capacity.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['approved complete physical design workflow', 'real tubular and BHA provenance integration', 'independent design qualification', 'complete engineering reports']},
                 {'id': 'hydraulics.ecd.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['independent verification of survey-linked Newtonian screening', 'non-Newtonian and equipment modeling', 'complete scenario comparison', 'review', 'report']},
+                {'id': 'equipment.user_declared', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/EquipmentCatalogue.tsx', 'api': '/api/v1/wells/{well_id}/circulation-sources', 'missing': ['verified manufacturer specifications and ratings', 'connection and tool restriction validation', 'complete BHA and full-well topology', 'browser and PostgreSQL concurrency evidence', 'downstream approved design integration']},
                 {'id': 'anti_collision', 'status': 'PARTIAL', 'missing': ['uncertainty model', 'survey database integration', 'dedicated UI', 'review', 'report']},
                 {'id': 'ocr.persian', 'status': 'PARTIAL', 'missing': ['passing deployed CP135 gate', 'independent holdout']},
             ],
@@ -103,6 +104,7 @@ def build() -> tuple[str, str, str]:
     data['mission29_note'] = supplement['mission29_note']
     data['mission30_note'] = supplement['mission30_note']
     data['mission32_note'] = 'PARTIAL / NOT_ACCEPTED: narrow Newtonian screening only; catalogue, broad rheology, downstream scenario binding, independent software/field validation and deployed OCR acceptance remain open.'
+    data['mission33_note'] = 'PARTIAL / NOT_ACCEPTED: user-declared unverified equipment items can be revision-pinned to each ordered straight-bore component; scenario staleness includes those revisions. This is not a verified catalogue, a complete BHA, or qualified full-well hydraulics.'
     json_text = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     rows = [f"| `{e['id']}` | {e['version']} | `{e['status']}` | `{e['source']}` |" for e in engines]
     en = '\n'.join(['# Engineering capability inventory — preliminary', '',
@@ -128,6 +130,8 @@ def build() -> tuple[str, str, str]:
         '- OCR فارسی: پذیرفته نشده؛ آزمون مستقل holdout موجود نیست.', '',
         '## حوزه‌های آینده', 'هیدرولیک آشفته، رئولوژی پیشرفته، پاک‌سازی چاه، عدم‌قطعیت ضدبرخورد، گشتاور و درگ، surge/swab، جداری، سیمان‌کاری، پایداری چاه، کنترل فشار، MPD، اقتصاد چاه و بهینه‌سازی پیشرفته.', '',
         'جزئیات ورودی، خروجی، واحد، فرض‌ها و منابع ادعاشده در JSON آمده است. هش منبع با نرمال‌سازی CRLF به LF محاسبه می‌شود.', ''])
+    en += '\n## Mission 33 — checkpoint\nRevisioned user-declared equipment records may be pinned to ordered straight-bore components; changed catalogue sources make saved screening scenarios stale. No vendor verification, ratings, complete BHA or design approval is implied. See Mission 33 report.\n'
+    fa += '\n## مأموریت ۳۳ — مرحله میانی\nرکوردهای نسخه‌دار و تأییدنشده تجهیزات اظهاری را می‌توان به اجزای مستقیم و مرتب‌شده پیوند داد؛ تغییر منبع موجب کهنگی سناریوی ذخیره‌شده می‌شود. تأیید سازنده، ظرفیت، BHA کامل یا تصویب طراحی اثبات نشده است.\n'
     return (json_text, en + supplement['en_appendix'] + '\n## Mission 32 — partial\nA limited, explicitly declared Newtonian laminar circulation scenario is persisted with fluid, assembly, architecture and survey revisions. It is not a general BHA/catalogue, field-qualified hydraulics, or Program/Procedure scenario integration. The 17 prior engines, 18 product areas and 22 inherited domains retain their previous statuses and UNKNOWNs.\n', fa + supplement['fa_appendix'] + '\n## مأموریت ۳۲ — ناقص\nسناریوی محدود گردش آرام نیوتنی با نسخه‌های سیال، مجموعه، ساختار و پیمایش ذخیره می‌شود. این قابلیت کاتالوگ عمومی BHA، هیدرولیک تأییدشده میدانی یا اتصال سناریو به برنامه و دستورالعمل نیست. وضعیت ۱۷ موتور قبلی، ۱۸ حوزه محصول و ۲۲ حوزه موروثی و موارد نامعلوم بدون ارتقا باقی است.\n')
 
 

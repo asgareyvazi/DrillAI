@@ -83,6 +83,42 @@ class FluidSample(StrictModel):
         return self
 
 
+class EquipmentItem(StrictModel):
+    """User-declared catalogue record, never a manufacturer-verified specification."""
+
+    category: Literal[
+        "drillpipe", "hwdp", "drillcollar", "casing", "liner", "tieback", "riser", "tubing", "bha"
+    ]
+    product_identifier: str = Field(min_length=1, max_length=200)
+    manufacturer: str | None = Field(default=None, max_length=200)
+    product_family: str | None = Field(default=None, max_length=200)
+    od_si: float = Field(gt=0, le=10, description="Declared outside diameter in m")
+    id_si: float = Field(gt=0, le=10, description="Declared inside diameter in m")
+    nominal_length_si: float | None = Field(default=None, gt=0, le=100000)
+    connection: str | None = Field(default=None, max_length=200)
+    grade: str | None = Field(default=None, max_length=100)
+    linear_mass_si: float | None = Field(default=None, gt=0)
+    source_reference: str = Field(min_length=1, max_length=500)
+    source_revision: str = Field(min_length=1, max_length=200)
+    source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    retrieval_date: dt.date | None = None
+    provenance: Literal["user_declared_unverified"] = "user_declared_unverified"
+
+    @model_validator(mode="after")
+    def dimensions_and_source(self) -> EquipmentItem:
+        if self.id_si >= self.od_si:
+            raise ValueError("catalogue ID must be smaller than OD")
+        if any(not x.strip() for x in (self.product_identifier, self.source_reference, self.source_revision)):
+            raise ValueError("product identity and declared source reference/revision are required")
+        return self
+
+
+class EquipmentLink(StrictModel):
+    component_id: str = Field(min_length=1, max_length=64)
+    artifact_id: str = Field(min_length=1, max_length=64)
+    revision_id: str = Field(min_length=1, max_length=64)
+
+
 class Assembly(StrictModel):
     architecture_id: str = Field(min_length=1, max_length=64)
     architecture_revision_id: str = Field(min_length=1, max_length=64)
@@ -92,9 +128,15 @@ class Assembly(StrictModel):
     continuity_basis: str = Field(min_length=1, max_length=500)
     uniform_bores_basis: str = Field(min_length=1, max_length=500)
     concentric_basis: str = Field(min_length=1, max_length=500)
+    equipment_links: list[EquipmentLink] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")
     def declarations(self) -> Assembly:
+        if (
+            self.equipment_links
+            and [link.component_id for link in self.equipment_links] != self.ordered_component_ids
+        ):
+            raise ValueError("equipment links must match all assembly component IDs in order")
         if len(set(self.ordered_component_ids)) != len(self.ordered_component_ids):
             raise ValueError("assembly components must be unique")
         if any(
@@ -107,18 +149,22 @@ class Assembly(StrictModel):
 class SourceCreate(StrictModel):
     title: str = Field(min_length=1, max_length=300)
     wellbore_id: str = Field(min_length=1, max_length=64)
-    kind: Literal["fluid_sample", "tubular_assembly"]
+    kind: Literal["fluid_sample", "tubular_assembly", "equipment_item"]
     fluid: FluidSample | None = None
     assembly: Assembly | None = None
+    equipment: EquipmentItem | None = None
 
     @model_validator(mode="after")
     def exactly_one(self) -> SourceCreate:
         if (
             not self.title.strip()
-            or (self.kind == "fluid_sample") != (self.fluid is not None)
-            or ((self.kind == "tubular_assembly") != (self.assembly is not None))
+            or sum(x is not None for x in (self.fluid, self.assembly, self.equipment)) != 1
         ):
-            raise ValueError("select exactly the matching source payload and a title")
+            raise ValueError("select exactly one matching source payload and a title")
+        if {"fluid_sample": self.fluid, "tubular_assembly": self.assembly, "equipment_item": self.equipment}[
+            self.kind
+        ] is None:
+            raise ValueError("source payload must match its kind")
         return self
 
 
@@ -127,6 +173,7 @@ class SourceRevision(StrictModel):
     change_reason: str = Field(min_length=1, max_length=2000)
     fluid: FluidSample | None = None
     assembly: Assembly | None = None
+    equipment: EquipmentItem | None = None
 
 
 class ScenarioCreate(StrictModel):
@@ -153,7 +200,7 @@ async def _source(
     query = select(Artifact).where(
         Artifact.id == artifact_id,
         Artifact.org_id == org,
-        Artifact.kind.in_(("fluid_sample", "tubular_assembly", "circulation_scenario")),
+        Artifact.kind.in_(("fluid_sample", "tubular_assembly", "circulation_scenario", "equipment_item")),
     )
     artifact = (
         await session.execute(
@@ -230,6 +277,31 @@ async def _assembly_check(
         raise ValidationFailed(
             "this calculation supports only straight-bore drillpipe, HWDP and drill collars"
         )
+    if assembly.equipment_links:
+        # Deterministic lock order prevents two assemblies from locking catalogue rows in opposite order.
+        catalogue = {}
+        for link in sorted(assembly.equipment_links, key=lambda item: (item.artifact_id, item.revision_id)):
+            item, item_version = await _source(session, org, link.artifact_id, link.revision_id, lock=lock)
+            if (
+                item.kind != "equipment_item"
+                or item.well_id != well
+                or item.wellbore_id != bore
+                or item.status != "draft"
+                or item_version.state != "draft"
+                or item.current_version != item_version.version
+            ):
+                raise Conflict("catalogue item is stale or outside the selected wellbore")
+            catalogue[link.component_id] = item_version.payload["equipment"]
+        for component in components:
+            item = catalogue[component["component_id"]]
+            if (
+                item["category"] != component["kind"]
+                or item["od_si"] != component["od_si"]
+                or item["id_si"] != component["id_si"]
+            ):
+                raise ValidationFailed(
+                    "catalogue category and diameters must match the pinned physical component"
+                )
     return architecture, revision
 
 
@@ -241,13 +313,34 @@ async def _payload(
     kind: str,
     fluid: FluidSample | None,
     assembly: Assembly | None,
+    equipment: EquipmentItem | None,
 ) -> dict[str, Any]:
-    if kind == "fluid_sample" and fluid is not None and assembly is None:
+    if kind == "equipment_item" and equipment is not None and fluid is None and assembly is None:
+        return {"equipment": equipment.model_dump(mode="json")}
+    if kind == "fluid_sample" and fluid is not None and assembly is None and equipment is None:
         return {"fluid": fluid.model_dump(mode="json"), "fit": _fit(fluid)}
-    if kind == "tubular_assembly" and assembly is not None and fluid is None:
+    if kind == "tubular_assembly" and assembly is not None and fluid is None and equipment is None:
         _, architecture = await _assembly_check(session, org, well, bore, assembly, lock=True)
-        return {"assembly": assembly.model_dump(mode="json"), "architecture_hash": architecture.content_hash}
+        snapshots = []
+        for link in assembly.equipment_links:
+            _, equipment_version = await _source(session, org, link.artifact_id, link.revision_id)
+            snapshots.append({**link.model_dump(mode="json"), "hash": equipment_version.content_hash})
+        return {
+            "assembly": assembly.model_dump(mode="json"),
+            "architecture_hash": architecture.content_hash,
+            "equipment_snapshots": snapshots,
+        }
     raise ValidationFailed("source payload must match its kind")
+
+
+def _source_idempotency_payload(payload: SourceCreate | SourceRevision) -> dict[str, Any]:
+    """Keep the pre-catalogue request fingerprint when new optional fields were omitted."""
+    body = payload.model_dump(mode="json")
+    if payload.equipment is None:
+        body.pop("equipment", None)
+    if payload.assembly is not None and "equipment_links" not in payload.assembly.model_fields_set:
+        body["assembly"].pop("equipment_links", None)
+    return body
 
 
 def _response(artifact: Artifact, version: ArtifactVersion) -> dict[str, Any]:
@@ -275,12 +368,23 @@ async def create_source(
     )
     replay_scope = f"circulation_source.create:{well_id}"
     replay = await replay_or_reserve(
-        session, org_id=org, key=idempotency_key, scope=replay_scope, payload=payload.model_dump(mode="json")
+        session,
+        org_id=org,
+        key=idempotency_key,
+        scope=replay_scope,
+        payload=_source_idempotency_payload(payload),
     )
     if replay is not None:
         return replay
     body = await _payload(
-        session, org, well_id, payload.wellbore_id, payload.kind, payload.fluid, payload.assembly
+        session,
+        org,
+        well_id,
+        payload.wellbore_id,
+        payload.kind,
+        payload.fluid,
+        payload.assembly,
+        payload.equipment,
     )
     now = utc_now()
     artifact = Artifact(
@@ -345,7 +449,11 @@ async def revise_source(
     org = auth.org_id or ""
     replay_scope = f"circulation_source.revise:{artifact_id}"
     replay = await replay_or_reserve(
-        session, org_id=org, key=idempotency_key, scope=replay_scope, payload=payload.model_dump(mode="json")
+        session,
+        org_id=org,
+        key=idempotency_key,
+        scope=replay_scope,
+        payload=_source_idempotency_payload(payload),
     )
     if replay is not None:
         return replay
@@ -365,6 +473,7 @@ async def revise_source(
         artifact.kind,
         payload.fluid,
         payload.assembly,
+        payload.equipment,
     )
     now = utc_now()
     next_version = current.version + 1
@@ -435,7 +544,9 @@ async def list_sources(
                     Artifact.org_id == org,
                     Artifact.well_id == well_id,
                     Artifact.wellbore_id == wellbore_id,
-                    Artifact.kind.in_(("fluid_sample", "tubular_assembly", "circulation_scenario")),
+                    Artifact.kind.in_(
+                        ("fluid_sample", "tubular_assembly", "circulation_scenario", "equipment_item")
+                    ),
                 )
                 .order_by(Artifact.updated_at.desc())
             )
@@ -528,6 +639,39 @@ async def _scenario_changes(
                 changes.append(key)
         except (NotFound, Conflict):
             changes.append(key)
+    assembly_ref = version.payload["assembly"]
+    try:
+        _, assembly_version = await _source(
+            session, org, assembly_ref["artifact_id"], assembly_ref["revision_id"]
+        )
+        links = assembly_version.payload.get("assembly", {}).get("equipment_links", [])
+        snapshots = assembly_version.payload.get("equipment_snapshots", [])
+        for link in links:
+            expected = next(
+                (
+                    entry
+                    for entry in snapshots
+                    if all(entry.get(k) == link[k] for k in ("component_id", "artifact_id", "revision_id"))
+                ),
+                None,
+            )
+            try:
+                item, item_version = await _source(session, org, link["artifact_id"], link["revision_id"])
+                if (
+                    item.kind != "equipment_item"
+                    or item.well_id != artifact.well_id
+                    or item.wellbore_id != artifact.wellbore_id
+                    or item.status != "draft"
+                    or item_version.state != "draft"
+                    or item.current_version != item_version.version
+                    or expected is None
+                    or item_version.content_hash != expected.get("hash")
+                ):
+                    changes.append("equipment:" + link["component_id"])
+            except (NotFound, Conflict):
+                changes.append("equipment:" + link["component_id"])
+    except (NotFound, Conflict):
+        pass  # The assembly itself is already reported as changed above.
     ref = version.payload["architecture"]
     try:
         arch, av = await _get(session, org, ref["artifact_id"], ref["revision_id"])
@@ -624,6 +768,22 @@ async def create_scenario(
     architecture, ar = await _assembly_check(session, org, well_id, payload.wellbore_id, spec, lock=True)
     if ar.content_hash != av.payload["architecture_hash"]:
         raise Conflict("assembly's pinned architecture hash changed")
+    snapshots = av.payload.get("equipment_snapshots", [])
+    if spec.equipment_links:
+        for link in spec.equipment_links:
+            expected = next(
+                (
+                    entry
+                    for entry in snapshots
+                    if entry.get("component_id") == link.component_id
+                    and entry.get("artifact_id") == link.artifact_id
+                    and entry.get("revision_id") == link.revision_id
+                ),
+                None,
+            )
+            _, item_version = await _source(session, org, link.artifact_id, link.revision_id)
+            if not expected or expected.get("hash") != item_version.content_hash:
+                raise Conflict("assembly's pinned equipment source hash changed")
     await _sqlite_write_lock(session, Trajectory, org, payload.trajectory_id)
     trajectory = (
         await session.execute(

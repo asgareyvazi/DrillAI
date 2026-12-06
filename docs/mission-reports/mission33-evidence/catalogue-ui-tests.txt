@@ -1,0 +1,9 @@
+
+ RUN  v5.0.5 /tmp/drillai-m33/clone/frontend
+
+ ✓ src/pages/engineering/EquipmentCatalogue.test.tsx (2 tests) 291ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  09:28:17
+   Duration  1.43s (environment 46%, tests 24%, setup 15%, import 10%, transform 5%, worker 1%)

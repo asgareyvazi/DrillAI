@@ -45,6 +45,9 @@ turbulent hydraulics, Power Law full-well and annular hydraulics, Herschel-Bulkl
 
 See the JSON catalogue for input/output schemas, units, assumptions, limitations and self-declared references. The source SHA normalizes CRLF to LF.
 
+## Mission 33 — checkpoint
+Revisioned user-declared equipment records may be pinned to ordered straight-bore components; changed catalogue sources make saved screening scenarios stale. No vendor verification, ratings, complete BHA or design approval is implied. See Mission 33 report.
+
 ## Mission 27 — bounded architecture dependency (PARTIAL)
 
 Draft architecture revisions may bind governed master-section sources to nominal capacity runs and, optionally, to generated program drafts; source changes block current validation/export. The procedure invalidation test uses a synthetic approved fixture, not an approval test. See [Mission 27](mission-reports/MISSION27-REPORT-EN.md). Not a complete engineering chain or field-qualified calculation.
