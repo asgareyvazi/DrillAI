@@ -126,3 +126,20 @@ Priorities: real tubular/BHA revision provenance and Well Design integration; de
 ## Mission 33 — equipment provenance checkpoint
 
 **PARTIAL / NOT_ACCEPTED.** User-declared, explicitly unverified equipment records can be revision-pinned to the ordered straight-bore components of a physical assembly; scenario freshness now includes these source revisions. Bilingual authoring and revision history are partial, not a vendor-verified catalogue or a complete BHA. No connection capacity, ratings, non-Newtonian or turbulent full-well physics, hole cleaning, design/Program/Procedure integration, qualification, A–E journeys or deployed CP135 repair is claimed. Next: complete equipment/BHA/topology and concurrency/browser evidence, then measured multi-model rheology and independently checked multi-regime full-well hydraulics, envelopes and hole cleaning, followed by governed design and controlled downstream products. Preserve the catalogue's historical statuses and unchanged release thresholds. [Mission 33 report](mission-reports/MISSION33-REPORT-EN.md).
+
+## Mission 34 — declared component and bounded topology checkpoint
+
+**PARTIAL / NOT_ACCEPTED.** Well-specific declared component instances pin a wellbore-scoped catalogue revision, independent placement, state and connection labels; ordered BHA revisions snapshot instances and products. A deliberately bounded directed topology pins a physical architecture and BHA, requires explicit component passages, tool areas, nozzle and return-annulus segments, and detects upstream staleness. Graph validation is not proof of tool-port truth, complete flow coverage, strength or hydraulic performance. Neither BHA nor topology is integrated into governed Well Design, Program or Procedure. The catalogue is not manufacturer verified. See [Mission 34](mission-reports/MISSION34-REPORT-EN.md).
+
+Next: finish category-specific and document-authenticated provenance; true planned/actual inventory lifecycle; full passage profiles and general alternate/parallel topology; explicit dependency propagation, authorized rebind/review and controlled export into Well Design, Program and Procedure; real A–E journeys on SQLite/PostgreSQL and concurrency. Repair CP135 without weakening its corpus or thresholds. Keep all inherited status and unknowns.
+
+### Prioritized follow-on missions
+
+- **35 — Rheology and full-well hydraulics:** raw measured samples; Newtonian, Bingham, Power Law and Herschel–Bulkley applicability; validated laminar/turbulent/transition models, supported tool losses, pressure/ECD, flow distribution and scenarios. Existing pipe-only Power Law is not a full-well solver.
+- **36 — Hole cleaning and cuttings:** particle inputs and transport, inclination, ROP, rotation and uncertainty linked to exact hydraulic and physical sources.
+- **37 — Drilling mechanics:** advanced torque/drag, buckling, tubular/connection capacity, fatigue and surge/swab, subject to independent references and applicable scope.
+- **38 — Well construction and integrity:** casing and seats, cementing, wellbore stability, pore/fracture pressure, well control, kick tolerance, MAASP, MPD and barriers.
+- **39 — DDR, operations and NPT:** source-preserving authoring/import, OCR/layout, chronology, actual versus plan and human-reviewed causes.
+- **40 — Anti-collision, digital twin and optimization:** survey uncertainty, applicable authorized ISCWSA workflow, WITSML/ETP, telemetry, economics and auditable optimization. Geometric proximity alone is not anti-collision qualification.
+
+The Mission 34 bounded network is not a general physical connectivity model: its draft graph requires one surface pump and return, acyclic directed edges, one explicit internal or declared-tool passage per BHA component, an explicit bit nozzle, and exact annulus segments; branch/merge shapes are represented but flow conservation is not solved. Tool areas and connections are declarations, not manufacturer data. Do not use it as an operational flow or pressure certification.

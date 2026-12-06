@@ -17,3 +17,7 @@ At the last precommit fetch the branch remained `b07718358e4640def3bebbeba0cd423
 - Mission 32's exact-SHA deployed CP135 failed; thresholds/corpus are unchanged. No OCR repair, independent holdout or field qualification is claimed here.
 
 After push: independently fetch and record local/remote branch and main, exact SHA/run/attempt and job results, complete path-hash-mode inventory including the inherited and protected paths, all worktrees and remaining processes; publish results in an issue comment. If any gate remains running, skipped, unavailable or failing, report it rather than infer success.
+
+## Later independent observation (Mission 34)
+
+The previously pending exact-SHA CI completed after this document was committed. For `40f6a6f43e75a898c966538e1c6ec073927254aa`, [CI 47633418342](https://github.com/asgareyvazi/DrillAI/actions/runs/47633418342) completed **failure** at deployed CP135; Linux backend 2,058 passed with zero skipped, frontend 434 passed, real browser and CP150 passed, and both Windows jobs succeeded. The independent post-push observation and protected/inherited workspace checks are at https://github.com/asgareyvazi/DrillAI/issues/1#issuecomment-7455483523. This observation resolves the earlier pre-push unknowns without asserting Mission 33 acceptance.

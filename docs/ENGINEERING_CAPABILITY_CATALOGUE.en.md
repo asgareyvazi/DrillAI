@@ -48,6 +48,9 @@ See the JSON catalogue for input/output schemas, units, assumptions, limitations
 ## Mission 33 — checkpoint
 Revisioned user-declared equipment records may be pinned to ordered straight-bore components; changed catalogue sources make saved screening scenarios stale. No vendor verification, ratings, complete BHA or design approval is implied. See Mission 33 report.
 
+## Mission 34 — partial checkpoint
+Well-specific declared product-pinned component instances and ordered planned/installed BHA revisions are saved. A bounded directed graph binds exact physical architecture and BHA, checking component intervals, explicit tool areas, nozzle and annulus references; changed upstream sources make the graph stale. This is not a verified passage network or pressure solver and does not propagate into controlled programs or procedures.
+
 ## Mission 27 — bounded architecture dependency (PARTIAL)
 
 Draft architecture revisions may bind governed master-section sources to nominal capacity runs and, optionally, to generated program drafts; source changes block current validation/export. The procedure invalidation test uses a synthetic approved fixture, not an approval test. See [Mission 27](mission-reports/MISSION27-REPORT-EN.md). Not a complete engineering chain or field-qualified calculation.

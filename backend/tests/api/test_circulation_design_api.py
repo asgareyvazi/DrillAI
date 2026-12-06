@@ -254,6 +254,9 @@ async def test_scoped_physical_sample_assembly_survey_run_and_staleness(client, 
     )
     item = next(x for x in listing.json()["items"] if x["artifact"]["kind"] == "circulation_scenario")
     assert item["changed_sources"] == ["equipment:p"] and item["runs"][0]["id"] == run["engine_run_id"]
+    assert next(x for x in listing.json()["items"] if x["artifact"]["kind"] == "tubular_assembly")[
+        "changed_sources"
+    ] == ["equipment:p"]
     assert (
         await client.post(f"/api/v1/wells/{well}/circulation-scenarios", headers=auth, json=payload)
     ).status_code == 409
@@ -390,3 +393,293 @@ async def test_postgres_competing_fluid_revisions_have_one_winner(postgres_url, 
     finally:
         await app.state.database.dispose()
         server.cleanup()
+
+
+async def test_bha_planned_instances_revision_scope_and_dependency_changes(client, db):
+    _, well, bore, _ = await _create_well(client, name="BHA well")
+    _, foreign_well, foreign_bore, _ = await _create_well(client, name="Other BHA well")
+    auth = headers("engineer")
+    product_body = {
+        "category": "mud_motor",
+        "product_identifier": "declared motor",
+        "od_si": 0.12,
+        "id_si": 0.05,
+        "source_reference": "declared envelope only",
+        "source_revision": "A",
+    }
+
+    async def create_product(w, b):
+        r = await client.post(
+            f"/api/v1/wells/{w}/circulation-sources",
+            headers=auth,
+            json={"title": "Envelope", "wellbore_id": b, "kind": "equipment_item", "equipment": product_body},
+        )
+        assert r.status_code == 201, r.text
+        return r.json()
+
+    product = await create_product(well, bore)
+    foreign = await create_product(foreign_well, foreign_bore)
+
+    def ref(o):
+        return {"artifact_id": o["artifact"]["id"], "revision_id": o["version"]["id"]}
+
+    instance = {
+        "component_id": "motor-A",
+        "product": ref(product),
+        "state": "planned",
+        "top_md_si": 10,
+        "bottom_md_si": 20,
+        "installed_length_si": 10,
+        "placement_basis": "declared planning basis",
+        "top_connection": "declared X",
+        "bottom_connection": "declared Y",
+    }
+
+    async def create_instance(value, key=None):
+        return await client.post(
+            f"/api/v1/wells/{well}/circulation-sources",
+            headers={**auth, **({"Idempotency-Key": key} if key else {})},
+            json={
+                "title": "planned motor",
+                "wellbore_id": bore,
+                "kind": "equipment_instance",
+                "instance": value,
+            },
+        )
+
+    assert (await create_instance({**instance, "product": ref(foreign)})).status_code == 409
+    assert (await create_instance({**instance, "installed_length_si": 9})).status_code == 422
+    first = await create_instance(instance, "bha-instance-unique")
+    assert first.status_code == 201, first.text
+    a = first.json()
+    assert (await create_instance(instance, "bha-instance-unique")).json()["artifact"]["id"] == a["artifact"][
+        "id"
+    ]
+    second = await create_instance(
+        {**instance, "component_id": "motor-B", "top_md_si": 20, "bottom_md_si": 30}
+    )
+    assert second.status_code == 201, second.text
+    b = second.json()
+    bha = {"configuration": "planned", "basis": "synthetic", "components": [ref(a), ref(b)]}
+
+    async def save_bha(value):
+        return await client.post(
+            f"/api/v1/wells/{well}/circulation-sources",
+            headers=auth,
+            json={"title": "Plan", "wellbore_id": bore, "kind": "bha_assembly", "bha": value},
+        )
+
+    assert (await save_bha({**bha, "components": [ref(b), ref(a)]})).status_code == 422
+    assert (await save_bha({**bha, "components": [ref(a), ref(a)]})).status_code == 422
+    assert (await save_bha({**bha, "configuration": "installed"})).status_code == 422
+    result = await save_bha(bha)
+    assert result.status_code == 201, result.text
+    saved = result.json()
+    assert [x["instance"]["component_id"] for x in saved["version"]["payload"]["component_snapshots"]] == [
+        "motor-A",
+        "motor-B",
+    ]
+    assert "not verified" in saved["version"]["payload"]["warnings"][0]
+
+    def revision_body(value):
+        return {"expected_current_version": 1, "change_reason": "correct plan", "instance": value}
+
+    rev_url = f"/api/v1/circulation-sources/{a['artifact']['id']}/revisions"
+    assert (
+        await client.post(
+            rev_url, headers=auth, json=revision_body({**instance, "component_id": "new-identity"})
+        )
+    ).status_code == 422
+    assert (
+        await client.post(rev_url, headers=auth, json=revision_body({**instance, "state": "installed"}))
+    ).status_code == 422
+    changed = await client.post(
+        rev_url, headers=auth, json=revision_body({**instance, "serial_number": "declared-serial"})
+    )
+    assert changed.status_code == 201, changed.text
+    assert (await client.post(rev_url, headers=auth, json=revision_body(instance))).status_code == 409
+    listing = (
+        await client.get(
+            f"/api/v1/wells/{well}/circulation-sources", params={"wellbore_id": bore}, headers=auth
+        )
+    ).json()["items"]
+    assert next(x for x in listing if x["artifact"]["id"] == saved["artifact"]["id"])["changed_sources"] == [
+        "component:motor-A"
+    ]
+    assert (await save_bha(bha)).status_code == 409
+    history = await client.get(f"/api/v1/circulation-sources/{a['artifact']['id']}/revisions", headers=auth)
+    assert history.json()["items"][1]["version"]["payload"]["instance"]["serial_number"] is None
+    product_revision = await client.post(
+        f"/api/v1/circulation-sources/{product['artifact']['id']}/revisions",
+        headers=auth,
+        json={
+            "expected_current_version": 1,
+            "change_reason": "declared source updated",
+            "equipment": {**product_body, "source_revision": "B"},
+        },
+    )
+    assert product_revision.status_code == 201
+    listing = (
+        await client.get(
+            f"/api/v1/wells/{well}/circulation-sources", params={"wellbore_id": bore}, headers=auth
+        )
+    ).json()["items"]
+    assert next(x for x in listing if x["artifact"]["id"] == b["artifact"]["id"])["changed_sources"] == [
+        "product"
+    ]
+    assert next(x for x in listing if x["artifact"]["id"] == saved["artifact"]["id"])["changed_sources"] == [
+        "component:motor-A",
+        "product:motor-B",
+    ]
+
+
+async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_sources(client, db):
+    _, well, bore, _ = await _create_well(client, name="Topology well")
+    auth = headers("engineer")
+
+    def ref(x):
+        return {"artifact_id": x["artifact"]["id"], "revision_id": x["version"]["id"]}
+
+    async def source(kind, title, value):
+        key = {
+            "equipment_item": "equipment",
+            "equipment_instance": "instance",
+            "bha_assembly": "bha",
+            "flow_topology": "topology",
+        }[kind]
+        return await client.post(
+            f"/api/v1/wells/{well}/circulation-sources",
+            headers=auth,
+            json={"title": title, "wellbore_id": bore, "kind": kind, key: value},
+        )
+
+    pipe_spec = {
+        "category": "drillpipe",
+        "product_identifier": "pipe",
+        "od_si": 0.1,
+        "id_si": 0.08,
+        "source_reference": "declared",
+        "source_revision": "1",
+    }
+    bit_spec = {**pipe_spec, "category": "bit", "product_identifier": "bit"}
+    pipe_product = (await source("equipment_item", "pipe", pipe_spec)).json()
+    bit_product = (await source("equipment_item", "bit", bit_spec)).json()
+    pipe_data = {
+        "component_id": "p",
+        "product": ref(pipe_product),
+        "state": "planned",
+        "top_md_si": 0,
+        "bottom_md_si": 20,
+        "installed_length_si": 20,
+        "placement_basis": "declared",
+    }
+    bit_data = {
+        **pipe_data,
+        "component_id": "bit",
+        "product": ref(bit_product),
+        "top_md_si": 20,
+        "bottom_md_si": 30,
+        "installed_length_si": 10,
+    }
+    pipe = (await source("equipment_instance", "pipe instance", pipe_data)).json()
+    bit = (await source("equipment_instance", "bit instance", bit_data)).json()
+    bha_response = await source(
+        "bha_assembly",
+        "BHA",
+        {"configuration": "planned", "basis": "declared", "components": [ref(pipe), ref(bit)]},
+    )
+    assert bha_response.status_code == 201, bha_response.text
+    bha = bha_response.json()
+    physical = {
+        "geometry_complete_declared": True,
+        "components": [
+            component("h", "hole", "hole", 0, 30, 0.3),
+            component("p", "pipe", "drillpipe", 0, 20, 0.1, 0.08),
+            component("bit", "pipe", "bha", 20, 30, 0.1, 0.08),
+        ],
+    }
+    arch_response = await client.post(
+        f"/api/v1/wells/{well}/well-architectures",
+        headers=auth,
+        json={"title": "Physical", "wellbore_id": bore, "physical_inputs": physical, "section_links": []},
+    )
+    assert arch_response.status_code == 201, arch_response.text
+    arch = arch_response.json()
+
+    def node(node_id, kind, md):
+        return {"node_id": node_id, "kind": kind, "md_si": md, "basis": "declared"}
+
+    def edge(eid, start, end, kind, geometry, area=None):
+        return {
+            "edge_id": eid,
+            "from_node": start,
+            "to_node": end,
+            "kind": kind,
+            "geometry_id": geometry,
+            "basis": "declared",
+            "area_si": area,
+        }
+
+    topology = {
+        "architecture": ref(arch),
+        "bha": ref(bha),
+        "basis": "synthetic declarations",
+        "nodes": [
+            node("pump", "pump_discharge", 0),
+            node("p20", "junction", 20),
+            node("bit", "bit_plenum", 30),
+            node("exit", "tool_port", 30),
+            node("a20", "junction", 20),
+            node("return", "return", 0),
+        ],
+        "edges": [
+            edge("e1", "pump", "p20", "internal", "p"),
+            edge("e2", "p20", "bit", "tool_passage", "bit", 0.0005),
+            edge("e3", "bit", "exit", "nozzle", "bit", 0.0003),
+            edge("e4", "exit", "a20", "annulus", "pipe::hole"),
+            edge("e5", "a20", "return", "annulus", "pipe::hole"),
+        ],
+    }
+    created = await source("flow_topology", "Declared graph", topology)
+    assert created.status_code == 201, created.text
+    graph = created.json()
+    assert graph["version"]["payload"]["architecture_hash"] == arch["version"]["content_hash"]
+    assert graph["version"]["payload"]["bha_hash"] == bha["version"]["content_hash"]
+    assert "No pressure calculation" in graph["version"]["payload"]["warnings"][-1]
+    wrong = copy.deepcopy(topology)
+    wrong["edges"][3]["geometry_id"] = "axis::hole"
+    assert (await source("flow_topology", "wrong annulus", wrong)).status_code == 422
+    wrong = copy.deepcopy(topology)
+    wrong["edges"][2]["area_si"] = None
+    assert (await source("flow_topology", "no area", wrong)).status_code == 422
+    wrong = copy.deepcopy(topology)
+    wrong["edges"][0]["geometry_id"] = "bit"
+    assert (await source("flow_topology", "wrong component", wrong)).status_code == 422
+    wrong = copy.deepcopy(topology)
+    wrong["edges"].append(edge("cycle", "a20", "bit", "declared_connection", "user-port", 0.001))
+    assert (await source("flow_topology", "cycle", wrong)).status_code == 422
+    revision = await client.post(
+        f"/api/v1/circulation-sources/{bit_product['artifact']['id']}/revisions",
+        headers=auth,
+        json={
+            "expected_current_version": 1,
+            "change_reason": "source change",
+            "equipment": {**bit_spec, "source_revision": "2"},
+        },
+    )
+    assert revision.status_code == 201
+    listing = (
+        await client.get(
+            f"/api/v1/wells/{well}/circulation-sources", params={"wellbore_id": bore}, headers=auth
+        )
+    ).json()["items"]
+    assert next(x for x in listing if x["artifact"]["id"] == graph["artifact"]["id"])["changed_sources"] == [
+        "bha/product:bit"
+    ]
+    assert (await source("flow_topology", "stale", topology)).status_code == 409
+    history = await client.get(
+        f"/api/v1/circulation-sources/{graph['artifact']['id']}/revisions", headers=auth
+    )
+    assert (
+        history.status_code == 200 and history.json()["items"][0]["version"]["id"] == graph["version"]["id"]
+    )

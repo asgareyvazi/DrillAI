@@ -35166,6 +35166,7 @@
   "mission30_note": "PARTIAL / NOT_ACCEPTED: source refresh now rejects replacement of submitted conflicting quantities with known master values; complete field-level reconciliation, physical multi-annulus and deployed OCR acceptance remain open.",
   "mission32_note": "PARTIAL / NOT_ACCEPTED: narrow Newtonian screening only; catalogue, broad rheology, downstream scenario binding, independent software/field validation and deployed OCR acceptance remain open.",
   "mission33_note": "PARTIAL / NOT_ACCEPTED: user-declared unverified equipment items can be revision-pinned to each ordered straight-bore component; scenario staleness includes those revisions. This is not a verified catalogue, a complete BHA, or qualified full-well hydraulics.",
+  "mission34_note": "PARTIAL / NOT_ACCEPTED: well-scoped declared product-pinned component instances and ordered planned/installed BHA revisions; bounded declared directed topology with exact physical geometry, component and BHA revisions. No authenticated catalogue, verified tool passages, network hydraulics, downstream governed products, or full A–E qualification.",
   "notes": [
     "Status is deliberately conservative and does not imply independent, field, vendor or customer validation.",
     "Registry metadata is self-declared. The source-linked historical examples are not a complete history audit.",
@@ -35207,6 +35208,36 @@
       ],
       "status": "PARTIAL",
       "ui": "frontend/src/pages/engineering/EquipmentCatalogue.tsx"
+    },
+    {
+      "api": "/api/v1/wells/{well_id}/circulation-sources",
+      "id": "equipment.component_bha",
+      "missing": [
+        "organization-wide reusable catalogue",
+        "authenticated source documents and ratings",
+        "connection qualification",
+        "full BHA passage profiles",
+        "downstream controlled design/program/procedure propagation",
+        "field qualification"
+      ],
+      "persistence": "Artifact and ArtifactVersion; exact product and instance revision snapshots",
+      "status": "PARTIAL",
+      "ui": "frontend/src/pages/engineering/BhaDesigner.tsx"
+    },
+    {
+      "api": "/api/v1/wells/{well_id}/circulation-sources",
+      "id": "flow.declared_topology",
+      "missing": [
+        "verified ports and tool internals",
+        "general bidirectional or looped paths",
+        "full well and multi-path model",
+        "pressure losses and flow solver",
+        "downstream governed document dependency",
+        "engineering validation"
+      ],
+      "persistence": "Artifact and ArtifactVersion; exact BHA and architecture hashes",
+      "status": "PARTIAL",
+      "ui": "frontend/src/pages/engineering/FlowTopologyEditor.tsx"
     },
     {
       "id": "anti_collision",

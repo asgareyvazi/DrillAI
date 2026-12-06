@@ -24,6 +24,9 @@ from drillai.core.serialization import content_hash
 from drillai.db.models import Artifact, ArtifactVersion, EngineRun, Trajectory
 from drillai.documents.scope import DocumentScope, DocumentScopeResolver
 from drillai.engineering.architecture import _fresh, _get, _sqlite_write_lock
+from drillai.engineering.bha import BHAAssembly, ComponentInstance, check_order_and_state
+from drillai.engineering.flow_topology import FlowTopology, validate_geometry
+from drillai.engines.multi_annulus import PhysicalCapacityInput, compute_physical_capacity
 from drillai.engines.service import execute_engine
 from drillai.security.actions import authorize
 from drillai.security.rbac import require_permissions
@@ -87,13 +90,38 @@ class EquipmentItem(StrictModel):
     """User-declared catalogue record, never a manufacturer-verified specification."""
 
     category: Literal[
-        "drillpipe", "hwdp", "drillcollar", "casing", "liner", "tieback", "riser", "tubing", "bha"
+        "drillpipe",
+        "hwdp",
+        "drillcollar",
+        "casing",
+        "liner",
+        "tieback",
+        "riser",
+        "tubing",
+        "bha",
+        "nonmagnetic_collar",
+        "tool_joint",
+        "stabilizer",
+        "sub",
+        "crossover",
+        "jar",
+        "reamer",
+        "hole_opener",
+        "mud_motor",
+        "rss",
+        "mwd",
+        "lwd",
+        "float_valve",
+        "bit",
+        "other",
     ]
     product_identifier: str = Field(min_length=1, max_length=200)
     manufacturer: str | None = Field(default=None, max_length=200)
     product_family: str | None = Field(default=None, max_length=200)
     od_si: float = Field(gt=0, le=10, description="Declared outside diameter in m")
-    id_si: float = Field(gt=0, le=10, description="Declared inside diameter in m")
+    id_si: float | None = Field(
+        default=None, gt=0, le=10, description="Declared envelope inside diameter in m, not tool passage"
+    )
     nominal_length_si: float | None = Field(default=None, gt=0, le=100000)
     connection: str | None = Field(default=None, max_length=200)
     grade: str | None = Field(default=None, max_length=100)
@@ -106,7 +134,10 @@ class EquipmentItem(StrictModel):
 
     @model_validator(mode="after")
     def dimensions_and_source(self) -> EquipmentItem:
-        if self.id_si >= self.od_si:
+        tubular = {"drillpipe", "hwdp", "drillcollar", "casing", "liner", "tieback", "riser", "tubing"}
+        if self.category in tubular and self.id_si is None:
+            raise ValueError("straight tubular records require an explicit ID")
+        if self.id_si is not None and self.id_si >= self.od_si:
             raise ValueError("catalogue ID must be smaller than OD")
         if any(not x.strip() for x in (self.product_identifier, self.source_reference, self.source_revision)):
             raise ValueError("product identity and declared source reference/revision are required")
@@ -149,21 +180,40 @@ class Assembly(StrictModel):
 class SourceCreate(StrictModel):
     title: str = Field(min_length=1, max_length=300)
     wellbore_id: str = Field(min_length=1, max_length=64)
-    kind: Literal["fluid_sample", "tubular_assembly", "equipment_item"]
+    kind: Literal[
+        "fluid_sample",
+        "tubular_assembly",
+        "equipment_item",
+        "equipment_instance",
+        "bha_assembly",
+        "flow_topology",
+    ]
     fluid: FluidSample | None = None
     assembly: Assembly | None = None
     equipment: EquipmentItem | None = None
+    instance: ComponentInstance | None = None
+    bha: BHAAssembly | None = None
+    topology: FlowTopology | None = None
 
     @model_validator(mode="after")
     def exactly_one(self) -> SourceCreate:
         if (
             not self.title.strip()
-            or sum(x is not None for x in (self.fluid, self.assembly, self.equipment)) != 1
+            or sum(
+                x is not None
+                for x in (self.fluid, self.assembly, self.equipment, self.instance, self.bha, self.topology)
+            )
+            != 1
         ):
             raise ValueError("select exactly one matching source payload and a title")
-        if {"fluid_sample": self.fluid, "tubular_assembly": self.assembly, "equipment_item": self.equipment}[
-            self.kind
-        ] is None:
+        if {
+            "fluid_sample": self.fluid,
+            "tubular_assembly": self.assembly,
+            "equipment_item": self.equipment,
+            "equipment_instance": self.instance,
+            "bha_assembly": self.bha,
+            "flow_topology": self.topology,
+        }[self.kind] is None:
             raise ValueError("source payload must match its kind")
         return self
 
@@ -174,6 +224,9 @@ class SourceRevision(StrictModel):
     fluid: FluidSample | None = None
     assembly: Assembly | None = None
     equipment: EquipmentItem | None = None
+    instance: ComponentInstance | None = None
+    bha: BHAAssembly | None = None
+    topology: FlowTopology | None = None
 
 
 class ScenarioCreate(StrictModel):
@@ -200,7 +253,17 @@ async def _source(
     query = select(Artifact).where(
         Artifact.id == artifact_id,
         Artifact.org_id == org,
-        Artifact.kind.in_(("fluid_sample", "tubular_assembly", "circulation_scenario", "equipment_item")),
+        Artifact.kind.in_(
+            (
+                "fluid_sample",
+                "tubular_assembly",
+                "circulation_scenario",
+                "equipment_item",
+                "equipment_instance",
+                "bha_assembly",
+                "flow_topology",
+            )
+        ),
     )
     artifact = (
         await session.execute(
@@ -305,6 +368,243 @@ async def _assembly_check(
     return architecture, revision
 
 
+async def _current_scoped(
+    session: AsyncSession, org: str, well: str, bore: str, ref: Any, kind: str, *, lock: bool = False
+) -> tuple[Artifact, ArtifactVersion]:
+    artifact, version = await _source(session, org, ref.artifact_id, ref.revision_id, lock=lock)
+    if (
+        artifact.kind != kind
+        or artifact.well_id != well
+        or artifact.wellbore_id != bore
+        or artifact.status != "draft"
+        or version.state != "draft"
+        or artifact.current_version != version.version
+    ):
+        raise Conflict("source revision is stale or outside the selected wellbore")
+    return artifact, version
+
+
+async def _bha_payload(
+    session: AsyncSession, org: str, well: str, bore: str, bha: BHAAssembly
+) -> dict[str, Any]:
+    # Lock all instances first and then all products in deterministic order.
+    instance_rows = {}
+    for ref in sorted(bha.components, key=lambda r: (r.artifact_id, r.revision_id)):
+        a, v = await _current_scoped(session, org, well, bore, ref, "equipment_instance", lock=True)
+        instance_rows[ref.artifact_id] = (a, v, ComponentInstance.model_validate(v.payload["instance"]))
+    products = {}
+    for ref in sorted(
+        (row[2].product for row in instance_rows.values()), key=lambda r: (r.artifact_id, r.revision_id)
+    ):
+        a, v = await _current_scoped(session, org, well, bore, ref, "equipment_item", lock=True)
+        products[(a.id, v.id)] = v
+    ordered = [instance_rows[ref.artifact_id] for ref in bha.components]
+    try:
+        check_order_and_state(bha, [row[2] for row in ordered])
+    except ValueError as exc:
+        raise ValidationFailed(str(exc)) from exc
+    snapshots = []
+    for artifact, version, instance in ordered:
+        product = products[(instance.product.artifact_id, instance.product.revision_id)]
+        original = version.payload["product_snapshot"]
+        if (
+            original.get("hash") != product.content_hash
+            or original.get("artifact_id") != instance.product.artifact_id
+            or original.get("revision_id") != instance.product.revision_id
+        ):
+            raise Conflict("equipment instance product snapshot is stale")
+        snapshots.append(
+            {
+                "artifact_id": artifact.id,
+                "revision_id": version.id,
+                "hash": version.content_hash,
+                "instance": instance.model_dump(mode="json"),
+                "product_snapshot": original,
+            }
+        )
+    return {
+        "bha": bha.model_dump(mode="json"),
+        "component_snapshots": snapshots,
+        "warnings": [
+            "Connections and mechanical capacities are not verified.",
+            "Component envelopes do not define tool internals or a connected flow path.",
+        ],
+    }
+
+
+async def _assembly_changes(
+    session: AsyncSession, org: str, artifact: Artifact, version: ArtifactVersion
+) -> list[str]:
+    changes = []
+    spec = Assembly.model_validate(version.payload["assembly"])
+    try:
+        arch, av = await _get(session, org, spec.architecture_id, spec.architecture_revision_id)
+        if (
+            arch.well_id != artifact.well_id
+            or arch.wellbore_id != artifact.wellbore_id
+            or arch.status != "draft"
+            or av.state != "draft"
+            or arch.current_version != av.version
+            or av.content_hash != version.payload["architecture_hash"]
+            or await _fresh(session, org, arch, av)
+        ):
+            changes.append("architecture")
+    except (NotFound, Conflict, KeyError):
+        changes.append("architecture")
+    snapshots = version.payload.get("equipment_snapshots", [])
+    for link in spec.equipment_links:
+        try:
+            item, iv = await _source(session, org, link.artifact_id, link.revision_id)
+            snapshot = next(
+                (
+                    x
+                    for x in snapshots
+                    if x.get("component_id") == link.component_id
+                    and x.get("artifact_id") == link.artifact_id
+                    and x.get("revision_id") == link.revision_id
+                ),
+                None,
+            )
+            if (
+                item.kind != "equipment_item"
+                or item.well_id != artifact.well_id
+                or item.wellbore_id != artifact.wellbore_id
+                or item.status != "draft"
+                or iv.state != "draft"
+                or item.current_version != iv.version
+                or snapshot is None
+                or snapshot.get("hash") != iv.content_hash
+            ):
+                changes.append("equipment:" + link.component_id)
+        except (NotFound, Conflict):
+            changes.append("equipment:" + link.component_id)
+    return changes
+
+
+async def _bha_changes(
+    session: AsyncSession, org: str, artifact: Artifact, version: ArtifactVersion
+) -> list[str]:
+    changes = []
+    if artifact.kind == "equipment_instance":
+        instance = ComponentInstance.model_validate(version.payload["instance"])
+        try:
+            _, product = await _current_scoped(
+                session,
+                org,
+                artifact.well_id or "",
+                artifact.wellbore_id or "",
+                instance.product,
+                "equipment_item",
+            )
+            snap = version.payload["product_snapshot"]
+            if (
+                snap.get("hash") != product.content_hash
+                or snap.get("artifact_id") != instance.product.artifact_id
+                or snap.get("revision_id") != instance.product.revision_id
+            ):
+                changes.append("product")
+        except (Conflict, NotFound):
+            changes.append("product")
+    elif artifact.kind == "bha_assembly":
+        for snap in version.payload.get("component_snapshots", []):
+            try:
+                ref = ComponentInstance.model_validate(snap["instance"])
+                a, v = await _source(session, org, snap["artifact_id"], snap["revision_id"])
+                if (
+                    a.kind != "equipment_instance"
+                    or a.well_id != artifact.well_id
+                    or a.wellbore_id != artifact.wellbore_id
+                    or a.status != "draft"
+                    or v.state != "draft"
+                    or a.current_version != v.version
+                    or v.content_hash != snap["hash"]
+                    or v.payload.get("instance") != snap["instance"]
+                    or v.payload.get("product_snapshot") != snap["product_snapshot"]
+                ):
+                    changes.append("component:" + ref.component_id)
+                elif await _bha_changes(session, org, a, v):
+                    changes.append("product:" + ref.component_id)
+            except (Conflict, NotFound, KeyError, ValueError):
+                changes.append("component:" + str(snap.get("artifact_id", "unknown")))
+    elif artifact.kind == "flow_topology":
+        try:
+            spec = FlowTopology.model_validate(version.payload["topology"])
+            arch, av = await _get(session, org, spec.architecture.artifact_id, spec.architecture.revision_id)
+            if (
+                arch.well_id != artifact.well_id
+                or arch.wellbore_id != artifact.wellbore_id
+                or arch.status != "draft"
+                or av.state != "draft"
+                or arch.current_version != av.version
+                or av.content_hash != version.payload["architecture_hash"]
+                or await _fresh(session, org, arch, av)
+            ):
+                changes.append("architecture")
+        except (Conflict, NotFound, KeyError, ValueError):
+            changes.append("architecture")
+        try:
+            b, bv = await _source(session, org, spec.bha.artifact_id, spec.bha.revision_id)
+            if (
+                b.kind != "bha_assembly"
+                or b.well_id != artifact.well_id
+                or b.wellbore_id != artifact.wellbore_id
+                or b.status != "draft"
+                or bv.state != "draft"
+                or b.current_version != bv.version
+                or bv.content_hash != version.payload["bha_hash"]
+            ):
+                changes.append("bha")
+            else:
+                changes.extend("bha/" + item for item in await _bha_changes(session, org, b, bv))
+        except (Conflict, NotFound, KeyError, ValueError, UnboundLocalError):
+            changes.append("bha")
+    return changes
+
+
+async def _topology_payload(
+    session: AsyncSession, org: str, well: str, bore: str, topology: FlowTopology
+) -> dict[str, Any]:
+    arch, av = await _get(
+        session, org, topology.architecture.artifact_id, topology.architecture.revision_id, lock=True
+    )
+    if (
+        arch.well_id != well
+        or arch.wellbore_id != bore
+        or arch.status != "draft"
+        or av.state != "draft"
+        or arch.current_version != av.version
+        or await _fresh(session, org, arch, av, lock=True)
+    ):
+        raise Conflict("architecture is stale or outside the selected wellbore")
+    physical = av.payload.get("physical_inputs")
+    if not physical:
+        raise ValidationFailed("flow topology requires an exact physical architecture")
+    _, bv = await _current_scoped(session, org, well, bore, topology.bha, "bha_assembly", lock=True)
+    current = await _bha_payload(session, org, well, bore, BHAAssembly.model_validate(bv.payload["bha"]))
+    if current["component_snapshots"] != bv.payload["component_snapshots"]:
+        raise Conflict("BHA component or product source changed")
+    capacity = compute_physical_capacity(PhysicalCapacityInput.model_validate(physical))
+    try:
+        validate_geometry(
+            topology,
+            bv.payload["component_snapshots"],
+            physical["components"],
+            capacity.outputs.annulus_segments,
+        )
+    except (ValueError, TypeError, KeyError) as exc:
+        raise ValidationFailed(str(exc)) from exc
+    return {
+        "topology": topology.model_dump(mode="json"),
+        "architecture_hash": av.content_hash,
+        "bha_hash": bv.content_hash,
+        "warnings": [
+            "Connections, nozzle areas and sources are user-declared, not verified.",
+            "Connected graph does not establish tool passage validity, pressure loss or flow distribution.",
+            "No pressure calculation is supported by this topology.",
+        ],
+    }
+
+
 async def _payload(
     session: AsyncSession,
     org: str,
@@ -314,7 +614,29 @@ async def _payload(
     fluid: FluidSample | None,
     assembly: Assembly | None,
     equipment: EquipmentItem | None,
+    instance: ComponentInstance | None,
+    bha: BHAAssembly | None,
+    topology: FlowTopology | None,
 ) -> dict[str, Any]:
+    if sum(x is not None for x in (fluid, assembly, equipment, instance, bha, topology)) != 1:
+        raise ValidationFailed("source payload must match its kind")
+    if kind == "flow_topology" and topology is not None:
+        return await _topology_payload(session, org, well, bore, topology)
+    if kind == "equipment_instance" and instance is not None:
+        product, product_version = await _current_scoped(
+            session, org, well, bore, instance.product, "equipment_item", lock=True
+        )
+        return {
+            "instance": instance.model_dump(mode="json"),
+            "product_snapshot": {
+                "artifact_id": product.id,
+                "revision_id": product_version.id,
+                "hash": product_version.content_hash,
+                "equipment": product_version.payload["equipment"],
+            },
+        }
+    if kind == "bha_assembly" and bha is not None:
+        return await _bha_payload(session, org, well, bore, bha)
     if kind == "equipment_item" and equipment is not None and fluid is None and assembly is None:
         return {"equipment": equipment.model_dump(mode="json")}
     if kind == "fluid_sample" and fluid is not None and assembly is None and equipment is None:
@@ -338,6 +660,12 @@ def _source_idempotency_payload(payload: SourceCreate | SourceRevision) -> dict[
     body = payload.model_dump(mode="json")
     if payload.equipment is None:
         body.pop("equipment", None)
+    if payload.instance is None:
+        body.pop("instance", None)
+    if payload.bha is None:
+        body.pop("bha", None)
+    if payload.topology is None:
+        body.pop("topology", None)
     if payload.assembly is not None and "equipment_links" not in payload.assembly.model_fields_set:
         body["assembly"].pop("equipment_links", None)
     return body
@@ -385,6 +713,9 @@ async def create_source(
         payload.fluid,
         payload.assembly,
         payload.equipment,
+        payload.instance,
+        payload.bha,
+        payload.topology,
     )
     now = utc_now()
     artifact = Artifact(
@@ -460,6 +791,8 @@ async def revise_source(
     artifact, current = await _source(session, org, artifact_id, lock=True)
     if (
         artifact.kind == "circulation_scenario"
+        or artifact.status != "draft"
+        or current.state != "draft"
         or artifact.current_version != payload.expected_current_version
     ):
         raise Conflict("source changed or cannot be revised")
@@ -474,7 +807,23 @@ async def revise_source(
         payload.fluid,
         payload.assembly,
         payload.equipment,
+        payload.instance,
+        payload.bha,
+        payload.topology,
     )
+    if artifact.kind == "equipment_instance":
+        previous = ComponentInstance.model_validate(current.payload["instance"])
+        proposed = ComponentInstance.model_validate(body["instance"])
+        if previous.component_id != proposed.component_id:
+            raise ValidationFailed("component identity cannot change across revisions")
+        planned = {"planned", "available", "assembled"}
+        actual = {"installed", "observed", "retrieved", "replaced", "disposed"}
+
+        def configuration_group(state: str) -> str:
+            return "planned" if state in planned else "actual" if state in actual else "unknown"
+
+        if configuration_group(previous.state) != configuration_group(proposed.state):
+            raise ValidationFailed("planned and actual configurations require separate component instances")
     now = utc_now()
     next_version = current.version + 1
     changed = await session.execute(
@@ -545,7 +894,15 @@ async def list_sources(
                     Artifact.well_id == well_id,
                     Artifact.wellbore_id == wellbore_id,
                     Artifact.kind.in_(
-                        ("fluid_sample", "tubular_assembly", "circulation_scenario", "equipment_item")
+                        (
+                            "fluid_sample",
+                            "tubular_assembly",
+                            "circulation_scenario",
+                            "equipment_item",
+                            "equipment_instance",
+                            "bha_assembly",
+                            "flow_topology",
+                        )
                     ),
                 )
                 .order_by(Artifact.updated_at.desc())
@@ -558,6 +915,10 @@ async def list_sources(
     for artifact in artifacts:
         _, version = await _source(session, org, artifact.id)
         item = _response(artifact, version)
+        if artifact.kind == "tubular_assembly":
+            item["changed_sources"] = await _assembly_changes(session, org, artifact, version)
+        if artifact.kind in ("equipment_instance", "bha_assembly", "flow_topology"):
+            item["changed_sources"] = await _bha_changes(session, org, artifact, version)
         if artifact.kind == "circulation_scenario":
             item["changed_sources"] = await _scenario_changes(session, org, artifact, version)
             runs = (

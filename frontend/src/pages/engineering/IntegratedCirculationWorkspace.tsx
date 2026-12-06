@@ -4,6 +4,8 @@ import { drillingApi, type CirculationSourceRecord } from '../../api/endpoints'
 import { Button, Card, ErrorState, Field } from '../../components/common'
 import { useI18n } from '../../i18n'
 import EquipmentCatalogue from './EquipmentCatalogue'
+import BhaDesigner from './BhaDesigner'
+import FlowTopologyEditor from './FlowTopologyEditor'
 
 const cls = 'w-full rounded border border-graphite-300 bg-white px-2 py-1.5 text-sm dark:border-graphite-700 dark:bg-graphite-950'
 const obj = (x: unknown): Record<string, unknown> => x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, unknown> : {}
@@ -70,6 +72,8 @@ export default function IntegratedCirculationWorkspace({ wellId, wellbore }: { w
       {fluid && <p dir="ltr">{tr('Selected fit', 'برازش انتخابی')}: μ {display(obj(fluid.version.payload.fit).viscosity_si)} Pa·s · RMSE {display(obj(fluid.version.payload.fit).rmse_pa)} Pa · {fluid.version.id}</p>}
     </fieldset>
     <EquipmentCatalogue key={wellbore} wellId={wellId} wellbore={wellbore} items={equipment} refresh={() => void refresh()} />
+    <BhaDesigner key={`bha-${wellbore}`} wellId={wellId} wellbore={wellbore} items={items} refresh={() => void refresh()} />
+    <FlowTopologyEditor key={`topology-${wellbore}`} wellId={wellId} wellbore={wellbore} items={items} architectures={architectures.data?.items ?? []} refresh={() => void refresh()} />
     <fieldset className="my-3 space-y-2 rounded border p-3"><legend>{tr('2. Ordered assembly and return path', '۲. مجموعه مرتب و مسیر برگشت')}</legend>
       <Field label={tr('Physical architecture revision', 'نسخه ساختار فیزیکی')}><select className={cls} value={architectureId} onChange={e => { setArchitectureId(e.target.value); setPipe(''); setAnnulus(''); setEquipmentLinks({}) }}><option value="">{tr('Select', 'انتخاب')}</option>{architectures.data?.items.filter(x => x.version.payload.physical_inputs).map(x => <option key={x.artifact.id} value={x.artifact.id} disabled={x.changed_sources.length > 0}>{x.artifact.title} · v{x.version.version} · {x.version.id}</option>)}</select></Field>
       <Field label={tr('Circulating string', 'رشته گردش')}><select className={cls} value={pipe} onChange={e => { setPipe(e.target.value); setEquipmentLinks({}) }}><option value="">{tr('Select', 'انتخاب')}</option>{strings.map(x => <option key={x}>{x}</option>)}</select></Field>
@@ -81,7 +85,7 @@ export default function IntegratedCirculationWorkspace({ wellId, wellbore }: { w
     </fieldset>
     <fieldset className="my-3 space-y-2 rounded border p-3"><legend>{tr('3. Exact sources and scenario', '۳. منابع دقیق و سناریو')}</legend>
       <Field label={tr('Fluid sample revision', 'نسخه نمونه سیال')}><select className={cls} value={fluidId} onChange={e => setFluidId(e.target.value)}><option value="">{tr('Select', 'انتخاب')}</option>{fluids.map(x => <option key={x.artifact.id} value={x.artifact.id}>{x.artifact.title} · v{x.version.version} · {x.version.id}</option>)}</select></Field>
-      <Field label={tr('Tubular assembly revision', 'نسخه مجموعه لوله')}><select className={cls} value={assemblyId} onChange={e => setAssemblyId(e.target.value)}><option value="">{tr('Select', 'انتخاب')}</option>{assemblies.map(x => <option key={x.artifact.id} value={x.artifact.id}>{x.artifact.title} · v{x.version.version} · {x.version.id}</option>)}</select></Field>
+      <Field label={tr('Tubular assembly revision', 'نسخه مجموعه لوله')}><select className={cls} value={assemblyId} onChange={e => setAssemblyId(e.target.value)}><option value="">{tr('Select', 'انتخاب')}</option>{assemblies.map(x => <option key={x.artifact.id} value={x.artifact.id} disabled={Boolean(x.changed_sources?.length)}>{x.artifact.title} · v{x.version.version} · {x.version.id} · {rows(obj(x.version.payload.assembly).equipment_links).length ? tr('linked, unverified', 'پیوندشده، تأییدنشده') : tr('no catalogue links', 'بدون پیوند فهرست')}{x.changed_sources?.length ? ` · ${tr('stale', 'قدیمی')}` : ''}</option>)}</select></Field>
       <Field label={tr('Trajectory revision', 'نسخه مسیر چاه')}><select className={cls} value={surveyId} onChange={e => setSurveyId(e.target.value)}><option value="">{tr('Select', 'انتخاب')}</option>{surveys.data?.items.filter(x => x.wellbore_id === wellbore && x.is_current && x.engine_run_id && x.datum !== 'unknown').map(x => <option key={x.id} value={x.id}>{x.name} · v{x.version} · {x.datum} · {x.id}</option>)}</select></Field>
       <div className="grid gap-2 md:grid-cols-3">{field(tr('Scenario title', 'عنوان سناریو'), title, setTitle)}{field(tr('Bit MD (m)', 'عمق مته MD (m)'), bit, setBit)}{field(tr('Flow rate (m³/s)', 'دبی (m³/s)'), flow, setFlow)}{field(tr('Declared total nozzle flow area (m²)', 'سطح کل نازل اظهاری (m²)'), tfa, setTfa)}{field(tr('Declared discharge coefficient', 'ضریب تخلیه اظهاری'), cd, setCd)}{field(tr('Declared surface loss (Pa)', 'افت سطحی اظهاری (Pa)'), surface, setSurface)}{field(tr('Flow and nozzle input basis', 'مبنای ورودی دبی و نازل'), basis, setBasis)}</div>
       <Button disabled={calculate.isPending || !fluid || !assembly || !surveyId} onClick={() => calculate.mutate()}>{tr('Calculate and save scenario', 'محاسبه و ذخیره سناریو')}</Button>
