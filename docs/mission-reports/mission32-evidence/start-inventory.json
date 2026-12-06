@@ -1,0 +1,1560 @@
+{
+  "protected": [
+    {
+      "path": "frontend/.playwright-report-cp151-71aae4f7f3364cd8bef9f4748c4283fb/index.html",
+      "expected": {
+        "mode": "0644",
+        "size": 927479,
+        "sha256": "0bb5b83130d9869fcc36f112ca431268e1c544f4fd94f6321c28d575c12ac00f"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 927479,
+        "sha256": "0bb5b83130d9869fcc36f112ca431268e1c544f4fd94f6321c28d575c12ac00f"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/playwright-report-master-full-7d42a1/index.html",
+      "expected": {
+        "mode": "0644",
+        "size": 926911,
+        "sha256": "08bc7c242cee30a0c8c17fb17caf8512dcc42d19aac7eeab2648e8d3fe1feddb"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 926911,
+        "sha256": "08bc7c242cee30a0c8c17fb17caf8512dcc42d19aac7eeab2648e8d3fe1feddb"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 96,
+        "sha256": "1eb82cbc9991c6c4c503495ca984a11cca6b28a0e9f882d592fcc5aaca44e7fc"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 96,
+        "sha256": "1eb82cbc9991c6c4c503495ca984a11cca6b28a0e9f882d592fcc5aaca44e7fc"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/error-context.md",
+      "expected": {
+        "mode": "0644",
+        "size": 33037,
+        "sha256": "579daa1e1b5b20be5d2243b27d9f383849cd013fe1a49d582d1546dcbc97fcb4"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 33037,
+        "sha256": "579daa1e1b5b20be5d2243b27d9f383849cd013fe1a49d582d1546dcbc97fcb4"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/test-failed-1.png",
+      "expected": {
+        "mode": "0644",
+        "size": 180665,
+        "sha256": "9bf0586cbdff9e2f63ee00ea8fc950f39da337f2382d336abae7e5e20fc6681b"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 180665,
+        "sha256": "9bf0586cbdff9e2f63ee00ea8fc950f39da337f2382d336abae7e5e20fc6681b"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/trace.zip",
+      "expected": {
+        "mode": "0644",
+        "size": 2446916,
+        "sha256": "92adc581b47fb81204ff82395ddc3b62cae37ab5e286ef5b35ef431b6db1bf86"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 2446916,
+        "sha256": "92adc581b47fb81204ff82395ddc3b62cae37ab5e286ef5b35ef431b6db1bf86"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2b/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2connector/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2final/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 145,
+        "sha256": "9068802127ea79e80117071709f6e440d358920b2add1db2ccdd09fdf6dc9469"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 145,
+        "sha256": "9068802127ea79e80117071709f6e440d358920b2add1db2ccdd09fdf6dc9469"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/error-context.md",
+      "expected": {
+        "mode": "0644",
+        "size": 10010,
+        "sha256": "37f7b76da6617d431a2e69d984d4d90381d540432930e4c2bcc819bea43a5e64"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 10010,
+        "sha256": "37f7b76da6617d431a2e69d984d4d90381d540432930e4c2bcc819bea43a5e64"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/test-failed-1.png",
+      "expected": {
+        "mode": "0644",
+        "size": 152134,
+        "sha256": "fa8d9eb9530c85ff916e0c24a86bf24784942e18298775f947bfcec7c7818645"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 152134,
+        "sha256": "fa8d9eb9530c85ff916e0c24a86bf24784942e18298775f947bfcec7c7818645"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/trace.zip",
+      "expected": {
+        "mode": "0644",
+        "size": 1140260,
+        "sha256": "3786985c49690e1a4bf8adcb1055cb3903fbcc95c6b15d816bbf7393620e9498"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 1140260,
+        "sha256": "3786985c49690e1a4bf8adcb1055cb3903fbcc95c6b15d816bbf7393620e9498"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/error-context.md",
+      "expected": {
+        "mode": "0644",
+        "size": 59982,
+        "sha256": "1aeb86382d493471c97b1a838340255ac0d81aa28e4d12443d5450bb4af4aad0"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 59982,
+        "sha256": "1aeb86382d493471c97b1a838340255ac0d81aa28e4d12443d5450bb4af4aad0"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/trace.zip",
+      "expected": {
+        "mode": "0644",
+        "size": 1100031,
+        "sha256": "ceea114d5e8cb46f6294ab385638643ad1e513cea8246944a22ed46f6012b189"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 1100031,
+        "sha256": "ceea114d5e8cb46f6294ab385638643ad1e513cea8246944a22ed46f6012b189"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 96,
+        "sha256": "821f159b3fc895ef4b57f67e1df00456076b2f8adb8cfb3224f6eba1c48b4ec3"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 96,
+        "sha256": "821f159b3fc895ef4b57f67e1df00456076b2f8adb8cfb3224f6eba1c48b4ec3"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/error-context.md",
+      "expected": {
+        "mode": "0644",
+        "size": 48411,
+        "sha256": "1efacfa1fa064abeed972384691e1cc4d84af0aa04bf98e89d1457439bd8a240"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 48411,
+        "sha256": "1efacfa1fa064abeed972384691e1cc4d84af0aa04bf98e89d1457439bd8a240"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/test-failed-1.png",
+      "expected": {
+        "mode": "0644",
+        "size": 95691,
+        "sha256": "87cfc0456f90bdec862da2a2714caf0841ca4a0fd63bc35a4eaee619e878637b"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 95691,
+        "sha256": "87cfc0456f90bdec862da2a2714caf0841ca4a0fd63bc35a4eaee619e878637b"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/trace.zip",
+      "expected": {
+        "mode": "0644",
+        "size": 12023093,
+        "sha256": "7b0b159960a2336002d132a31ddcf3b7a0f7547a3c489a183e4d19d723bd5d7b"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 12023093,
+        "sha256": "7b0b159960a2336002d132a31ddcf3b7a0f7547a3c489a183e4d19d723bd5d7b"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-readback/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-master-auth-c4a891de/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-master-full-7d42a1/.last-run.json",
+      "expected": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 45,
+        "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+      },
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-master-full-7d42a1/e2e-results.json",
+      "expected": {
+        "mode": "0644",
+        "size": 169655,
+        "sha256": "555a97d72d99dff75dc7d6eb551d34b5c534f40f68c44eb4924a43afa5216bf9"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 169655,
+        "sha256": "555a97d72d99dff75dc7d6eb551d34b5c534f40f68c44eb4924a43afa5216bf9"
+      },
+      "match": true
+    },
+    {
+      "path": "docs/mission-reports/MISSION21-POST-OPERATION-EVIDENCE.md",
+      "expected": {
+        "mode": "0644",
+        "size": 3369,
+        "sha256": "fea19c23dbd23e2d426aeb7e0f1bef970d1e1abb4530b5f22c430b5fc409f9f0"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 3369,
+        "sha256": "fea19c23dbd23e2d426aeb7e0f1bef970d1e1abb4530b5f22c430b5fc409f9f0"
+      },
+      "match": true
+    },
+    {
+      "path": "docs/mission-reports/MISSION21-WORKSPACE-END-MANIFEST.jsonl",
+      "expected": {
+        "mode": "0644",
+        "size": 300430,
+        "sha256": "5f5aa528243cb3518ec7ab48435da2f16c1fa5149fbbe3affaf86420010acc5d"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 300430,
+        "sha256": "5f5aa528243cb3518ec7ab48435da2f16c1fa5149fbbe3affaf86420010acc5d"
+      },
+      "match": true
+    },
+    {
+      "path": "docs/mission-reports/mission21-evidence/final-ci-post-push.json",
+      "expected": {
+        "mode": "0644",
+        "size": 8977,
+        "sha256": "d7519e10faba5fa9949ed52b0b07aa7cc3b0baf853b8710fae8dc938bae02ad4"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 8977,
+        "sha256": "d7519e10faba5fa9949ed52b0b07aa7cc3b0baf853b8710fae8dc938bae02ad4"
+      },
+      "match": true
+    },
+    {
+      "path": "docs/mission-reports/mission21-evidence/final-ocr-post-push.json",
+      "expected": {
+        "mode": "0644",
+        "size": 6616,
+        "sha256": "eacdb7dc76e5fda8f544d2cec79eb3ecc6b074d942260e6ba36072807be594d6"
+      },
+      "actual": {
+        "mode": "0644",
+        "size": 6616,
+        "sha256": "eacdb7dc76e5fda8f544d2cec79eb3ecc6b074d942260e6ba36072807be594d6"
+      },
+      "match": true
+    }
+  ],
+  "inherited_untracked": [
+    {
+      "path": "frontend/.playwright-report-cp151-71aae4f7f3364cd8bef9f4748c4283fb/index.html",
+      "mode": "0644",
+      "size": 927479,
+      "sha256": "0bb5b83130d9869fcc36f112ca431268e1c544f4fd94f6321c28d575c12ac00f"
+    },
+    {
+      "path": "frontend/playwright-report-master-full-7d42a1/index.html",
+      "mode": "0644",
+      "size": 926911,
+      "sha256": "08bc7c242cee30a0c8c17fb17caf8512dcc42d19aac7eeab2648e8d3fe1feddb"
+    },
+    {
+      "path": "frontend/test-results-continue2/.last-run.json",
+      "mode": "0644",
+      "size": 96,
+      "sha256": "1eb82cbc9991c6c4c503495ca984a11cca6b28a0e9f882d592fcc5aaca44e7fc"
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/error-context.md",
+      "mode": "0644",
+      "size": 33037,
+      "sha256": "579daa1e1b5b20be5d2243b27d9f383849cd013fe1a49d582d1546dcbc97fcb4"
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/test-failed-1.png",
+      "mode": "0644",
+      "size": 180665,
+      "sha256": "9bf0586cbdff9e2f63ee00ea8fc950f39da337f2382d336abae7e5e20fc6681b"
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/trace.zip",
+      "mode": "0644",
+      "size": 2446916,
+      "sha256": "92adc581b47fb81204ff82395ddc3b62cae37ab5e286ef5b35ef431b6db1bf86"
+    },
+    {
+      "path": "frontend/test-results-continue2b/.last-run.json",
+      "mode": "0644",
+      "size": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "frontend/test-results-continue2connector/.last-run.json",
+      "mode": "0644",
+      "size": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "frontend/test-results-continue2final/.last-run.json",
+      "mode": "0644",
+      "size": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "frontend/test-results-continue2full/.last-run.json",
+      "mode": "0644",
+      "size": 145,
+      "sha256": "9068802127ea79e80117071709f6e440d358920b2add1db2ccdd09fdf6dc9469"
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/error-context.md",
+      "mode": "0644",
+      "size": 10010,
+      "sha256": "37f7b76da6617d431a2e69d984d4d90381d540432930e4c2bcc819bea43a5e64"
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/test-failed-1.png",
+      "mode": "0644",
+      "size": 152134,
+      "sha256": "fa8d9eb9530c85ff916e0c24a86bf24784942e18298775f947bfcec7c7818645"
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/trace.zip",
+      "mode": "0644",
+      "size": 1140260,
+      "sha256": "3786985c49690e1a4bf8adcb1055cb3903fbcc95c6b15d816bbf7393620e9498"
+    },
+    {
+      "path": "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/error-context.md",
+      "mode": "0644",
+      "size": 59982,
+      "sha256": "1aeb86382d493471c97b1a838340255ac0d81aa28e4d12443d5450bb4af4aad0"
+    },
+    {
+      "path": "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/trace.zip",
+      "mode": "0644",
+      "size": 1100031,
+      "sha256": "ceea114d5e8cb46f6294ab385638643ad1e513cea8246944a22ed46f6012b189"
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/.last-run.json",
+      "mode": "0644",
+      "size": 96,
+      "sha256": "821f159b3fc895ef4b57f67e1df00456076b2f8adb8cfb3224f6eba1c48b4ec3"
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/error-context.md",
+      "mode": "0644",
+      "size": 48411,
+      "sha256": "1efacfa1fa064abeed972384691e1cc4d84af0aa04bf98e89d1457439bd8a240"
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/test-failed-1.png",
+      "mode": "0644",
+      "size": 95691,
+      "sha256": "87cfc0456f90bdec862da2a2714caf0841ca4a0fd63bc35a4eaee619e878637b"
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/trace.zip",
+      "mode": "0644",
+      "size": 12023093,
+      "sha256": "7b0b159960a2336002d132a31ddcf3b7a0f7547a3c489a183e4d19d723bd5d7b"
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-readback/.last-run.json",
+      "mode": "0644",
+      "size": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "frontend/test-results-m10-cont3/.last-run.json",
+      "mode": "0644",
+      "size": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "frontend/test-results-master-auth-c4a891de/.last-run.json",
+      "mode": "0644",
+      "size": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "frontend/test-results-master-full-7d42a1/.last-run.json",
+      "mode": "0644",
+      "size": 45,
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903"
+    },
+    {
+      "path": "frontend/test-results-master-full-7d42a1/e2e-results.json",
+      "mode": "0644",
+      "size": 169655,
+      "sha256": "555a97d72d99dff75dc7d6eb551d34b5c534f40f68c44eb4924a43afa5216bf9"
+    }
+  ],
+  "ignored_verified": [
+    {
+      "path": "backend/.ruff_cache/.gitignore",
+      "mode": "0644",
+      "size": 35,
+      "sha256": "9e3a60f1e6ec4ae60215c11d54b171392745ec25e9dded433d5bd921363af316"
+    },
+    {
+      "path": "backend/.ruff_cache/0.17.6/1158724072298387214",
+      "mode": "0644",
+      "size": 356,
+      "sha256": "81d7b80900f0c5f621340ea381de2ba3d4cc4835c212bfcf1d9ca994fbf409a1"
+    },
+    {
+      "path": "backend/.ruff_cache/0.17.6/14162847267470610690",
+      "mode": "0644",
+      "size": 180,
+      "sha256": "ce49294bacbdd14f27b793530630f54dd649e8691365ecc6c84834e4928b6eb6"
+    },
+    {
+      "path": "backend/.ruff_cache/0.17.6/4641699839799002108",
+      "mode": "0644",
+      "size": 188,
+      "sha256": "fff4dcce430bc5ff6cfbb4f7d5ba45d482ab627100a433a8100223b133aaf0b0"
+    },
+    {
+      "path": "backend/.ruff_cache/CACHEDIR.TAG",
+      "mode": "0644",
+      "size": 43,
+      "sha256": "5953156d7e0c564a427251316eaf26f8870e6483ae2197f916b630e4f93e31ae"
+    },
+    {
+      "path": "backend/src/drillai/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 159,
+      "sha256": "ba88ab41ad907023d0a786028efbe3558a6a797f752c9b4889da252f7fb8f658"
+    },
+    {
+      "path": "backend/src/drillai/ai/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 2044,
+      "sha256": "50fe3ec7636589916c3345ce67f6202270ebea0bb3c9c0a866c99ae823129fc4"
+    },
+    {
+      "path": "backend/src/drillai/ai/__pycache__/agents.cpython-311.pyc",
+      "mode": "0644",
+      "size": 17527,
+      "sha256": "a9590502be479835a5d80d0211fdcb341db5ba18431d475d5d65baae976949bc"
+    },
+    {
+      "path": "backend/src/drillai/ai/__pycache__/guardrails.cpython-311.pyc",
+      "mode": "0644",
+      "size": 27852,
+      "sha256": "56e1688b4e74f2aad07e94d00b2448c84118dcaa57a26070951d64ec6c3ae098"
+    },
+    {
+      "path": "backend/src/drillai/ai/__pycache__/providers.cpython-311.pyc",
+      "mode": "0644",
+      "size": 45876,
+      "sha256": "876e4fb8166e5d963cdb2699e68d6e3f37d0ce33ae6f51cd912ba1e921e18a61"
+    },
+    {
+      "path": "backend/src/drillai/ai/__pycache__/router.cpython-311.pyc",
+      "mode": "0644",
+      "size": 21146,
+      "sha256": "a3c131777bbb25ca76d18273570744839fccbac14b337eaa43c60abc1150670a"
+    },
+    {
+      "path": "backend/src/drillai/ai/__pycache__/tools.cpython-311.pyc",
+      "mode": "0644",
+      "size": 22084,
+      "sha256": "d369426eaa772d7bfefbee629d4ac1f8b5553da6c71449fecc6b82bd381c45c6"
+    },
+    {
+      "path": "backend/src/drillai/api/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 664,
+      "sha256": "885fae6b9139537cb447b257e350788cbae47f03ee278c4514a7dc03295047f8"
+    },
+    {
+      "path": "backend/src/drillai/api/__pycache__/app.cpython-311.pyc",
+      "mode": "0644",
+      "size": 27708,
+      "sha256": "d231895849b79ac70f3d791b7252f4556b7fd2411a5eb582d78b4ac06bd416fb"
+    },
+    {
+      "path": "backend/src/drillai/api/__pycache__/deps.cpython-311.pyc",
+      "mode": "0644",
+      "size": 23402,
+      "sha256": "7e39d207e6a739becb1a3125134f69aebec8dc969a750a42127b427f9c966c8d"
+    },
+    {
+      "path": "backend/src/drillai/api/__pycache__/serializers.cpython-311.pyc",
+      "mode": "0644",
+      "size": 50891,
+      "sha256": "426c6275ebb22981ecb1e371bfabfb71dddc0d702f373ad5608711952a5fb8c6"
+    },
+    {
+      "path": "backend/src/drillai/api/__pycache__/version.cpython-311.pyc",
+      "mode": "0644",
+      "size": 477,
+      "sha256": "08fac90cc6ac4c8d14da35ffb4d2462062ef99a8138e088c9948e902041a16b4"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 791,
+      "sha256": "30333ffb9a4d0f691ab58a893c5f6840a93021d4f878b8153c820e2de6db5a6b"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/alerts.cpython-311.pyc",
+      "mode": "0644",
+      "size": 20398,
+      "sha256": "fc306b8217cd49a628d60aed815569105c2de70455ed687ab3a74e5997e13f40"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/assets.cpython-311.pyc",
+      "mode": "0644",
+      "size": 60974,
+      "sha256": "dd2c90b98048e4683dd78defc28c901607adf8ea796e4533622437f6371d9934"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/auth.cpython-311.pyc",
+      "mode": "0644",
+      "size": 69720,
+      "sha256": "698eb414d9788a1bc55140c153d48121615b510d06aaba05aae365c197d5985a"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/connectors.cpython-311.pyc",
+      "mode": "0644",
+      "size": 30822,
+      "sha256": "f74deb7e2fe1a5ef4b610d11d7f44d130502bf04b8a0219d2a6f1b70683590ef"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/context.cpython-311.pyc",
+      "mode": "0644",
+      "size": 9786,
+      "sha256": "bcec099e248b38ac599cbd91cfcaa79e7627d884b104f2897f647d1b562fa248"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/daily_reports.cpython-311.pyc",
+      "mode": "0644",
+      "size": 39762,
+      "sha256": "f028b718914662b2f013c1b003316e38113def5c2cfa6138d3be28678ab1cd64"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/documents.cpython-311.pyc",
+      "mode": "0644",
+      "size": 68693,
+      "sha256": "bdad69c2ace29cc2feb0050357c14a0f908de85326d3a7f5034a71db3606b226"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/drilling.cpython-311.pyc",
+      "mode": "0644",
+      "size": 26879,
+      "sha256": "3937c5658f1bb0cbe258093a5e34b12442bbdfd5a0c6730c09949d1858cdba64"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/engineering_products.cpython-311.pyc",
+      "mode": "0644",
+      "size": 81743,
+      "sha256": "3486fd583eb6bfb51a2eeea8f07ecc89005a82c282480acc3f4b5bca210e1567"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/evidence.cpython-311.pyc",
+      "mode": "0644",
+      "size": 17664,
+      "sha256": "f90ac194ac12d6b9217fa14597c50aa1565c3a195bdb05202487620cb66bf95d"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/health.cpython-311.pyc",
+      "mode": "0644",
+      "size": 6097,
+      "sha256": "c1b3135f9f2081c3b24bcafd865951464297d7bc5be6b023a2a4705edf4986a6"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/live.cpython-311.pyc",
+      "mode": "0644",
+      "size": 26433,
+      "sha256": "06bf97c580286c8fe8e5c2be277d5c62ee1aaa65f21290e15ee9fa04cd080adc"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/operations.cpython-311.pyc",
+      "mode": "0644",
+      "size": 35044,
+      "sha256": "835b5fc2864fdfeec93ae6fe772f840e59d0504357b130c6e961028e889256c7"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/platform.cpython-311.pyc",
+      "mode": "0644",
+      "size": 35448,
+      "sha256": "6a9c995354bb1474ef3b9342a423da82fc90eaf6a7ca318591b180fa0a1ac5f9"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/registry.cpython-311.pyc",
+      "mode": "0644",
+      "size": 11807,
+      "sha256": "912366bec00fe9655351a9fccf2dce8141ae10877f7a4f4561759c4388085390"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/runs.cpython-311.pyc",
+      "mode": "0644",
+      "size": 44866,
+      "sha256": "ae417a880709ae142229f39a5ef1d778dff550c3a3f0b4d9c41d33e52a44709d"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/surveys.cpython-311.pyc",
+      "mode": "0644",
+      "size": 9473,
+      "sha256": "ae12561b2b94f016c7a2c074845fef749ebe9743a6f97511002884cb4448c4ac"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/timeseries.cpython-311.pyc",
+      "mode": "0644",
+      "size": 22482,
+      "sha256": "364246df85e8448d7aa428367508299524ec9f14bf5193ff79243d01e02814e9"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/twin.cpython-311.pyc",
+      "mode": "0644",
+      "size": 26792,
+      "sha256": "48b89c6fcdf1016fcd9912fa0f7a9d633e5ea952fb881ab7cb06025109c06e3d"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/well_architecture.cpython-311.pyc",
+      "mode": "0644",
+      "size": 23519,
+      "sha256": "3b86dc83a0534987903a72044c389000c5322a2140cb740591c829c3f43c56c8"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/__pycache__/workflows.cpython-311.pyc",
+      "mode": "0644",
+      "size": 21932,
+      "sha256": "478c8f6f5dff2a900e50e347665c744848ec689d47cb4abf580fee603f644856"
+    },
+    {
+      "path": "backend/src/drillai/assets/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 1747,
+      "sha256": "8e8ac87e06a7c9014135f40341fde2b4fe42ed40f39f824c79f1abddfa892032"
+    },
+    {
+      "path": "backend/src/drillai/assets/__pycache__/identity.cpython-311.pyc",
+      "mode": "0644",
+      "size": 7686,
+      "sha256": "a8bd453157d21412a76efae3877966657b2acaca83b18d61c7533878288244d5"
+    },
+    {
+      "path": "backend/src/drillai/assets/__pycache__/lifecycle.cpython-311.pyc",
+      "mode": "0644",
+      "size": 7244,
+      "sha256": "61ae22104a1b1b7be0250654b716134630f67b7e453e5efae5eccdbaea9d2d98"
+    },
+    {
+      "path": "backend/src/drillai/assets/__pycache__/service.cpython-311.pyc",
+      "mode": "0644",
+      "size": 83235,
+      "sha256": "861efa833d71bf8733f56129c928b6b0ecb1488f075267cc50def6df2e31cc7a"
+    },
+    {
+      "path": "backend/src/drillai/assets/__pycache__/vocabulary.cpython-311.pyc",
+      "mode": "0644",
+      "size": 5009,
+      "sha256": "1b325c804383010bf011ad520756c688811705f07252bc3528da9101fac43af2"
+    },
+    {
+      "path": "backend/src/drillai/context/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 1100,
+      "sha256": "cd18292968c8557d71cc1484b608c593fefeedfc5a646cb0f16744571c6e2875"
+    },
+    {
+      "path": "backend/src/drillai/context/__pycache__/builder.cpython-311.pyc",
+      "mode": "0644",
+      "size": 129382,
+      "sha256": "30c9bbb5b85888dc2110b2206b357684d294356e422c3459a85cf931232304a8"
+    },
+    {
+      "path": "backend/src/drillai/context/__pycache__/live_providers.cpython-311.pyc",
+      "mode": "0644",
+      "size": 20586,
+      "sha256": "f3517b12921070bff9c030e2a594e9075f4699c67baacddfe19f75c7c3965f3b"
+    },
+    {
+      "path": "backend/src/drillai/context/__pycache__/model.cpython-311.pyc",
+      "mode": "0644",
+      "size": 14061,
+      "sha256": "81a3130318f3b11e52b20bad079607da01fa474768158e484448da28bad5712b"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 164,
+      "sha256": "94b5fde0444fe6e3849e76cf4a4e0def7a6d734e4e17561aeb74f8a65fa8a9e4"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/audit.cpython-311.pyc",
+      "mode": "0644",
+      "size": 7085,
+      "sha256": "3a3308fdd46eb315735011fa9012ea6955fed62706d5688ad0e908253fd3bb3d"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/clock.cpython-311.pyc",
+      "mode": "0644",
+      "size": 7257,
+      "sha256": "1d921ff317b11ad307cb16e296e2ddcb03429afca572ec00968044ccfb69b6c4"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/config.cpython-311.pyc",
+      "mode": "0644",
+      "size": 18750,
+      "sha256": "cfa594f7a19ed667daf58a3e3ceed8ea39163c69020b4545bf0c3c891a84fbde"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/errors.cpython-311.pyc",
+      "mode": "0644",
+      "size": 10446,
+      "sha256": "7970e40228363451a8c4b6b29b716bbcd9fd4f8cd084ef33e2d90cde9a51254d"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/idempotency.cpython-311.pyc",
+      "mode": "0644",
+      "size": 6558,
+      "sha256": "66e041ce73d5e37158164e8f359621775062f5959bbceb6c32eb1f5ab727d731"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/ids.cpython-311.pyc",
+      "mode": "0644",
+      "size": 5933,
+      "sha256": "b3c6b224e572e7038c5c4896a5b6a3782b807b08f7971dc22d100416149906dc"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/logging.cpython-311.pyc",
+      "mode": "0644",
+      "size": 10357,
+      "sha256": "808dd4fb79b56ba4a8397edef74975a903a4ede1993ac21660732d7881ed2089"
+    },
+    {
+      "path": "backend/src/drillai/core/__pycache__/serialization.cpython-311.pyc",
+      "mode": "0644",
+      "size": 4354,
+      "sha256": "600d37c48826b48b851009b741f2bb1b16d72e15c1c0db99032f836fbe36d454"
+    },
+    {
+      "path": "backend/src/drillai/db/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 162,
+      "sha256": "6d7ba8a7a0f5e8c930fefe743255cf9090bccb1790b00b6b97f72b999146c051"
+    },
+    {
+      "path": "backend/src/drillai/db/__pycache__/base.cpython-311.pyc",
+      "mode": "0644",
+      "size": 9880,
+      "sha256": "30ef8a40494fd01ba16cae2764fa6e04729b177ea825150b4cb56c9a92dd754d"
+    },
+    {
+      "path": "backend/src/drillai/db/__pycache__/session.cpython-311.pyc",
+      "mode": "0644",
+      "size": 12604,
+      "sha256": "2024589bac1ad5df5d3a19bbf57f541e00faa78ad7301718dd0d8badeffebeee"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 10108,
+      "sha256": "b19ad329c4e14610b33e964b04e358b61ec15aa0673b939d9ca24693c027fdf6"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/ai.cpython-311.pyc",
+      "mode": "0644",
+      "size": 23678,
+      "sha256": "dfd56e2ba4f3827797382749e2e97cfae410ecfa04ae78ac7bce8b39cf03d5db"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/asset.cpython-311.pyc",
+      "mode": "0644",
+      "size": 30762,
+      "sha256": "ab696e014884c7c5ffd21a2fa0718b1d5bdd28a988188214b439153625e7685d"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/daily_reports.cpython-311.pyc",
+      "mode": "0644",
+      "size": 37784,
+      "sha256": "bba9040ba55c1767c11ea78969b7ef3d2d55cb4c30b1ccf6c37327c74258e514"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/design.cpython-311.pyc",
+      "mode": "0644",
+      "size": 19844,
+      "sha256": "3e9975ae9686cb4f42dbe7862dc2fa3beaf8898fdf43579af5d0703f5cacff20"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/documents.cpython-311.pyc",
+      "mode": "0644",
+      "size": 30234,
+      "sha256": "ab02f632a7bf2acb5c65366317a4513d2fc668afc1c27a9f71fd2850f23a5396"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/engines.cpython-311.pyc",
+      "mode": "0644",
+      "size": 15416,
+      "sha256": "32dfb92604ebbe080b99b8e0aa0f477a29feb94a0f235e54e74e672b7da01abe"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/equipment.cpython-311.pyc",
+      "mode": "0644",
+      "size": 23138,
+      "sha256": "c8db1d125df259aa5c201dae4de9bfb4aae1e30ecd10a4c1246bfdcd363dcf0d"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/identity.cpython-311.pyc",
+      "mode": "0644",
+      "size": 13640,
+      "sha256": "e3851ac926ce6874e09bf83b796804c1c530d8963dc707b2c52e640bd8a04a88"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/operations.cpython-311.pyc",
+      "mode": "0644",
+      "size": 41880,
+      "sha256": "d732c7edc79c5878b7979079daf23d9f624c039e6bcc96e7653bb47a14096468"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/optimization.cpython-311.pyc",
+      "mode": "0644",
+      "size": 17145,
+      "sha256": "e48163ae5c90528a8ce09a0587ca237f4219ce26a8a5b3462010e0d1e3926166"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/platform.cpython-311.pyc",
+      "mode": "0644",
+      "size": 43349,
+      "sha256": "98af741b3483ce4a5bc618b91b6b1b68049db56a5c537055857ea6f1b59ef911"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/twin.cpython-311.pyc",
+      "mode": "0644",
+      "size": 10136,
+      "sha256": "eb8a9a66d2d2f34447c31d58a7364cd18bf5780d4d85cd138de880de125c5cbe"
+    },
+    {
+      "path": "backend/src/drillai/db/models/__pycache__/workflow.cpython-311.pyc",
+      "mode": "0644",
+      "size": 21517,
+      "sha256": "0fb94276fe06719926e749be8584f7277e16750ade570a1adbb846bf4271dfe0"
+    },
+    {
+      "path": "backend/src/drillai/documents/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 2665,
+      "sha256": "de837ac0c2d4d500aa302f8ac3537cec3b8100b18de1c50b882a82b8c5f9ff84"
+    },
+    {
+      "path": "backend/src/drillai/documents/__pycache__/access.cpython-311.pyc",
+      "mode": "0644",
+      "size": 34883,
+      "sha256": "0381c464bc1c9f072d16af34117999bb51f2df5f9ab15c5d1ac57e4834857495"
+    },
+    {
+      "path": "backend/src/drillai/documents/__pycache__/identity.cpython-311.pyc",
+      "mode": "0644",
+      "size": 8215,
+      "sha256": "b91c7b4c720e0524f05a0e715acb1f46225cc095fc00abed3ecf90ec57c957f0"
+    },
+    {
+      "path": "backend/src/drillai/documents/__pycache__/lifecycle.cpython-311.pyc",
+      "mode": "0644",
+      "size": 6055,
+      "sha256": "9fc3f71ba2e01d3816478dd0cc437716dea22dbfd08d3c6f8510810a643a3066"
+    },
+    {
+      "path": "backend/src/drillai/documents/__pycache__/quotes.cpython-311.pyc",
+      "mode": "0644",
+      "size": 5702,
+      "sha256": "a58f97fc1ecb7e74ce6b296d31bb2a1a3b193a4bdc1e993b92726d9e935d447f"
+    },
+    {
+      "path": "backend/src/drillai/documents/__pycache__/scope.cpython-311.pyc",
+      "mode": "0644",
+      "size": 19380,
+      "sha256": "d3beef590b3a5cae621a0b1b7a9721954ebb9e9569fea9e4eddc02698e11fe4a"
+    },
+    {
+      "path": "backend/src/drillai/documents/__pycache__/unit_review.cpython-311.pyc",
+      "mode": "0644",
+      "size": 2573,
+      "sha256": "9011fadf21e7164fccb751166b8c54e6e4852f7542e256b9e235ec8469df6e9b"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 1471,
+      "sha256": "e73cd05d368a4acc1433c79b31122380d400a52087b34707c8ebdb863397cd6f"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/advisor.cpython-311.pyc",
+      "mode": "0644",
+      "size": 86830,
+      "sha256": "04cbf657ccb42a72413c47e9e50f8e849f10cc6171d202b9286caa840c2c4c5d"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/classifiers.cpython-311.pyc",
+      "mode": "0644",
+      "size": 17801,
+      "sha256": "15a14770df7d6e7578ea76a3a16f6a2a92880515b67e1c059d1b9547b398a792"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/daily_report_exports.cpython-311.pyc",
+      "mode": "0644",
+      "size": 74932,
+      "sha256": "8fc0c1599eb03a239e17611121f78992207d1c5dbae82557a863ceb21471a422"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/daily_reports.cpython-311.pyc",
+      "mode": "0644",
+      "size": 186444,
+      "sha256": "ac3d6e338f74151ee39896f72ac1ef64372874dea75bf32ae82ba1f82e9d5e8d"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/ddr.cpython-311.pyc",
+      "mode": "0644",
+      "size": 133974,
+      "sha256": "619c806feb1dca786101fba62a9cd497dac3548075d9725ac19d1a4fb9f61829"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/dependencies.cpython-311.pyc",
+      "mode": "0644",
+      "size": 14316,
+      "sha256": "b88fa13b0f79d1cebfab35e6abd15139ce9cb3d27ceed867147f3c0d7cabf7c6"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/npt.cpython-311.pyc",
+      "mode": "0644",
+      "size": 50685,
+      "sha256": "58116f28a9b51f3c9ac369cb4cf02bc1789c3bacd0c6c629f116f405f55deb64"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/npt_intervals.cpython-311.pyc",
+      "mode": "0644",
+      "size": 10796,
+      "sha256": "cac598a890f238f69aa9a89df30caa8b060ec5a0a7960582291e019822d2de96"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/optimisation.cpython-311.pyc",
+      "mode": "0644",
+      "size": 74311,
+      "sha256": "e327922b7ac443a5bb932f3b6cbfc8867b1328446ce8d7e4bc1b38b466a25903"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/reporting.cpython-311.pyc",
+      "mode": "0644",
+      "size": 22046,
+      "sha256": "6e2eb77af570491d435106683ae805646ad950c41f88bee8c743fac48523a6ab"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/state.cpython-311.pyc",
+      "mode": "0644",
+      "size": 54569,
+      "sha256": "137827bbff4217299e7f0b60b69b128bfa48aa793824998f743f549c5d870b1f"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/structured_report_exports.cpython-311.pyc",
+      "mode": "0644",
+      "size": 38561,
+      "sha256": "4862099a97d270bc7a2a3dda1e20cedb0ffaa451502359fa098c9600b7baa305"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/surveys.cpython-311.pyc",
+      "mode": "0644",
+      "size": 100986,
+      "sha256": "dcb553f69aa8384ea871b4324fcb561aad5cea31cabf9d36b0bc63475ed89b70"
+    },
+    {
+      "path": "backend/src/drillai/drilling/__pycache__/timeline.cpython-311.pyc",
+      "mode": "0644",
+      "size": 24908,
+      "sha256": "322a498182d79c9e99c6aae910408f37a1d7d875f03b155dd609e292c59f7ec7"
+    },
+    {
+      "path": "backend/src/drillai/engineering/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 597,
+      "sha256": "b19662baa3652e5058e3db28b355327f8fed6f0acbaacb76ae616da219f1660d"
+    },
+    {
+      "path": "backend/src/drillai/engineering/__pycache__/architecture.cpython-311.pyc",
+      "mode": "0644",
+      "size": 13615,
+      "sha256": "6fab57e8bdbce2b2364f84e227c5c5decf73efe05e4ebf425a54bad67176c491"
+    },
+    {
+      "path": "backend/src/drillai/engineering/__pycache__/capacity_scenario.cpython-311.pyc",
+      "mode": "0644",
+      "size": 6910,
+      "sha256": "59c9cc81130fd43972da388f3580a2186aeba51fea05a583d286bde174ae1fce"
+    },
+    {
+      "path": "backend/src/drillai/engineering/__pycache__/exports.cpython-311.pyc",
+      "mode": "0644",
+      "size": 21675,
+      "sha256": "b06126bafa51d0774fbe66b667b877d15eed0d2f129220f30f7c8f17f2611b17"
+    },
+    {
+      "path": "backend/src/drillai/engineering/__pycache__/products.cpython-311.pyc",
+      "mode": "0644",
+      "size": 52909,
+      "sha256": "0798cb1555ebf7fcf08c8b00ca9024f2dc6c9fcd9436d1866e9b257bd822be10"
+    },
+    {
+      "path": "backend/src/drillai/engineering/__pycache__/service.cpython-311.pyc",
+      "mode": "0644",
+      "size": 98986,
+      "sha256": "43fbcefe40cfb1e483863423194bc865df1562bcc197458a79e2e5504f46ba10"
+    },
+    {
+      "path": "backend/src/drillai/engineering/__pycache__/well_design.cpython-311.pyc",
+      "mode": "0644",
+      "size": 14173,
+      "sha256": "86591f89fd845c6721d364423079959ebf953e57e5ad45f9539c0fb4ee0f09c7"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 167,
+      "sha256": "a700ebbefe3379ba76f17c00127617f75b527c8c624aa8912b72e3b5cd1dba1d"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/contract.cpython-311.pyc",
+      "mode": "0644",
+      "size": 14352,
+      "sha256": "ea43a4e8f4f606ae98c3f666b0ee4177c792a2fda210d99a2e1c300b7afc0f50"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/fluids.cpython-311.pyc",
+      "mode": "0644",
+      "size": 65374,
+      "sha256": "b51060523f22caf8c3228fa459952c0dcbf839ccbac6af2778923b6ca6ca0b5d"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/integrity.cpython-311.pyc",
+      "mode": "0644",
+      "size": 17930,
+      "sha256": "f947f581b2734ecc07763588b5ea1076003f6cebcbc9e110f8e200679db69c2c"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/mechanics.cpython-311.pyc",
+      "mode": "0644",
+      "size": 30924,
+      "sha256": "65904ba31359ae5c0875709a0b99a6dd6ca61490e4e8a8c9bcb0ec3593c56755"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/multi_annulus.cpython-311.pyc",
+      "mode": "0644",
+      "size": 23578,
+      "sha256": "962069b1b8b781ce198d0c2b2d19e67d486de2de38d6d78c1ab992e503784b44"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/offsets.cpython-311.pyc",
+      "mode": "0644",
+      "size": 30546,
+      "sha256": "e0ddd451aa492a1cb1e7ddd144f727e508b36fbf9a7eed29dee1ba7987d7c3e0"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/optimization.cpython-311.pyc",
+      "mode": "0644",
+      "size": 40715,
+      "sha256": "2b5f831df06feaf459a62246ac1849a2867364e1981885f0acbaac37984ff811"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/power_law.cpython-311.pyc",
+      "mode": "0644",
+      "size": 8726,
+      "sha256": "e576135b74a842c16b0b5365db0fc7ab461d889b810a58720657f41177c83e37"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/proximity.cpython-311.pyc",
+      "mode": "0644",
+      "size": 14255,
+      "sha256": "c9c9381f5eb998ab3f0d1a3f84a733af9778f15c5b0cc552582c76c207cf385a"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/readiness.cpython-311.pyc",
+      "mode": "0644",
+      "size": 14688,
+      "sha256": "393702385f3370aa10cc088dcaff7e388d1b20861fd19ae91d754f291f3d1ae7"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/registry.cpython-311.pyc",
+      "mode": "0644",
+      "size": 12203,
+      "sha256": "0043b935204decee1418b1920688df1e7dd68cf1dae587c1e77ebee96bf585f6"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/schematic.cpython-311.pyc",
+      "mode": "0644",
+      "size": 25831,
+      "sha256": "ab49e9de72777d5a9810516f732dc905036c8221d653dc465536b825da15ea3a"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/service.cpython-311.pyc",
+      "mode": "0644",
+      "size": 8915,
+      "sha256": "1062d696b8de152c62d84e50b38e18fd5e5098dbe87d3541d3a9abbdaeeba864"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/trajectory.cpython-311.pyc",
+      "mode": "0644",
+      "size": 38288,
+      "sha256": "4dcff5322be65f885d2ddc29b8950029d2d32db5ce0e7deeeb1701dfed1f0635"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/tubulars.cpython-311.pyc",
+      "mode": "0644",
+      "size": 25118,
+      "sha256": "61bc2dcc74eae302e2473a129dcf081627264f0be64463409084128cbbd985b3"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/twin.cpython-311.pyc",
+      "mode": "0644",
+      "size": 24956,
+      "sha256": "4dc39d1c1f97784d19e2f488b6e17b2e397ed9a0d6f067f04e4fec9d959e762c"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/unit_contract.cpython-311.pyc",
+      "mode": "0644",
+      "size": 47277,
+      "sha256": "666ad02363cdd6e8726c938588284cee8b5589886b08574349a1802da687c386"
+    },
+    {
+      "path": "backend/src/drillai/engines/__pycache__/wellcontrol.cpython-311.pyc",
+      "mode": "0644",
+      "size": 23245,
+      "sha256": "5f82cb2b4cafaa6833ef5f420fb35e5e598e7419989f4446aca438bc2282fb47"
+    },
+    {
+      "path": "backend/src/drillai/ingestion/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 169,
+      "sha256": "61fd8b4d004395cf947d1a74622360267e2a1fbcdcc8fd04da69947e7c8d3bd3"
+    },
+    {
+      "path": "backend/src/drillai/ingestion/__pycache__/extractors.cpython-311.pyc",
+      "mode": "0644",
+      "size": 95595,
+      "sha256": "1f65a63ada3cd94ebf4f2dbd36a7fde5f20a63cdb948ada7a653e3e01346a23c"
+    },
+    {
+      "path": "backend/src/drillai/ingestion/__pycache__/ocr.cpython-311.pyc",
+      "mode": "0644",
+      "size": 58311,
+      "sha256": "b8d64360c0115adbe2a8e1b0df302f512503ba346c4c731369e47e49332b7fea"
+    },
+    {
+      "path": "backend/src/drillai/ingestion/__pycache__/ocr_runtime.cpython-311.pyc",
+      "mode": "0644",
+      "size": 14173,
+      "sha256": "0253ca300ed434e02bb3e835166c5c99ff16ead2f779e278341c859855d4a137"
+    },
+    {
+      "path": "backend/src/drillai/ingestion/__pycache__/parsers.cpython-311.pyc",
+      "mode": "0644",
+      "size": 80684,
+      "sha256": "40b2a08775ece542f6d9cd67a10cb9d55e598088adc0717c83d2504e47b88d33"
+    },
+    {
+      "path": "backend/src/drillai/ingestion/__pycache__/storage.cpython-311.pyc",
+      "mode": "0644",
+      "size": 11782,
+      "sha256": "3565c4fd106ba75af19d983cf2f1555d6896c9beafa31840328ed386b4fd25d8"
+    },
+    {
+      "path": "backend/src/drillai/observability/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 867,
+      "sha256": "d0ba31229e227482fc1f83d0a6b6017065005a44a0d8696c48e7a4e2f3b33b02"
+    },
+    {
+      "path": "backend/src/drillai/observability/__pycache__/tracing.cpython-311.pyc",
+      "mode": "0644",
+      "size": 26451,
+      "sha256": "4469d31d0b1a522d1edc58a130604dc9e007e952796d158b4dac72b030469f45"
+    },
+    {
+      "path": "backend/src/drillai/operations/__pycache__/events.cpython-311.pyc",
+      "mode": "0644",
+      "size": 45163,
+      "sha256": "780bb8c0a76146e034a770b3b23fade3dfa2f29aa5752e5b6142703cb7e86f50"
+    },
+    {
+      "path": "backend/src/drillai/operations/__pycache__/service.cpython-311.pyc",
+      "mode": "0644",
+      "size": 51892,
+      "sha256": "698a2818d77967be29a32a9a72ff489660f680af4021de74ea1a0d2892cd3682"
+    },
+    {
+      "path": "backend/src/drillai/operations/__pycache__/time_windows.cpython-311.pyc",
+      "mode": "0644",
+      "size": 5514,
+      "sha256": "56d35b9b5e5fe616491a3600d5864b57915fd038ec1b87b08bc5ab34a984d01e"
+    },
+    {
+      "path": "backend/src/drillai/security/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 1367,
+      "sha256": "feb06d59ad089f8c2ad8220c48c3b5bc91b9f6f960baaffe976c6e9b8a42e427"
+    },
+    {
+      "path": "backend/src/drillai/security/__pycache__/actions.cpython-311.pyc",
+      "mode": "0644",
+      "size": 15354,
+      "sha256": "b7c82ae2b0834ac4789b119d10e6fe5aca6568533dd8e6695d927ed30f25ff22"
+    },
+    {
+      "path": "backend/src/drillai/security/__pycache__/catalog.cpython-311.pyc",
+      "mode": "0644",
+      "size": 14160,
+      "sha256": "dc88f86d88d1f14eaaed7d05aad0cb3f8560adfe248b1ffdb86fa3b6d4b63ffd"
+    },
+    {
+      "path": "backend/src/drillai/security/__pycache__/passwords.cpython-311.pyc",
+      "mode": "0644",
+      "size": 20926,
+      "sha256": "5f09f6bcf77d28f34309f29749f7403c322075963bdb8c3d0ed30704d368142e"
+    },
+    {
+      "path": "backend/src/drillai/security/__pycache__/rbac.cpython-311.pyc",
+      "mode": "0644",
+      "size": 11299,
+      "sha256": "71b159a5441896214582de8347898900b1a087d992c7df08fee26ad46288249d"
+    },
+    {
+      "path": "backend/src/drillai/security/__pycache__/secrets.cpython-311.pyc",
+      "mode": "0644",
+      "size": 17519,
+      "sha256": "405441865a7a3f6f699d61acc9acfe57a7bb853be06ffe1c675022b51230e9f3"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 2175,
+      "sha256": "d2c961d63257f59b6bf8f62356ebb4d07baff552cff9bb27eab8cb60c6b5534a"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/adapters.cpython-311.pyc",
+      "mode": "0644",
+      "size": 59274,
+      "sha256": "efa402f819419764088fcafbe2ce6149cdd37f64c2e4c1fda859c6e9383f4da5"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/alerts.cpython-311.pyc",
+      "mode": "0644",
+      "size": 67885,
+      "sha256": "5f27c2bcd992b985ac9060902011cf0612aa8c8db3f01dcfde90cb1469c0281c"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/connectors.cpython-311.pyc",
+      "mode": "0644",
+      "size": 215625,
+      "sha256": "25dbe6bf5e23644d5ca70772230cd10e46afcd59babb359f320dbdeab0b8b966"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/identity.cpython-311.pyc",
+      "mode": "0644",
+      "size": 11714,
+      "sha256": "7e3b5ac6826d7ba144a27d78abaea8cd408374eec68879a978c29cc1b10998af"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/outbox.cpython-311.pyc",
+      "mode": "0644",
+      "size": 23071,
+      "sha256": "7136ea6975184fb16ad59be881306e076aafb7ba17d2d2aab247fa171b8b2cc7"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/rules.cpython-311.pyc",
+      "mode": "0644",
+      "size": 19732,
+      "sha256": "03dcfe93d58c476649af39a91dab2bc274fbf0fbce20ebcd5b69a0076ecd8637"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/service.cpython-311.pyc",
+      "mode": "0644",
+      "size": 71448,
+      "sha256": "53871fc6b34d9647ee34a8d28dbfc03cdf365e9363e0da4d2cdee727eb42e1a8"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/sql.cpython-311.pyc",
+      "mode": "0644",
+      "size": 2966,
+      "sha256": "30a72143d3666e96afe91efbf0163427b34530c4c522709e376cf5c3649d034a"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/units.cpython-311.pyc",
+      "mode": "0644",
+      "size": 12706,
+      "sha256": "e4d381ac100e611bfb1e7e704faabf7cc8a63ee122778dc61f31becf0c2a2d8c"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/vocabulary.cpython-311.pyc",
+      "mode": "0644",
+      "size": 4403,
+      "sha256": "92986c07ffda5f8da15dfcd82e6f0c1df3212637d231be127e81968dd83c6725"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/__pycache__/worker.cpython-311.pyc",
+      "mode": "0644",
+      "size": 65334,
+      "sha256": "15530ed663b7fe41172b1a312808a67b3147b7068396454037111991a1f1d198"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/protocols/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 2037,
+      "sha256": "ebbe5f7a0b1670e3c525a6873a0c2fa9b998c96990cc21b056579c9590eb833f"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/protocols/__pycache__/etp.cpython-311.pyc",
+      "mode": "0644",
+      "size": 78551,
+      "sha256": "5cbb51c473bdb541d86a71728016c1579d1f16dec82f9d45e65cf96b150bb5ee"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/protocols/__pycache__/etp_binary.cpython-311.pyc",
+      "mode": "0644",
+      "size": 129133,
+      "sha256": "7f07cb3d5d604e98113fcfe0c13c575cca692328ee24ff33140c6be9b4eec22a"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/protocols/__pycache__/harness.cpython-311.pyc",
+      "mode": "0644",
+      "size": 11582,
+      "sha256": "3a422ff4ba669b4ecdffb9d3b6deaf88076e8e1421661eac07cbf8e42f649c73"
+    },
+    {
+      "path": "backend/src/drillai/telemetry/protocols/__pycache__/witsml.cpython-311.pyc",
+      "mode": "0644",
+      "size": 70300,
+      "sha256": "03c11378bead91f1d45ae8aeafa011d4d70057f534eae96243c3a11eb40203e1"
+    },
+    {
+      "path": "backend/src/drillai/twin/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 164,
+      "sha256": "cf2a5cdf882644670e54651f35209078468a5c9210e2a17f8da83ca3c09cba83"
+    },
+    {
+      "path": "backend/src/drillai/twin/__pycache__/aspects.cpython-311.pyc",
+      "mode": "0644",
+      "size": 7995,
+      "sha256": "ca3933d3881f8139ed4a04a3f780a3aa28cb5aeb39b4bf7e775a61d3793c1524"
+    },
+    {
+      "path": "backend/src/drillai/twin/__pycache__/service.cpython-311.pyc",
+      "mode": "0644",
+      "size": 30393,
+      "sha256": "f172b24895b50382170c1dcb557bb812d2552c38d72408d1522ccc73db8f4eec"
+    },
+    {
+      "path": "backend/src/drillai/units/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 165,
+      "sha256": "41653ff0763f351eeb60fae552b7a9ec07d0c93686097029e1288dd15b1a854e"
+    },
+    {
+      "path": "backend/src/drillai/units/__pycache__/registry.cpython-311.pyc",
+      "mode": "0644",
+      "size": 42622,
+      "sha256": "432ab28be6d061a16909f1ef31db91646fee421c78f83bb8559d868f40667cf3"
+    },
+    {
+      "path": "backend/src/drillai/workflow/__pycache__/__init__.cpython-311.pyc",
+      "mode": "0644",
+      "size": 1496,
+      "sha256": "75c7bf03879afcf5e72eaed649de32ae2051840b5ab7f885484147ccb04960c9"
+    },
+    {
+      "path": "backend/src/drillai/workflow/__pycache__/expressions.cpython-311.pyc",
+      "mode": "0644",
+      "size": 24612,
+      "sha256": "84dda946b3e8fced37171c2a08f0feabf2a846096d13d4917a3217b3eea45b14"
+    },
+    {
+      "path": "backend/src/drillai/workflow/__pycache__/graph.cpython-311.pyc",
+      "mode": "0644",
+      "size": 26007,
+      "sha256": "49589b0dd95c2d38fe407343584e7a1a0a372a0502a9330f95bd87d76ddffda4"
+    },
+    {
+      "path": "backend/src/drillai/workflow/__pycache__/nodes.cpython-311.pyc",
+      "mode": "0644",
+      "size": 68797,
+      "sha256": "6bfc0d248e7cd0e7c1d54380febddb5770b869276c17d660e53743dc5fd0e20f"
+    },
+    {
+      "path": "backend/src/drillai/workflow/__pycache__/notification_worker.cpython-311.pyc",
+      "mode": "0644",
+      "size": 9003,
+      "sha256": "407820ca8eb0b0c47a80207d2b83a64d840dd8679053fd792e1848b589a17502"
+    },
+    {
+      "path": "backend/src/drillai/workflow/__pycache__/notifications.cpython-311.pyc",
+      "mode": "0644",
+      "size": 48339,
+      "sha256": "cc28f1a11c3b5669a76e915cc669264324f6fefee63e0395d50e4101a07ee1f1"
+    },
+    {
+      "path": "backend/src/drillai/workflow/__pycache__/runtime.cpython-311.pyc",
+      "mode": "0644",
+      "size": 60947,
+      "sha256": "45e03223ec11f5592eb511e2868a1907545ec0f660b0cc8de45503392baa5334"
+    },
+    {
+      "path": "backend/src/drillai/workflow/__pycache__/service.cpython-311.pyc",
+      "mode": "0644",
+      "size": 22236,
+      "sha256": "2e74dba0b7d0a9f382470e334b4eaf29af9c1dc8989f019818847b0fd89dbdef"
+    }
+  ],
+  "start_ignored": 169,
+  "mission30_missing": 177
+}

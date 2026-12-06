@@ -5,6 +5,7 @@ This source-linked inventory is not the requested comprehensive historical/produ
 | Engine | Version | Status | Source |
 |---|---|---|---|
 | `drilling.mse` | 1.1.1 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/mechanics.py` |
+| `hydraulics.concentric_circulation` | 1.0.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/circulation_path.py` |
 | `hydraulics.laminar` | 1.7.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/fluids.py` |
 | `hydraulics.power_law_pipe` | 1.0.0 | `INDEPENDENT_SOFTWARE_REFERENCE_CHECKED` | `backend/src/drillai/engines/power_law.py` |
 | `integrity.barrier_envelope` | 1.1.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/integrity.py` |
@@ -35,7 +36,7 @@ This source-linked inventory is not the requested comprehensive historical/produ
 
 ## Product workflow status
 - Capacity/circulation: PARTIAL — revisioned concentric physical geometry and persisted segmented multi-annulus runs exist; approved complete design and complete reports do not.
-- Hydraulics/ECD: PARTIAL — structured input and declared references; no verified survey linkage or ECD depth profile.
+- Hydraulics/ECD: PARTIAL — a declared limited Newtonian screen links exact survey revisions and depth profiles; independent validation, broad rheology, equipment and complete scenario comparison/review/report remain open.
 - Anti-collision: PARTIAL — `GEOMETRIC_PROXIMITY_ONLY`; no uncertainty model, integrated survey selection or dedicated workflow.
 - Persian OCR: NOT ACCEPTED on the unchanged deployed gate; independent holdout absent.
 
@@ -136,3 +137,6 @@ A procedure now displays the exact pinned program revision state separately from
 ## Mission 30 — conflict protection (PARTIAL)
 
 Source refresh rejects a conflicting quantity rather than silently selecting a known master value; the client must reconcile it explicitly. The synthetic two-well pilot also selects the persisted run from history and checks its exact identity inside a named result region. Full field-level resolution and multi-annulus design remain open. [Report](mission-reports/MISSION30-REPORT-EN.md). The 18-area history, 22-domain dependency table and 16-engine index are retained without promotion.
+
+## Mission 32 — partial
+A limited, explicitly declared Newtonian laminar circulation scenario is persisted with fluid, assembly, architecture and survey revisions. It is not a general BHA/catalogue, field-qualified hydraulics, or Program/Procedure scenario integration. The 17 prior engines, 18 product areas and 22 inherited domains retain their previous statuses and UNKNOWNs.

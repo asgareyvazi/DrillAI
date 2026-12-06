@@ -1089,6 +1089,2597 @@
       "version": "1.1.1"
     },
     {
+      "api": "/api/v1/wells/{well_id}/circulation-scenarios and /api/v1/registry/engines/{engine_key}/run",
+      "assumptions": [
+        "steady concentric fully developed Newtonian flow"
+      ],
+      "dependencies": [
+        "wellbore.geometry",
+        "drillstring.assembly",
+        "mud.properties",
+        "trajectory.stations"
+      ],
+      "field_vendor_customer_validation": "NOT_MEASURED",
+      "id": "hydraulics.concentric_circulation",
+      "input_schema": {
+        "$defs": {
+          "CementStage": {
+            "additionalProperties": false,
+            "properties": {
+              "annulus_id": {
+                "maxLength": 130,
+                "minLength": 3,
+                "title": "Annulus Id",
+                "type": "string"
+              },
+              "basis": {
+                "maxLength": 500,
+                "minLength": 1,
+                "title": "Basis",
+                "type": "string"
+              },
+              "displacement_volume_si": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "dimension": "volume",
+                "title": "Displacement Volume Si",
+                "unit": "m3"
+              },
+              "excess_fraction": {
+                "description": "Explicit user-specified excess fraction",
+                "dimension": "dimensionless",
+                "maximum": 10,
+                "minimum": 0,
+                "title": "Excess Fraction",
+                "type": "number",
+                "unit": "1"
+              },
+              "from_depth_si": {
+                "dimension": "length",
+                "minimum": 0,
+                "title": "From Depth Si",
+                "type": "number",
+                "unit": "m"
+              },
+              "spacer_volume_si": {
+                "anyOf": [
+                  {
+                    "minimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "dimension": "volume",
+                "title": "Spacer Volume Si",
+                "unit": "m3"
+              },
+              "stage_id": {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "title": "Stage Id",
+                "type": "string"
+              },
+              "to_depth_si": {
+                "dimension": "length",
+                "exclusiveMinimum": 0,
+                "title": "To Depth Si",
+                "type": "number",
+                "unit": "m"
+              }
+            },
+            "required": [
+              "stage_id",
+              "annulus_id",
+              "from_depth_si",
+              "to_depth_si",
+              "excess_fraction",
+              "basis"
+            ],
+            "title": "CementStage",
+            "type": "object"
+          },
+          "PhysicalCapacityInput": {
+            "additionalProperties": false,
+            "properties": {
+              "cement_stages": {
+                "items": {
+                  "$ref": "#/$defs/CementStage"
+                },
+                "maxItems": 100,
+                "title": "Cement Stages",
+                "type": "array"
+              },
+              "components": {
+                "items": {
+                  "$ref": "#/$defs/PhysicalComponent"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "title": "Components",
+                "type": "array"
+              },
+              "geometry_complete_declared": {
+                "const": true,
+                "description": "Caller declares all relevant concentric components are represented",
+                "title": "Geometry Complete Declared",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "components",
+              "geometry_complete_declared"
+            ],
+            "title": "PhysicalCapacityInput",
+            "type": "object"
+          },
+          "PhysicalComponent": {
+            "additionalProperties": false,
+            "properties": {
+              "component_id": {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "title": "Component Id",
+                "type": "string"
+              },
+              "connection": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Connection"
+              },
+              "diameter_basis": {
+                "enum": [
+                  "nominal",
+                  "caliper",
+                  "measured"
+                ],
+                "title": "Diameter Basis",
+                "type": "string"
+              },
+              "from_depth_si": {
+                "dimension": "length",
+                "minimum": 0,
+                "title": "From Depth Si",
+                "type": "number",
+                "unit": "m"
+              },
+              "grade": {
+                "anyOf": [
+                  {
+                    "maxLength": 100,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Grade"
+              },
+              "id_si": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Tubular internal diameter",
+                "dimension": "length",
+                "title": "Id Si",
+                "unit": "m"
+              },
+              "kind": {
+                "enum": [
+                  "hole",
+                  "casing",
+                  "liner",
+                  "tieback",
+                  "riser",
+                  "drillpipe",
+                  "hwdp",
+                  "drillcollar",
+                  "tubing",
+                  "bha"
+                ],
+                "title": "Kind",
+                "type": "string"
+              },
+              "linear_mass_si": {
+                "anyOf": [
+                  {
+                    "exclusiveMinimum": 0,
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "dimension": "linear_density",
+                "title": "Linear Mass Si",
+                "unit": "kg/m"
+              },
+              "name": {
+                "maxLength": 200,
+                "minLength": 1,
+                "title": "Name",
+                "type": "string"
+              },
+              "od_si": {
+                "description": "Tubular OD or declared hole diameter",
+                "dimension": "length",
+                "exclusiveMinimum": 0,
+                "title": "Od Si",
+                "type": "number",
+                "unit": "m"
+              },
+              "source_reference": {
+                "anyOf": [
+                  {
+                    "maxLength": 500,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Source Reference"
+              },
+              "source_revision": {
+                "anyOf": [
+                  {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "title": "Source Revision"
+              },
+              "status": {
+                "enum": [
+                  "planned",
+                  "installed",
+                  "observed"
+                ],
+                "title": "Status",
+                "type": "string"
+              },
+              "string_id": {
+                "maxLength": 64,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "title": "String Id",
+                "type": "string"
+              },
+              "to_depth_si": {
+                "dimension": "length",
+                "exclusiveMinimum": 0,
+                "title": "To Depth Si",
+                "type": "number",
+                "unit": "m"
+              }
+            },
+            "required": [
+              "component_id",
+              "string_id",
+              "kind",
+              "name",
+              "status",
+              "from_depth_si",
+              "to_depth_si",
+              "od_si",
+              "diameter_basis"
+            ],
+            "title": "PhysicalComponent",
+            "type": "object"
+          },
+          "SurveyPoint": {
+            "additionalProperties": false,
+            "properties": {
+              "azimuth_deg": {
+                "dimension": "angle",
+                "exclusiveMaximum": 360,
+                "minimum": 0,
+                "title": "Azimuth Deg",
+                "type": "number",
+                "unit": "deg"
+              },
+              "inclination_deg": {
+                "dimension": "angle",
+                "maximum": 180,
+                "minimum": 0,
+                "title": "Inclination Deg",
+                "type": "number",
+                "unit": "deg"
+              },
+              "md_si": {
+                "dimension": "length",
+                "minimum": 0,
+                "title": "Md Si",
+                "type": "number",
+                "unit": "m"
+              },
+              "tvd_si": {
+                "dimension": "length",
+                "title": "Tvd Si",
+                "type": "number",
+                "unit": "m"
+              }
+            },
+            "required": [
+              "md_si",
+              "tvd_si",
+              "inclination_deg",
+              "azimuth_deg"
+            ],
+            "title": "SurveyPoint",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "bit_md_si": {
+            "dimension": "length",
+            "exclusiveMinimum": 0,
+            "title": "Bit Md Si",
+            "type": "number",
+            "unit": "m"
+          },
+          "concentric_declared": {
+            "const": true,
+            "title": "Concentric Declared",
+            "type": "boolean"
+          },
+          "continuous_return_declared": {
+            "const": true,
+            "title": "Continuous Return Declared",
+            "type": "boolean"
+          },
+          "density_si": {
+            "dimension": "density",
+            "exclusiveMinimum": 0,
+            "title": "Density Si",
+            "type": "number",
+            "unit": "kg/m3"
+          },
+          "discharge_coefficient": {
+            "dimension": "dimensionless",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Discharge Coefficient",
+            "type": "number",
+            "unit": "1"
+          },
+          "flow_rate_si": {
+            "dimension": "volume_flow",
+            "exclusiveMinimum": 0,
+            "title": "Flow Rate Si",
+            "type": "number",
+            "unit": "m3/s"
+          },
+          "measured_shear_max_per_s": {
+            "dimension": "frequency",
+            "exclusiveMinimum": 0,
+            "title": "Measured Shear Max Per S",
+            "type": "number",
+            "unit": "1/s"
+          },
+          "physical": {
+            "$ref": "#/$defs/PhysicalCapacityInput"
+          },
+          "pipe_string_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Pipe String Id",
+            "type": "string"
+          },
+          "return_annulus_id": {
+            "maxLength": 130,
+            "minLength": 3,
+            "title": "Return Annulus Id",
+            "type": "string"
+          },
+          "surface_loss_si": {
+            "dimension": "pressure",
+            "minimum": 0,
+            "title": "Surface Loss Si",
+            "type": "number",
+            "unit": "Pa"
+          },
+          "survey": {
+            "items": {
+              "$ref": "#/$defs/SurveyPoint"
+            },
+            "maxItems": 5000,
+            "minItems": 2,
+            "title": "Survey",
+            "type": "array"
+          },
+          "survey_datum": {
+            "enum": [
+              "rkb",
+              "msl",
+              "gl",
+              "cf",
+              "derrick_floor"
+            ],
+            "title": "Survey Datum",
+            "type": "string"
+          },
+          "total_flow_area_si": {
+            "dimension": "area",
+            "exclusiveMinimum": 0,
+            "title": "Total Flow Area Si",
+            "type": "number",
+            "unit": "m2"
+          },
+          "uniform_bores_declared": {
+            "const": true,
+            "title": "Uniform Bores Declared",
+            "type": "boolean"
+          },
+          "viscosity_si": {
+            "dimension": "dynamic_viscosity",
+            "exclusiveMinimum": 0,
+            "title": "Viscosity Si",
+            "type": "number",
+            "unit": "Pa.s"
+          }
+        },
+        "required": [
+          "physical",
+          "pipe_string_id",
+          "return_annulus_id",
+          "bit_md_si",
+          "density_si",
+          "viscosity_si",
+          "measured_shear_max_per_s",
+          "flow_rate_si",
+          "discharge_coefficient",
+          "total_flow_area_si",
+          "surface_loss_si",
+          "survey_datum",
+          "survey",
+          "continuous_return_declared",
+          "uniform_bores_declared",
+          "concentric_declared"
+        ],
+        "title": "CirculationInput",
+        "type": "object"
+      },
+      "latest_exact_sha_assurance": "NOT_MEASURED_FOR_CURRENT_TREE",
+      "limitations": [
+        "laminar only; no motor, tool joint, eccentricity or thermal model",
+        "not field qualified"
+      ],
+      "output_schema": {
+        "$defs": {
+          "FlowInterval": {
+            "additionalProperties": false,
+            "properties": {
+              "annular_gradient_si": {
+                "title": "Annular Gradient Si",
+                "type": "number"
+              },
+              "annular_loss_si": {
+                "title": "Annular Loss Si",
+                "type": "number"
+              },
+              "annular_reynolds_screen": {
+                "title": "Annular Reynolds Screen",
+                "type": "number"
+              },
+              "annular_velocity_si": {
+                "title": "Annular Velocity Si",
+                "type": "number"
+              },
+              "annulus_id": {
+                "title": "Annulus Id",
+                "type": "string"
+              },
+              "from_md_si": {
+                "title": "From Md Si",
+                "type": "number"
+              },
+              "pipe_component_id": {
+                "title": "Pipe Component Id",
+                "type": "string"
+              },
+              "pipe_gradient_si": {
+                "title": "Pipe Gradient Si",
+                "type": "number"
+              },
+              "pipe_loss_si": {
+                "title": "Pipe Loss Si",
+                "type": "number"
+              },
+              "pipe_reynolds": {
+                "title": "Pipe Reynolds",
+                "type": "number"
+              },
+              "pipe_velocity_si": {
+                "title": "Pipe Velocity Si",
+                "type": "number"
+              },
+              "to_md_si": {
+                "title": "To Md Si",
+                "type": "number"
+              }
+            },
+            "required": [
+              "from_md_si",
+              "to_md_si",
+              "pipe_component_id",
+              "annulus_id",
+              "pipe_velocity_si",
+              "annular_velocity_si",
+              "pipe_reynolds",
+              "annular_reynolds_screen",
+              "pipe_gradient_si",
+              "annular_gradient_si",
+              "pipe_loss_si",
+              "annular_loss_si"
+            ],
+            "title": "FlowInterval",
+            "type": "object"
+          },
+          "PressurePoint": {
+            "additionalProperties": false,
+            "properties": {
+              "annular_friction_si": {
+                "title": "Annular Friction Si",
+                "type": "number"
+              },
+              "annular_pressure_si": {
+                "title": "Annular Pressure Si",
+                "type": "number"
+              },
+              "ecd_si": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Ecd Si"
+              },
+              "hydrostatic_si": {
+                "title": "Hydrostatic Si",
+                "type": "number"
+              },
+              "md_si": {
+                "title": "Md Si",
+                "type": "number"
+              },
+              "tvd_si": {
+                "title": "Tvd Si",
+                "type": "number"
+              }
+            },
+            "required": [
+              "md_si",
+              "tvd_si",
+              "hydrostatic_si",
+              "annular_friction_si",
+              "annular_pressure_si",
+              "ecd_si"
+            ],
+            "title": "PressurePoint",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "annular_loss_si": {
+            "title": "Annular Loss Si",
+            "type": "number"
+          },
+          "bit_ecd_si": {
+            "title": "Bit Ecd Si",
+            "type": "number"
+          },
+          "bit_loss_si": {
+            "title": "Bit Loss Si",
+            "type": "number"
+          },
+          "bit_power_si": {
+            "title": "Bit Power Si",
+            "type": "number"
+          },
+          "circulation_pressure_si": {
+            "title": "Circulation Pressure Si",
+            "type": "number"
+          },
+          "intervals": {
+            "items": {
+              "$ref": "#/$defs/FlowInterval"
+            },
+            "title": "Intervals",
+            "type": "array"
+          },
+          "nozzle_velocity_si": {
+            "title": "Nozzle Velocity Si",
+            "type": "number"
+          },
+          "pipe_loss_si": {
+            "title": "Pipe Loss Si",
+            "type": "number"
+          },
+          "pressure_profile": {
+            "items": {
+              "$ref": "#/$defs/PressurePoint"
+            },
+            "title": "Pressure Profile",
+            "type": "array"
+          },
+          "surface_loss_si": {
+            "title": "Surface Loss Si",
+            "type": "number"
+          }
+        },
+        "required": [
+          "intervals",
+          "pressure_profile",
+          "pipe_loss_si",
+          "annular_loss_si",
+          "bit_loss_si",
+          "surface_loss_si",
+          "circulation_pressure_si",
+          "nozzle_velocity_si",
+          "bit_power_si",
+          "bit_ecd_si"
+        ],
+        "title": "CirculationOutput",
+        "type": "object"
+      },
+      "persistence": "backend/src/drillai/db/models/engines.py:EngineRun",
+      "primary_tests": [
+        "backend/tests/engines/test_circulation_path.py",
+        "backend/tests/api/test_circulation_design_api.py"
+      ],
+      "produces": [
+        "hydraulics.profile"
+      ],
+      "references_as_declared": [
+        "Bird, Stewart and Lightfoot, Transport Phenomena, laminar annular flow"
+      ],
+      "registry_self_declaration": "formula_derived",
+      "source": "backend/src/drillai/engines/circulation_path.py",
+      "source_function": "compute_circulation",
+      "source_sha256_lf": "72949caadb5d824c5067e059067b25411487a0966917d2c0ee1c44892b704656",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "summary": "Single explicitly connected concentric Newtonian circulation path.",
+      "ui": "frontend/src/pages/engineering/IntegratedCirculationWorkspace.tsx (partial)",
+      "units": {
+        "contract_version": "drillai.engine-units.v1",
+        "input_fields": {
+          "bit_md_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "density_si": {
+            "canonical_unit": "kg/m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "density",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.008345404452019332,
+                "offset": 0.0,
+                "registry_symbol": "ppg",
+                "supported": true,
+                "unit_symbol": "ppg"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "g/cm3",
+                "supported": true,
+                "unit_symbol": "g/cm3"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "kg/m3",
+                "supported": true,
+                "unit_symbol": "kg/m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "kg/m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "kg/m3"
+          },
+          "discharge_coefficient": {
+            "canonical_unit": "1",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "dimensionless",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "1",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "1"
+          },
+          "flow_rate_si": {
+            "canonical_unit": "m3/s",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume_flow",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 15850.323141488903,
+                "offset": 0.0,
+                "registry_symbol": "gpm",
+                "supported": true,
+                "unit_symbol": "gpm"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 60000.0,
+                "offset": 0.0,
+                "registry_symbol": "L/min",
+                "supported": true,
+                "unit_symbol": "L/min"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 60000.0,
+                "offset": 0.0,
+                "registry_symbol": "L/min",
+                "supported": true,
+                "unit_symbol": "L/min"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3/s",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3/s"
+          },
+          "measured_shear_max_per_s": {
+            "canonical_unit": "1/s",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "frequency",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1/s",
+                "supported": true,
+                "unit_symbol": "1/s"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1/s",
+                "supported": true,
+                "unit_symbol": "1/s"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1/s",
+                "supported": true,
+                "unit_symbol": "1/s"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "1/s",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "1/s"
+          },
+          "physical.cement_stages[].displacement_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "physical.cement_stages[].excess_fraction": {
+            "canonical_unit": "1",
+            "description": "Explicit user-specified excess fraction",
+            "description_status": "declared",
+            "dimension": "dimensionless",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "1",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "1"
+          },
+          "physical.cement_stages[].from_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "physical.cement_stages[].spacer_volume_si": {
+            "canonical_unit": "m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "volume",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 6.289810770432105,
+                "offset": 0.0,
+                "registry_symbol": "bbl",
+                "supported": true,
+                "unit_symbol": "bbl"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m3",
+                "supported": true,
+                "unit_symbol": "m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m3"
+          },
+          "physical.cement_stages[].to_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "physical.components[].from_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "physical.components[].id_si": {
+            "canonical_unit": "m",
+            "description": "Tubular internal diameter",
+            "description_status": "declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "physical.components[].linear_mass_si": {
+            "canonical_unit": "kg/m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "linear_density",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.6719689751395069,
+                "offset": 0.0,
+                "registry_symbol": "lbm/ft",
+                "supported": true,
+                "unit_symbol": "lbm/ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "kg/m",
+                "supported": true,
+                "unit_symbol": "kg/m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "kg/m",
+                "supported": true,
+                "unit_symbol": "kg/m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "kg/m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "kg/m"
+          },
+          "physical.components[].od_si": {
+            "canonical_unit": "m",
+            "description": "Tubular OD or declared hole diameter",
+            "description_status": "declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "physical.components[].to_depth_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "surface_loss_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "survey[].azimuth_deg": {
+            "canonical_unit": "rad",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "angle",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "deg",
+                "supported": true,
+                "unit_symbol": "deg"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "deg",
+                "supported": true,
+                "unit_symbol": "deg"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "deg",
+                "supported": true,
+                "unit_symbol": "deg"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "deg",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "deg"
+          },
+          "survey[].inclination_deg": {
+            "canonical_unit": "rad",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "angle",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "deg",
+                "supported": true,
+                "unit_symbol": "deg"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "deg",
+                "supported": true,
+                "unit_symbol": "deg"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "deg",
+                "supported": true,
+                "unit_symbol": "deg"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "deg",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "deg"
+          },
+          "survey[].md_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "survey[].tvd_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "total_flow_area_si": {
+            "canonical_unit": "m2",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "area",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1550.0031000062002,
+                "offset": 0.0,
+                "registry_symbol": "in2",
+                "supported": true,
+                "unit_symbol": "in2"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m2",
+                "supported": true,
+                "unit_symbol": "m²"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m2",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m2"
+          },
+          "viscosity_si": {
+            "canonical_unit": "Pa.s",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "dynamic_viscosity",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1000.0,
+                "offset": 0.0,
+                "registry_symbol": "cP",
+                "supported": true,
+                "unit_symbol": "cP"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1000.0,
+                "offset": 0.0,
+                "registry_symbol": "cP",
+                "supported": true,
+                "unit_symbol": "cP"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "Pa.s",
+                "supported": true,
+                "unit_symbol": "Pa.s"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa.s",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "schema",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa.s"
+          }
+        },
+        "output_fields": {
+          "annular_loss_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "bit_ecd_si": {
+            "canonical_unit": "kg/m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "density",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.008345404452019332,
+                "offset": 0.0,
+                "registry_symbol": "ppg",
+                "supported": true,
+                "unit_symbol": "ppg"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "g/cm3",
+                "supported": true,
+                "unit_symbol": "g/cm3"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "kg/m3",
+                "supported": true,
+                "unit_symbol": "kg/m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "kg/m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "kg/m3"
+          },
+          "bit_loss_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "bit_power_si": {
+            "canonical_unit": "W",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "power",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.0013410220895950279,
+                "offset": 0.0,
+                "registry_symbol": "hp",
+                "supported": true,
+                "unit_symbol": "hp"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kW",
+                "supported": true,
+                "unit_symbol": "kW"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "W",
+                "supported": true,
+                "unit_symbol": "W"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "W",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "W"
+          },
+          "circulation_pressure_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "intervals[].annular_gradient_si": {
+            "canonical_unit": "Pa/m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure_gradient",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 4.420750246016777e-05,
+                "offset": 0.0,
+                "registry_symbol": "psi/ft",
+                "supported": true,
+                "unit_symbol": "psi/ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa/m",
+                "supported": true,
+                "unit_symbol": "kPa/m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa/m",
+                "supported": true,
+                "unit_symbol": "kPa/m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa/m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa/m"
+          },
+          "intervals[].annular_loss_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "intervals[].annular_reynolds_screen": {
+            "canonical_unit": "1",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "dimensionless",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "1",
+            "requested_display_unit": null,
+            "semantic": "ratio",
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "1"
+          },
+          "intervals[].annular_velocity_si": {
+            "canonical_unit": "m/s",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "velocity",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 11811.023622047243,
+                "offset": 0.0,
+                "registry_symbol": "ft/h",
+                "supported": true,
+                "unit_symbol": "ft/h"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 3600.0,
+                "offset": 0.0,
+                "registry_symbol": "m/h",
+                "supported": true,
+                "unit_symbol": "m/h"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 3600.0,
+                "offset": 0.0,
+                "registry_symbol": "m/h",
+                "supported": true,
+                "unit_symbol": "m/h"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m/s",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m/s"
+          },
+          "intervals[].from_md_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "intervals[].pipe_gradient_si": {
+            "canonical_unit": "Pa/m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure_gradient",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 4.420750246016777e-05,
+                "offset": 0.0,
+                "registry_symbol": "psi/ft",
+                "supported": true,
+                "unit_symbol": "psi/ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa/m",
+                "supported": true,
+                "unit_symbol": "kPa/m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa/m",
+                "supported": true,
+                "unit_symbol": "kPa/m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa/m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa/m"
+          },
+          "intervals[].pipe_loss_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "intervals[].pipe_reynolds": {
+            "canonical_unit": "1",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "dimensionless",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "1",
+                "supported": true,
+                "unit_symbol": "1"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "1",
+            "requested_display_unit": null,
+            "semantic": "ratio",
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "1"
+          },
+          "intervals[].pipe_velocity_si": {
+            "canonical_unit": "m/s",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "velocity",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 11811.023622047243,
+                "offset": 0.0,
+                "registry_symbol": "ft/h",
+                "supported": true,
+                "unit_symbol": "ft/h"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 3600.0,
+                "offset": 0.0,
+                "registry_symbol": "m/h",
+                "supported": true,
+                "unit_symbol": "m/h"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 3600.0,
+                "offset": 0.0,
+                "registry_symbol": "m/h",
+                "supported": true,
+                "unit_symbol": "m/h"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m/s",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m/s"
+          },
+          "intervals[].to_md_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "nozzle_velocity_si": {
+            "canonical_unit": "m/s",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "velocity",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 11811.023622047243,
+                "offset": 0.0,
+                "registry_symbol": "ft/h",
+                "supported": true,
+                "unit_symbol": "ft/h"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 3600.0,
+                "offset": 0.0,
+                "registry_symbol": "m/h",
+                "supported": true,
+                "unit_symbol": "m/h"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 3600.0,
+                "offset": 0.0,
+                "registry_symbol": "m/h",
+                "supported": true,
+                "unit_symbol": "m/h"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m/s",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m/s"
+          },
+          "pipe_loss_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "pressure_profile[].annular_friction_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "pressure_profile[].annular_pressure_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "pressure_profile[].ecd_si": {
+            "canonical_unit": "kg/m3",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "density",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.008345404452019332,
+                "offset": 0.0,
+                "registry_symbol": "ppg",
+                "supported": true,
+                "unit_symbol": "ppg"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "g/cm3",
+                "supported": true,
+                "unit_symbol": "g/cm3"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "kg/m3",
+                "supported": true,
+                "unit_symbol": "kg/m³"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "kg/m3",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "kg/m3"
+          },
+          "pressure_profile[].hydrostatic_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          },
+          "pressure_profile[].md_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "pressure_profile[].tvd_si": {
+            "canonical_unit": "m",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "length",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 3.280839895013123,
+                "offset": 0.0,
+                "registry_symbol": "ft",
+                "supported": true,
+                "unit_symbol": "ft"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 1.0,
+                "offset": 0.0,
+                "registry_symbol": "m",
+                "supported": true,
+                "unit_symbol": "m"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "m",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "m"
+          },
+          "surface_loss_si": {
+            "canonical_unit": "Pa",
+            "description": null,
+            "description_status": "not_declared",
+            "dimension": "pressure",
+            "display_units": {
+              "field_us": {
+                "behavior": "linear",
+                "factor": 0.00014503773773020924,
+                "offset": 0.0,
+                "registry_symbol": "psi",
+                "supported": true,
+                "unit_symbol": "psi"
+              },
+              "metric_engineering": {
+                "behavior": "linear",
+                "factor": 1e-05,
+                "offset": 0.0,
+                "registry_symbol": "bar",
+                "supported": true,
+                "unit_symbol": "bar"
+              },
+              "si": {
+                "behavior": "linear",
+                "factor": 0.001,
+                "offset": 0.0,
+                "registry_symbol": "kPa",
+                "supported": true,
+                "unit_symbol": "kPa"
+              }
+            },
+            "precision": 3,
+            "registry_unit": "Pa",
+            "requested_display_unit": null,
+            "semantic": null,
+            "source": "engine_contract",
+            "status": "declared",
+            "unit_system_basis": "explicit_unit",
+            "unknown_reason": null,
+            "value_unit": "Pa"
+          }
+        },
+        "unit_system": "SI",
+        "unit_system_basis": "per_numeric_field; outputs are never relabelled from field names",
+        "unknown_unit_policy": "unknown values are shown without conversion; no unit is inferred",
+        "violation_fields": {}
+      },
+      "version": "1.0.0"
+    },
+    {
       "api": "/api/v1/registry/engines/{engine_key}/run",
       "assumptions": [
         "laminar Bingham-plastic rheology (PV/YP)",
@@ -32573,6 +35164,7 @@
   "mission28_note": "PARTIAL: program refresh/rebinding and stale procedure checks improved; complete engineering workflow and independent/field qualification remain NOT_ACCEPTED.",
   "mission29_note": "PARTIAL / NOT_ACCEPTED: historical program revision identity is distinct from present eligibility; multi-annulus and multidisciplinary integrated design remain incomplete.",
   "mission30_note": "PARTIAL / NOT_ACCEPTED: source refresh now rejects replacement of submitted conflicting quantities with known master values; complete field-level reconciliation, physical multi-annulus and deployed OCR acceptance remain open.",
+  "mission32_note": "PARTIAL / NOT_ACCEPTED: narrow Newtonian screening only; catalogue, broad rheology, downstream scenario binding, independent software/field validation and deployed OCR acceptance remain open.",
   "notes": [
     "Status is deliberately conservative and does not imply independent, field, vendor or customer validation.",
     "Registry metadata is self-declared. The source-linked historical examples are not a complete history audit.",
@@ -32593,9 +35185,9 @@
     {
       "id": "hydraulics.ecd.workspace",
       "missing": [
-        "verified survey linkage",
-        "profile by TVD",
-        "scenario comparison",
+        "independent verification of survey-linked Newtonian screening",
+        "non-Newtonian and equipment modeling",
+        "complete scenario comparison",
         "review",
         "report"
       ],

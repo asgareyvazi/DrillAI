@@ -14,6 +14,7 @@ EN_PATH = ROOT / 'docs/ENGINEERING_CAPABILITY_CATALOGUE.en.md'
 FA_PATH = ROOT / 'docs/ENGINEERING_CAPABILITY_CATALOGUE.fa.md'
 TESTS = {
     'drilling.mse': 'backend/tests/engines/test_mechanics.py',
+    'hydraulics.concentric_circulation': 'backend/tests/engines/test_circulation_path.py',
     'hydraulics.laminar': 'backend/tests/engines/test_fluids.py',
     'hydraulics.power_law_pipe': 'backend/tests/engines/test_mission6_power_law.py',
     'integrity.barrier_envelope': 'backend/tests/engines/test_safety_engines.py',
@@ -65,9 +66,9 @@ def build() -> tuple[str, str, str]:
             'id': key, 'version': spec['version'], 'source': path, 'source_function': engine._fn.__name__,
             'source_sha256_lf': sha, 'status': ('NEEDS_FIELD_VALIDATION' if key in {'well_control.kill_sheet', 'tubulars.api_5c3'} else 'INDEPENDENT_SOFTWARE_REFERENCE_CHECKED' if key in {'hydraulics.power_law_pipe', 'wellbore.multi_annulus_capacity'} else 'IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED'),
             'registry_self_declaration': spec['validation_status'], 'summary': spec['summary'],
-            'api': '/api/v1/registry/engines/{engine_key}/run', 'persistence': 'backend/src/drillai/db/models/engines.py:EngineRun',
-            'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx (partial)' if key in {'wellbore.capacity', 'wellbore.multi_annulus_capacity', 'hydraulics.laminar'} else 'frontend/src/pages/engineering/EngineeringWorkspace.tsx (generic runner)',
-            'primary_tests': [TESTS[key]], 'input_schema': spec['input_schema'], 'output_schema': spec['output_schema'],
+            'api': '/api/v1/wells/{well_id}/circulation-scenarios and /api/v1/registry/engines/{engine_key}/run' if key == 'hydraulics.concentric_circulation' else '/api/v1/registry/engines/{engine_key}/run', 'persistence': 'backend/src/drillai/db/models/engines.py:EngineRun',
+            'ui': 'frontend/src/pages/engineering/IntegratedCirculationWorkspace.tsx (partial)' if key == 'hydraulics.concentric_circulation' else 'frontend/src/pages/engineering/CirculationWorkspace.tsx (partial)' if key in {'wellbore.capacity', 'wellbore.multi_annulus_capacity', 'hydraulics.laminar'} else 'frontend/src/pages/engineering/EngineeringWorkspace.tsx (generic runner)',
+            'primary_tests': [TESTS[key], 'backend/tests/api/test_circulation_design_api.py'] if key == 'hydraulics.concentric_circulation' else [TESTS[key]], 'input_schema': spec['input_schema'], 'output_schema': spec['output_schema'],
             'units': spec['unit_contract'], 'assumptions': spec['assumptions'], 'limitations': spec['limitations'],
             'references_as_declared': spec['references'], 'dependencies': spec['consumes'], 'produces': spec['produces'],
             'latest_exact_sha_assurance': 'NOT_MEASURED_FOR_CURRENT_TREE',
@@ -77,7 +78,7 @@ def build() -> tuple[str, str, str]:
             'history_selected_events': HISTORY, 'engines': engines,
             'product_workflows': [
                 {'id': 'wellbore.capacity.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['approved complete physical design workflow', 'real tubular and BHA provenance integration', 'independent design qualification', 'complete engineering reports']},
-                {'id': 'hydraulics.ecd.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['verified survey linkage', 'profile by TVD', 'scenario comparison', 'review', 'report']},
+                {'id': 'hydraulics.ecd.workspace', 'status': 'PARTIAL', 'ui': 'frontend/src/pages/engineering/CirculationWorkspace.tsx', 'missing': ['independent verification of survey-linked Newtonian screening', 'non-Newtonian and equipment modeling', 'complete scenario comparison', 'review', 'report']},
                 {'id': 'anti_collision', 'status': 'PARTIAL', 'missing': ['uncertainty model', 'survey database integration', 'dedicated UI', 'review', 'report']},
                 {'id': 'ocr.persian', 'status': 'PARTIAL', 'missing': ['passing deployed CP135 gate', 'independent holdout']},
             ],
@@ -101,6 +102,7 @@ def build() -> tuple[str, str, str]:
     data['mission28_note'] = supplement['mission28_note']
     data['mission29_note'] = supplement['mission29_note']
     data['mission30_note'] = supplement['mission30_note']
+    data['mission32_note'] = 'PARTIAL / NOT_ACCEPTED: narrow Newtonian screening only; catalogue, broad rheology, downstream scenario binding, independent software/field validation and deployed OCR acceptance remain open.'
     json_text = json.dumps(data, ensure_ascii=False, sort_keys=True, indent=2) + '\n'
     rows = [f"| `{e['id']}` | {e['version']} | `{e['status']}` | `{e['source']}` |" for e in engines]
     en = '\n'.join(['# Engineering capability inventory — preliminary', '',
@@ -108,7 +110,7 @@ def build() -> tuple[str, str, str]:
         '| Engine | Version | Status | Source |', '|---|---|---|---|', *rows, '',
         '## Historical milestones (selected, not exhaustive)', *[f"- `{h['revision']}` — {h['event']}" for h in HISTORY], '',
         '## Product workflow status', '- Capacity/circulation: PARTIAL — revisioned concentric physical geometry and persisted segmented multi-annulus runs exist; approved complete design and complete reports do not.',
-        '- Hydraulics/ECD: PARTIAL — structured input and declared references; no verified survey linkage or ECD depth profile.',
+        '- Hydraulics/ECD: PARTIAL — a declared limited Newtonian screen links exact survey revisions and depth profiles; independent validation, broad rheology, equipment and complete scenario comparison/review/report remain open.',
         '- Anti-collision: PARTIAL — `GEOMETRIC_PROXIMITY_ONLY`; no uncertainty model, integrated survey selection or dedicated workflow.',
         '- Persian OCR: NOT ACCEPTED on the unchanged deployed gate; independent holdout absent.', '',
         '## Future / incomplete advanced scopes', ', '.join(PLANNED) + '.', '',
@@ -121,12 +123,12 @@ def build() -> tuple[str, str, str]:
         '- `d7526a1`: محصولات مهندسی دارای حاکمیت و شواهد OCR.', '- `11e6cd2`: اصلاح OCR بدون احراز معیار پذیرش.',
         '- `85396bc` و `e212fa1`: محافظت عددی و هندسی ظرفیت و هیدرولیک.', '- `0735fc1`: ترتیب قطعی داده آزمون شواهد.', '',
         '## وضعیت گردش‌کار', '- ظرفیت و گردش: ناقص؛ هندسه فیزیکی متحدالمرکز نسخه‌دار و محاسبات چندحلقه‌ای بخش‌بندی‌شده ذخیره می‌شوند؛ طراحی کامل تأییدشده و گزارش جامع وجود ندارد.',
-        '- هیدرولیک و ECD: ناقص؛ اتصال معتبر برداشت، مقایسه و گزارش کامل وجود ندارد.',
+        '- هیدرولیک و ECD: ناقص؛ غربالگری محدود نیوتنی از نسخه دقیق برداشت و پروفیل عمق استفاده می‌کند اما اعتبارسنجی مستقل، رئولوژی گسترده، تجهیزات و مقایسه، بررسی و گزارش کامل وجود ندارد.',
         '- ضدبرخورد: فقط `GEOMETRIC_PROXIMITY_ONLY`؛ بدون عدم‌قطعیت و ضریب جدایش.',
         '- OCR فارسی: پذیرفته نشده؛ آزمون مستقل holdout موجود نیست.', '',
         '## حوزه‌های آینده', 'هیدرولیک آشفته، رئولوژی پیشرفته، پاک‌سازی چاه، عدم‌قطعیت ضدبرخورد، گشتاور و درگ، surge/swab، جداری، سیمان‌کاری، پایداری چاه، کنترل فشار، MPD، اقتصاد چاه و بهینه‌سازی پیشرفته.', '',
         'جزئیات ورودی، خروجی، واحد، فرض‌ها و منابع ادعاشده در JSON آمده است. هش منبع با نرمال‌سازی CRLF به LF محاسبه می‌شود.', ''])
-    return json_text, en + supplement['en_appendix'], fa + supplement['fa_appendix']
+    return (json_text, en + supplement['en_appendix'] + '\n## Mission 32 — partial\nA limited, explicitly declared Newtonian laminar circulation scenario is persisted with fluid, assembly, architecture and survey revisions. It is not a general BHA/catalogue, field-qualified hydraulics, or Program/Procedure scenario integration. The 17 prior engines, 18 product areas and 22 inherited domains retain their previous statuses and UNKNOWNs.\n', fa + supplement['fa_appendix'] + '\n## مأموریت ۳۲ — ناقص\nسناریوی محدود گردش آرام نیوتنی با نسخه‌های سیال، مجموعه، ساختار و پیمایش ذخیره می‌شود. این قابلیت کاتالوگ عمومی BHA، هیدرولیک تأییدشده میدانی یا اتصال سناریو به برنامه و دستورالعمل نیست. وضعیت ۱۷ موتور قبلی، ۱۸ حوزه محصول و ۲۲ حوزه موروثی و موارد نامعلوم بدون ارتقا باقی است.\n')
 
 
 def main() -> int:

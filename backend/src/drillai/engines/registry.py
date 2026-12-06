@@ -173,6 +173,7 @@ ENGINE_MODULES = (
     "proximity",
     "fluids",
     "multi_annulus",
+    "circulation_path",
     "power_law",
     "mechanics",
     "wellcontrol",

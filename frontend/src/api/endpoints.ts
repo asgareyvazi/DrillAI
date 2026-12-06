@@ -321,6 +321,14 @@ export interface ArchitectureRecord {
   runs: EngineRunListItem[]
 }
 
+export interface CirculationSourceRecord {
+  artifact: { id: string; title: string; current_version: number; kind: string }
+  version: { id: string; version: number; state: string; content_hash: string; payload: Record<string, unknown> }
+  is_current_revision: boolean
+  changed_sources?: string[]
+  runs?: EngineRunListItem[]
+}
+
 export const drillingApi = {
   listArchitectures: (wellId: string, wellboreId: string, signal?: AbortSignal) =>
     api.get<{ items: ArchitectureRecord[]; total: number }>(`/wells/${enc(wellId)}/well-architectures`, { query: { wellbore_id: wellboreId }, signal }),
@@ -328,6 +336,16 @@ export const drillingApi = {
   createArchitecture: (wellId: string, body: unknown) => api.post<ArchitectureRecord>(`/wells/${enc(wellId)}/well-architectures`, body),
   reviseArchitecture: (id: string, body: unknown) => api.post<ArchitectureRecord>(`/well-architectures/${enc(id)}/revisions`, body),
   calculateArchitecture: (id: string, revision: string) => api.post<unknown>(`/well-architectures/${enc(id)}/revisions/${enc(revision)}/calculate`).then(architectureRunEnvelope),
+  listCirculationSources: (wellId: string, wellboreId: string, signal?: AbortSignal) =>
+    api.get<{ items: CirculationSourceRecord[]; total: number }>(`/wells/${enc(wellId)}/circulation-sources`, { query: { wellbore_id: wellboreId }, signal }),
+  createCirculationSource: (wellId: string, body: unknown) =>
+    api.post<CirculationSourceRecord>(`/wells/${enc(wellId)}/circulation-sources`, body),
+  reviseCirculationSource: (artifactId: string, body: unknown) =>
+    api.post<CirculationSourceRecord>(`/circulation-sources/${enc(artifactId)}/revisions`, body),
+  circulationSourceHistory: (artifactId: string, signal?: AbortSignal) =>
+    api.get<{ items: CirculationSourceRecord[]; total: number }>(`/circulation-sources/${enc(artifactId)}/revisions`, { signal }),
+  createCirculationScenario: (wellId: string, body: unknown) =>
+    api.post<{ artifact: CirculationSourceRecord['artifact']; version: CirculationSourceRecord['version']; calculation: Record<string, unknown> }>(`/wells/${enc(wellId)}/circulation-scenarios`, body),
   // ------------------------------------------------------------------ assets
   listWells: (
     params: { project_id?: string; field_id?: string; q?: string; limit?: number; offset?: number } = {},

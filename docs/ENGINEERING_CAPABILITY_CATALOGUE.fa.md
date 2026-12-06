@@ -5,6 +5,7 @@
 | موتور | نسخه | وضعیت | منبع |
 |---|---|---|---|
 | `drilling.mse` | 1.1.1 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/mechanics.py` |
+| `hydraulics.concentric_circulation` | 1.0.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/circulation_path.py` |
 | `hydraulics.laminar` | 1.7.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/fluids.py` |
 | `hydraulics.power_law_pipe` | 1.0.0 | `INDEPENDENT_SOFTWARE_REFERENCE_CHECKED` | `backend/src/drillai/engines/power_law.py` |
 | `integrity.barrier_envelope` | 1.1.0 | `IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED` | `backend/src/drillai/engines/integrity.py` |
@@ -34,7 +35,7 @@
 
 ## وضعیت گردش‌کار
 - ظرفیت و گردش: ناقص؛ هندسه فیزیکی متحدالمرکز نسخه‌دار و محاسبات چندحلقه‌ای بخش‌بندی‌شده ذخیره می‌شوند؛ طراحی کامل تأییدشده و گزارش جامع وجود ندارد.
-- هیدرولیک و ECD: ناقص؛ اتصال معتبر برداشت، مقایسه و گزارش کامل وجود ندارد.
+- هیدرولیک و ECD: ناقص؛ غربالگری محدود نیوتنی از نسخه دقیق برداشت و پروفیل عمق استفاده می‌کند اما اعتبارسنجی مستقل، رئولوژی گسترده، تجهیزات و مقایسه، بررسی و گزارش کامل وجود ندارد.
 - ضدبرخورد: فقط `GEOMETRIC_PROXIMITY_ONLY`؛ بدون عدم‌قطعیت و ضریب جدایش.
 - OCR فارسی: پذیرفته نشده؛ آزمون مستقل holdout موجود نیست.
 
@@ -66,3 +67,6 @@
 ## مأموریت ۳۰ — حفاظت از تعارض (ناقص)
 
 به‌روزرسانی منبع، مقدار دارای مشاهده‌های متعارض را با مقدار داده اصلی بی‌صدا جایگزین نمی‌کند و رفع صریح تعارض لازم است. آزمون مصنوعی دو چاه، اجرای ذخیره‌شده را در تاریخچه انتخاب و شناسه دقیق را در ناحیه نتیجه بررسی می‌کند. رفع کامل تعارض در سطح فیلد و مدل چندحلقه‌ای هنوز کامل نیستند. [گزارش فارسی](mission-reports/MISSION30-REPORT-FA.md). ۱۸ حوزه تاریخی، ۲۲ حوزه آینده و ۱۶ موتور بدون ارتقای وضعیت حفظ شده‌اند.
+
+## مأموریت ۳۲ — ناقص
+سناریوی محدود گردش آرام نیوتنی با نسخه‌های سیال، مجموعه، ساختار و پیمایش ذخیره می‌شود. این قابلیت کاتالوگ عمومی BHA، هیدرولیک تأییدشده میدانی یا اتصال سناریو به برنامه و دستورالعمل نیست. وضعیت ۱۷ موتور قبلی، ۱۸ حوزه محصول و ۲۲ حوزه موروثی و موارد نامعلوم بدون ارتقا باقی است.

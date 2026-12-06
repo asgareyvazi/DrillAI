@@ -8,6 +8,7 @@ import { drillingApi } from '../../api/endpoints'
 import { Button, Card, ErrorState, Field, Loading } from '../../components/common'
 import { UnitAwareResult } from '../../components/engineering/UnitAwareResult'
 import MultiAnnulusWorkspace from './MultiAnnulusWorkspace'
+import IntegratedCirculationWorkspace from './IntegratedCirculationWorkspace'
 import { PageHeader } from '../../components/layout/AppShell'
 import { useActionGate } from '../../hooks/useActionGate'
 import { useI18n } from '../../i18n'
@@ -204,6 +205,7 @@ export default function CirculationWorkspace() {
       </div>
     </Card>
     {mode === 'capacity' && wellbore && <MultiAnnulusWorkspace key={wellbore} wellId={wellId} wellbore={wellbore} />}
+    {mode === 'capacity' && wellbore && <IntegratedCirculationWorkspace key={`circulation-${wellbore}`} wellId={wellId} wellbore={wellbore} />}
     {mode === 'capacity' && <Card title={tr('Persistent architecture drafts', 'پیش‌نویس‌های پایدار ساختار چاه')} subtitle={tr('Drafts are not approved. Calculation uses the saved revision, not unsaved editor changes.', 'پیش‌نویس تأییدشده نیست. محاسبه از نسخه ذخیره‌شده استفاده می‌کند، نه تغییرات ذخیره‌نشده ویرایشگر.')}>
       {architectures.isError && <ErrorState error={architectures.error} />}
       <Field label={tr('Architecture', 'ساختار')}><select className={cls} value={architectureId} onChange={(e) => {
@@ -236,11 +238,11 @@ export default function CirculationWorkspace() {
         {compared && <div><p dir="ltr">v{compared.version.version} · {compared.version.state} · {compared.version.content_hash}</p><p>{tr('Historical runs', 'اجراهای تاریخی')}: <bdi>{compared.runs.map((item) => item.id).join(', ') || '—'}</bdi></p><div className="overflow-x-auto"><table className="w-full text-start text-xs"><thead><tr><th>{tr('Field', 'فیلد')}</th><th>{tr('Historical', 'تاریخی')}</th><th>{tr('Current', 'فعلی')}</th></tr></thead><tbody>{differences.map((item) => <tr key={item.path} className="border-t"><td dir="ltr">{item.path}</td><td dir="ltr">{item.before}</td><td dir="ltr">{item.after}</td></tr>)}</tbody></table></div></div>}
         <Field label={tr('Reason for new revision', 'دلیل نسخه جدید')}><input className={cls} value={changeReason} onChange={(e) => setChangeReason(e.target.value)} /></Field>
         <Button onClick={() => calculateArchitecture.mutate()} disabled={calculateArchitecture.isPending || activeArchitecture.changed_sources.length > 0}>{tr('Calculate saved revision', 'محاسبه نسخه ذخیره‌شده')}</Button>
-        <p>{tr('Saved revision runs', 'اجراهای نسخه ذخیره‌شده')}: {activeArchitecture.runs.map((r) => r.id).join(', ') || '—'}</p>
+        <section role="region" aria-label={tr('Saved architecture revision runs', 'اجراهای نسخه ذخیره‌شده ساختار')}><p>{tr('Saved revision runs', 'اجراهای نسخه ذخیره‌شده')}: {activeArchitecture.runs.map((r) => r.id).join(', ') || '—'}</p></section>
       </>}
       <Button onClick={() => submit(true)} disabled={!wellbore || saveArchitecture.isPending || architectures.isError}>{activeArchitecture ? tr('Save new revision', 'ذخیره نسخه جدید') : tr('Save new draft', 'ذخیره پیش‌نویس جدید')}</Button>
       {saveArchitecture.isError && <ErrorState error={saveArchitecture.error} />}{calculateArchitecture.isError && <ErrorState error={calculateArchitecture.error} />}
-      {calculateArchitecture.isSuccess && <div className="space-y-2"><p>{tr('Saved run', 'اجرای ذخیره‌شده')}: {calculateArchitecture.data.engine_run_id}</p><p dir="ltr">input SHA: {calculateArchitecture.data.inputs_hash}<br />output SHA: {calculateArchitecture.data.outputs_hash}</p><CapacityIntervals outputs={calculateArchitecture.data.outputs} tr={tr} /><UnitAwareResult value={calculateArchitecture.data.outputs} unitFields={calculateArchitecture.data.units.output_fields} />{[calculateArchitecture.data.warnings, calculateArchitecture.data.assumptions, calculateArchitecture.data.limitations].map((items, i) => <ul key={i}>{items.map((item) => <li key={item}>{item}</li>)}</ul>)}</div>}
+      {calculateArchitecture.isSuccess && <div role="region" aria-label={tr('Saved architecture calculation result', 'نتیجه محاسبه ذخیره‌شده ساختار')} className="space-y-2"><p>{tr('Saved run', 'اجرای ذخیره‌شده')}: {calculateArchitecture.data.engine_run_id}</p><p dir="ltr">input SHA: {calculateArchitecture.data.inputs_hash}<br />output SHA: {calculateArchitecture.data.outputs_hash}</p><CapacityIntervals outputs={calculateArchitecture.data.outputs} tr={tr} /><UnitAwareResult value={calculateArchitecture.data.outputs} unitFields={calculateArchitecture.data.units.output_fields} />{[calculateArchitecture.data.warnings, calculateArchitecture.data.assumptions, calculateArchitecture.data.limitations].map((items, i) => <ul key={i}>{items.map((item) => <li key={item}>{item}</li>)}</ul>)}</div>}
     </Card>}
     <Card title={tr('Geometry sections (SI)', 'بخش‌های هندسه (SI)')} subtitle={tr('Every interval must be explicit. Missing inner geometry is not assumed empty.', 'هر بازه باید صریح باشد. هندسه داخلی ناموجود خالی فرض نمی‌شود.')}>
       <p className="mb-2 text-xs">{tr('Copy planned sections as editable inputs. Direct engine runs are manual snapshots, not live source links. For saved architecture drafts, linked planned geometry is checked for changes before calculation; other values are operator-entered. Check every interval and enter casing IDs explicitly.', 'مقاطع برنامه‌ای را به‌صورت ورودی قابل ویرایش کپی کنید. اجرای مستقیم موتور تصویر دستی است؛ در پیش‌نویس ساختار، هندسه برنامه‌ای پیوندی قبل از محاسبه از نظر تغییر بررسی می‌شود و سایر مقادیر ورود کاربر است. همه بازه‌ها و قطر داخلی جداری را بررسی کنید.')}</p>

@@ -25,6 +25,7 @@ from drillai.api.routers import (
     alerts,
     assets,
     auth,
+    circulation_design,
     connectors,
     context,
     daily_reports,
@@ -294,6 +295,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.include_router(drilling.router, prefix=prefix)
         app.include_router(engineering_products.router, prefix=prefix)
         app.include_router(well_architecture.router, prefix=prefix)
+        app.include_router(circulation_design.router, prefix=prefix)
 
         if settings.e2e_faults:
             from drillai.api.routers import faults

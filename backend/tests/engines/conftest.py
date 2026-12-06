@@ -17,6 +17,7 @@ REQUIRED_ENGINE_KEYS = {
     "wellbore.capacity",
     "wellbore.multi_annulus_capacity",
     "hydraulics.laminar",
+    "hydraulics.concentric_circulation",
     "hydraulics.power_law_pipe",
     "torque_drag.soft_string",
     "drilling.mse",

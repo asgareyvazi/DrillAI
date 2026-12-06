@@ -1,0 +1,20 @@
+# Mission 32 — workspace and release evidence
+
+**PARTIAL / NOT_ACCEPTED.** This file records pre-push observations only; it cannot contain an independently observed CI result for the commit that includes it. Post-push refs, exact SHA, CI attempts, all processes and worktrees, and an independent complete final inventory are NOT YET OBSERVED here. A passing local test or a prior-SHA CI run must not be substituted for final-SHA release evidence.
+
+## Start and safe cleanup
+
+Live branch at Mission 32 start was `arena/9d8f5568-drillai`, local/remote HEAD `b7b5075fa0a212c2f06767673654a8f0e44d935b`; observed `origin/main` was `bfa066b28e0071880cb9191a4f1d47fdaa143e04`. Mission 31 post-push observation: https://github.com/asgareyvazi/DrillAI/issues/1#issuecomment-7453384017 . It documented 28 protected records, 24 inherited untracked browser artifacts, zero additional untracked paths, and 169 ignored files.
+
+Those 169 ignored files were individually compared against the Mission 31 precommit, cache-comparison and post-push inventories; Python bytecode magic or Ruff cache signatures and path ownership were checked. Exactly those 169 identified Mission 31-generated cache files were removed. Unknown files and 24 inherited artifacts were not removed. The 28 protected records and 24 inherited files matched path, SHA-256, size and mode before and immediately after cleanup. See [initial inventory](mission32-evidence/start-inventory.json) and [cleanup record](mission32-evidence/cache-cleanup.json). Tests and browser builds were directed into `/tmp` or an isolated Git-archive clone. A subsequent seven newly generated Ruff cache files were individually verified and removed; [record](mission32-evidence/mission32-ruff-cleanup.json). Before staging, a fresh live-ref and complete inventory check verified all 28 protected records and 24 inherited files by SHA-256, size and mode and found zero ignored paths ([record](mission32-evidence/precommit-inventory.json)). Temporary evidence outside the checkout is not itself durable release evidence.
+
+## Local verification and remaining gates
+
+- Pre-fix CP150 ambiguity reproduced; corrected two-well test passed twice locally, once after integration. Both attempts retained under [evidence](mission32-evidence/). Mission 31's attempt 1 versus attempt 2 difference is unexplained.
+- Focused synthetic circulation tests passed, including the scoped scenario and one real PostgreSQL competing revision case. One browser pilot passed after two retained setup/locator failures. Frontend 432 unit tests, typecheck, lint and build passed in the isolated clone; build emitted a bundle-size warning. These are not full A–E journeys.
+- An initial focused backend regression attempt failed its generated engine-roadmap consistency guard; the generated table was updated. The first full backend attempt failed the README test-file-count guard; after updating the README, that guard passed in a targeted rerun. The full default SQLite rerun passed 2,040 and skipped 18 PostgreSQL cases ([log](mission32-evidence/backend-final-rerun.txt)). It began before final source-state hardening and test adjustments, which were separately checked against SQLite and PostgreSQL, so it is not a full exact-final-tree verification. PostgreSQL breadth, Windows and exact-SHA CI remain unobserved unless separately recorded.
+- Last observed deployed CP135 remains failed on the unchanged required per-stratum 0.90 critical exact gate. No independent holdout or deployed repair was run in this increment.
+
+## Mandatory independent post-push check (open)
+
+Record exact commit and remote branch tip, protected `origin/main`, `git status --porcelain`, every untracked and ignored path with SHA-256/size/mode and classification, all 28 protected records and 24 inherited artifacts against the initial evidence, all worktrees and process state, exact-SHA CI run IDs/jobs/attempts, and any anomalies. Do not delete unknown files, alter protected records, or infer passing CI. The release remains NOT_ACCEPTED even if unrelated jobs pass while CP135 and the full engineering acceptance remain unmet.

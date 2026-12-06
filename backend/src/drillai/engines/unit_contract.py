@@ -165,6 +165,15 @@ _OUTPUT_FIELD_UNITS: dict[str, dict[str, UnitSpec]] = {
         **_units("s", "time_to_kill_si"),
         **_units("Pa", "schedule[].pressure_si"),
     },
+    "hydraulics.concentric_circulation": {
+        **_units("m", "intervals[].from_md_si", "intervals[].to_md_si", "pressure_profile[].md_si", "pressure_profile[].tvd_si"),
+        **_units("m/s", "intervals[].pipe_velocity_si", "intervals[].annular_velocity_si", "nozzle_velocity_si"),
+        **_units("1", "intervals[].pipe_reynolds", "intervals[].annular_reynolds_screen", semantic="ratio"),
+        **_units("Pa/m", "intervals[].pipe_gradient_si", "intervals[].annular_gradient_si"),
+        **_units("Pa", "intervals[].pipe_loss_si", "intervals[].annular_loss_si", "pressure_profile[].hydrostatic_si", "pressure_profile[].annular_friction_si", "pressure_profile[].annular_pressure_si", "pipe_loss_si", "annular_loss_si", "bit_loss_si", "surface_loss_si", "circulation_pressure_si"),
+        **_units("kg/m3", "pressure_profile[].ecd_si", "bit_ecd_si"),
+        **_units("W", "bit_power_si"),
+    },
     "wellbore.multi_annulus_capacity": {
         **_units("m", "annulus_segments[].from_depth_si", "annulus_segments[].to_depth_si", "annulus_segments[].inner_od_si", "annulus_segments[].outer_bore_si", "components[].from_depth_si", "components[].to_depth_si", "cement_stages[].from_depth_si", "cement_stages[].to_depth_si"),
         **_units("m2", "annulus_segments[].capacity_si", "components[].internal_capacity_si", "components[].external_area_si", "components[].wall_area_si"),

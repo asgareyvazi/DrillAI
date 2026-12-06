@@ -1299,8 +1299,18 @@ test('creates scoped synthetic daily reports, versioned programs and controlled 
       await expect(page.getByText(saved.version.id, { exact: false })).toBeVisible()
       const revisionRun = waitForApiResponse(page, 'POST', `/api/v1/well-architectures/${saved.artifact.id}/revisions/${saved.version.id}/calculate`)
       await page.getByRole('button', { name: 'Calculate saved revision' }).click()
-      expect((await revisionRun).status()).toBe(201)
-      await expect(page.getByText('Saved run', { exact: false })).toBeVisible()
+      const revisionResponseRun = await revisionRun
+      expect(revisionResponseRun.status()).toBe(201)
+      const revisionRunBody = await revisionResponseRun.json() as { engine_run_id: string }
+      await expect(page.getByRole('region', { name: 'Saved architecture calculation result', exact: true }).getByText(`Saved run: ${revisionRunBody.engine_run_id}`, { exact: true })).toBeVisible()
+      // A page reload discards the live mutation; select the same saved architecture and
+      // verify the exact identifier in its persisted revision-run list.
+      await page.reload()
+      await page.getByLabel('Wellbore').selectOption(fixture.wellbore_id)
+      await expect(page.getByRole('option', { name: 'Synthetic linked architecture · v1' })).toBeAttached()
+      page.once('dialog', (dialog) => dialog.accept())
+      await page.getByRole('combobox', { name: 'Architecture', exact: true }).selectOption(saved.artifact.id)
+      await expect(page.getByRole('region', { name: 'Saved architecture revision runs', exact: true })).toContainText(revisionRunBody.engine_run_id)
       const changedMaster = await request.patch(`/api/v1/wellbores/${fixture.wellbore_id}/sections/${masterSection.id}`, {
         headers: { 'X-Dev-Roles': 'engineer' }, data: { hole_diameter_si: 0.225 },
       })
