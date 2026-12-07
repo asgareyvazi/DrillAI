@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from drillai.core.errors import ValidationFailed
-from drillai.security.actions import ActionLevel
+from drillai.core.ports import ActionLevel
 
 __all__ = [
     "AgentSpec",

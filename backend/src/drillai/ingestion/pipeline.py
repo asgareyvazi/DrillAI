@@ -43,6 +43,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from drillai.core.clock import ensure_utc, parse_iso_datetime_utc, utc_now
 from drillai.core.errors import ExtractionFailed, IngestionError, UnsupportedFormat, ValidationFailed
 from drillai.core.logging import get_logger
+from drillai.core.ports import get_tracing_port
 from drillai.db.models import (
     Document,
     DocumentChunk,
@@ -60,7 +61,6 @@ from drillai.ingestion.extractors import ExtractedRecordDraft, extract, extracto
 from drillai.ingestion.ocr import OcrProvider
 from drillai.ingestion.parsers import ParsedDocument, guess_doc_type, parse_bytes
 from drillai.ingestion.storage import BlobStore, compute_sha256
-from drillai.observability.tracing import get_metrics, get_tracer
 
 logger = get_logger(__name__)
 
@@ -349,8 +349,8 @@ class IngestionPipeline:
         if period_start is not None and period_end is not None and period_end < period_start:
             raise ValidationFailed("period_end must not precede period_start")
 
-        tracer = get_tracer()
-        metrics = get_metrics()
+        tracer = get_tracing_port()
+        metrics = tracer.metrics()
         effective_trace_id = trace_id
         try:
             with tracer.span(

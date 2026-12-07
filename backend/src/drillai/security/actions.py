@@ -34,7 +34,7 @@ import enum
 import fnmatch
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from drillai.core.errors import ApprovalRequired, PermissionDenied
 
@@ -51,17 +51,20 @@ __all__ = [
 ]
 
 
-class ActionLevel(enum.StrEnum):
-    OBSERVE = "L0"
-    ADVISE = "L1"
-    DRAFT = "L2"
-    PROPOSE = "L3"
-    EXECUTE_WITH_APPROVAL = "L4"
-    AUTHORIZED_AUTOMATION = "L5"
+if TYPE_CHECKING:
+    class ActionLevel(enum.StrEnum):
+        OBSERVE = "L0"
+        ADVISE = "L1"
+        DRAFT = "L2"
+        PROPOSE = "L3"
+        EXECUTE_WITH_APPROVAL = "L4"
+        AUTHORIZED_AUTOMATION = "L5"
 
-    @property
-    def rank(self) -> int:
-        return int(self.value[1:])
+        @property
+        def rank(self) -> int:
+            return int(self.value[1:])
+else:
+    from drillai.core.ports import ActionLevel
 
 
 ACTION_LEVEL_DESCRIPTIONS: dict[ActionLevel, str] = {

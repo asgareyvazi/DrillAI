@@ -59,6 +59,34 @@ _COMPILED_ROUTER_ROUTES: dict[tuple[str, bool], list[Any]] = {}
 _CACHED_WARMED_CATALOGUES: dict[str, int] | None = None
 
 
+def _install_core_ports() -> None:
+    """Connect reusable core ports to the platform's real tracing and authorization services."""
+    from drillai.core.ports import ActionLevel, set_authorization_port, set_tracing_port
+    from drillai.observability.tracing import current_trace, get_metrics, get_tracer
+    from drillai.security.actions import ActionLevel as SecurityActionLevel
+    from drillai.security.actions import authorize, register_action
+
+    class RuntimeTracingPort:
+        def span(self, name: str, *, kind: str = "internal", attributes: dict[str, Any] | None = None) -> Any:
+            return get_tracer().span(name, kind=kind, attributes=attributes)
+
+        def metrics(self) -> Any:
+            return get_metrics()
+
+        def current_trace(self) -> Any:
+            return current_trace()
+
+    class RuntimeAuthorizationPort:
+        def authorize(self, principal: Any, action_key: str, **kwargs: Any) -> Any:
+            return ActionLevel(authorize(principal, action_key, **kwargs).value)
+
+        def register_action(self, key: str, level: Any, description: str, **kwargs: Any) -> Any:
+            return register_action(key, SecurityActionLevel(level.value), description, **kwargs)
+
+    set_tracing_port(RuntimeTracingPort())
+    set_authorization_port(RuntimeAuthorizationPort())
+
+
 def _warm_registries() -> dict[str, int]:
     """Import the registries that every request may need, and report what got loaded.
 
@@ -67,6 +95,7 @@ def _warm_registries() -> dict[str, int]:
     user rather than as a startup failure.
     """
     global _CACHED_WARMED_CATALOGUES
+    _install_core_ports()
     if _CACHED_WARMED_CATALOGUES is not None:
         return dict(_CACHED_WARMED_CATALOGUES)
     from drillai.ai.agents import agent_catalogue, install_default_agents

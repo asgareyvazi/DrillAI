@@ -31,7 +31,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from drillai.core.clock import UTC
 from drillai.core.errors import ModelNotConfigured, ProviderError, ProviderUnavailable
 from drillai.core.logging import get_logger
-from drillai.observability.tracing import gen_ai_attributes, get_tracer
+from drillai.core.ports import gen_ai_attributes, get_tracing_port
 
 logger = get_logger(__name__)
 
@@ -442,7 +442,7 @@ class OpenAICompatibleProvider(LLMProvider):
         if request.response_schema:
             payload["response_format"] = {"type": "json_schema", "json_schema": request.response_schema}
 
-        tracer = get_tracer()
+        tracer = get_tracing_port()
         with tracer.span(
             "gen_ai.chat",
             kind="client",

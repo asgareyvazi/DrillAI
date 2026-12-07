@@ -35,6 +35,7 @@ from drillai.ai.providers import (
 )
 from drillai.core.errors import ConfigurationError, ModelNotConfigured, ProviderError
 from drillai.core.logging import get_logger, log_context
+from drillai.core.ports import get_tracing_port
 from drillai.db.models import LlmCall
 
 logger = get_logger(__name__)
@@ -288,9 +289,7 @@ class LlmRouter:
         agent_run_id: str | None,
         workflow_run_id: str | None,
     ) -> None:
-        from drillai.observability.tracing import current_trace
-
-        trace = current_trace()
+        trace = get_tracing_port().current_trace()
         prompt_text = "\n\n".join(f"{message.role}: {message.content}" for message in request.messages)
         row = LlmCall(
             org_id=org_id,

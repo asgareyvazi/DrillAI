@@ -34,8 +34,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from drillai.core.clock import UTC
 from drillai.core.errors import NodeTimeout, PermissionDenied, ValidationFailed
 from drillai.core.logging import get_logger
-from drillai.observability.tracing import gen_ai_attributes, get_tracer
-from drillai.security.actions import ActionLevel, Principal, authorize, register_action
+from drillai.core.ports import (
+    ActionLevel,
+    PrincipalPort,
+    gen_ai_attributes,
+    get_authorization_port,
+    get_tracing_port,
+)
 
 logger = get_logger(__name__)
 
@@ -98,7 +103,7 @@ class ToolContext:
 
     session: AsyncSession
     org_id: str
-    principal: Principal
+    principal: PrincipalPort
     project_id: str | None = None
     well_id: str | None = None
     wellbore_id: str | None = None
@@ -136,7 +141,7 @@ def register_tool(spec: ToolSpec, executor: ToolExecutor, *, replace: bool = Fal
     """
     if spec.key in _TOOLS and not replace:
         raise ValidationFailed(f"tool {spec.key!r} is already registered")
-    register_action(
+    get_authorization_port().register_action(
         f"tool.{spec.key}",
         spec.action_level,
         f"Invoke the {spec.name} tool",
@@ -193,7 +198,7 @@ async def invoke_tool(
 
     # 1. authorization before anything else — including input validation, so an unauthorized
     #    caller cannot probe a tool's schema.
-    level = authorize(
+    level = get_authorization_port().authorize(
         context.principal,
         f"tool.{key}",
         approval_id=context.approval_id,
@@ -237,7 +242,7 @@ async def invoke_tool(
     await context.session.flush()
 
     started = time.perf_counter()
-    tracer = get_tracer()
+    tracer = get_tracing_port()
     with tracer.span(
         f"tool.{spec.key}",
         attributes=gen_ai_attributes(operation="execute_tool", tool_name=spec.key, extra={"action.level": level.value}),
