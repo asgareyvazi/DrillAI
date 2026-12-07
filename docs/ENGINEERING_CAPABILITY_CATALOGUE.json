@@ -35167,6 +35167,7 @@
   "mission32_note": "PARTIAL / NOT_ACCEPTED: narrow Newtonian screening only; catalogue, broad rheology, downstream scenario binding, independent software/field validation and deployed OCR acceptance remain open.",
   "mission33_note": "PARTIAL / NOT_ACCEPTED: user-declared unverified equipment items can be revision-pinned to each ordered straight-bore component; scenario staleness includes those revisions. This is not a verified catalogue, a complete BHA, or qualified full-well hydraulics.",
   "mission34_note": "PARTIAL / NOT_ACCEPTED: well-scoped declared product-pinned component instances and ordered planned/installed BHA revisions; bounded declared directed topology with exact physical geometry, component and BHA revisions. No authenticated catalogue, verified tool passages, network hydraulics, downstream governed products, or full A–E qualification.",
+  "mission35_note": "PARTIAL / NOT_ACCEPTED: explicit Program revision pins a declared topology, checks its BHA and physical-architecture chain and blocks stale validation/export; Procedure eligibility reuses the Program gate. Historical evidence is not rebound. Full A–E, physics, product provenance and field acceptance remain open.",
   "notes": [
     "Status is deliberately conservative and does not imply independent, field, vendor or customer validation.",
     "Registry metadata is self-declared. The source-linked historical examples are not a complete history audit.",
@@ -35217,7 +35218,7 @@
         "authenticated source documents and ratings",
         "connection qualification",
         "full BHA passage profiles",
-        "downstream controlled design/program/procedure propagation",
+        "complete governed scheduling and lifecycle propagation",
         "field qualification"
       ],
       "persistence": "Artifact and ArtifactVersion; exact product and instance revision snapshots",
@@ -35232,12 +35233,29 @@
         "general bidirectional or looped paths",
         "full well and multi-path model",
         "pressure losses and flow solver",
-        "downstream governed document dependency",
+        "governed schedule and complete rebind workflow",
+        "PostgreSQL/browser chain qualification",
         "engineering validation"
       ],
       "persistence": "Artifact and ArtifactVersion; exact BHA and architecture hashes",
       "status": "PARTIAL",
       "ui": "frontend/src/pages/engineering/FlowTopologyEditor.tsx"
+    },
+    {
+      "api": "/api/v1/engineering-products/{artifact_id}/versions",
+      "id": "program.topology_binding",
+      "missing": [
+        "physical validation and flow solver",
+        "full Well Design scheduling",
+        "atomic architecture and topology rebind UI",
+        "governed complete workflow qualification",
+        "field/vendor validation"
+      ],
+      "persistence": "Program immutable payload pins topology artifact, revision and SHA-256; topology pins BHA and architecture",
+      "source": "backend/src/drillai/engineering/service.py:_topology_snapshot_current",
+      "status": "PARTIAL",
+      "test": "backend/tests/api/test_circulation_design_api.py:test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_sources",
+      "ui": "frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx"
     },
     {
       "id": "anti_collision",

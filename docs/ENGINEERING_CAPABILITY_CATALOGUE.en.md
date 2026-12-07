@@ -51,6 +51,9 @@ Revisioned user-declared equipment records may be pinned to ordered straight-bor
 ## Mission 34 — partial checkpoint
 Well-specific declared product-pinned component instances and ordered planned/installed BHA revisions are saved. A bounded directed graph binds exact physical architecture and BHA, checking component intervals, explicit tool areas, nozzle and annulus references; changed upstream sources make the graph stale. This is not a verified passage network or pressure solver and does not propagate into controlled programs or procedures.
 
+## Mission 35 — bounded governed dependency
+A wellbore-wide architecture-linked Program can create a new revision pinned to an exact declared topology, BHA and transitive component/product chain. Stale chains block validation and controlled export; linked Procedure eligibility checks its Program. This is not a pressure solver, physical qualification, complete schedule or full A–E verification. See the Mission 35 reports.
+
 ## Mission 27 — bounded architecture dependency (PARTIAL)
 
 Draft architecture revisions may bind governed master-section sources to nominal capacity runs and, optionally, to generated program drafts; source changes block current validation/export. The procedure invalidation test uses a synthetic approved fixture, not an approval test. See [Mission 27](mission-reports/MISSION27-REPORT-EN.md). Not a complete engineering chain or field-qualified calculation.

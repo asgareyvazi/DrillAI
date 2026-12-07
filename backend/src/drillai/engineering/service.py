@@ -309,6 +309,8 @@ class EngineeringProductService:
             raise ValidationFailed(
                 "a source-linked program revision cannot silently discard its architecture snapshot"
             )
+        if (current.payload or {}).get("topology_snapshot") and not normalized.get("topology_snapshot"):
+            raise ValidationFailed("a source-linked program revision cannot silently discard its topology snapshot")
         await self._validate_product_scope(artifact.kind, normalized, resolved_scope)
         source_lineage = await self._resolve_source_lineage(normalized, resolved_scope)
         program_link = None
@@ -726,6 +728,37 @@ class EngineeringProductService:
         except (Conflict, NotFound, ValidationFailed, KeyError, TypeError, ValueError):
             return False
 
+    async def _topology_snapshot_current(
+        self, artifact: Artifact, version: ArtifactVersion, *, lock_sources: bool = False
+    ) -> bool:
+        """Check exact, scoped topology and its transitive declared sources; not engineering approval."""
+        from drillai.api.routers.circulation_design import _bha_changes, _source, _topology_payload
+        from drillai.engineering.flow_topology import FlowTopology
+
+        snap = (version.payload or {}).get("topology_snapshot")
+        architecture = (version.payload or {}).get("architecture_snapshot")
+        if not snap or not architecture or not artifact.well_id or not artifact.wellbore_id:
+            return False
+        try:
+            top, rev = await _source(self.session, self.org_id, snap["artifact_id"], snap["revision_id"], lock=lock_sources)
+            if (top.kind != "flow_topology" or top.well_id != artifact.well_id
+                or top.wellbore_id != artifact.wellbore_id or top.project_id != artifact.project_id
+                or top.status != "draft" or rev.state != "draft" or rev.version != top.current_version
+                or rev.content_hash != snap["content_hash"]):
+                return False
+            spec = FlowTopology.model_validate(rev.payload["topology"])
+            if (spec.architecture.artifact_id != architecture["artifact_id"]
+                or spec.architecture.revision_id != architecture["version_id"]
+                or rev.payload["architecture_hash"] != architecture["version_hash"]):
+                return False
+            if lock_sources:
+                # Revalidate while holding locks on the exact architecture, BHA, components and products.
+                candidate = await _topology_payload(self.session, self.org_id, artifact.well_id, artifact.wellbore_id, spec)
+                return candidate == rev.payload
+            return not await _bha_changes(self.session, self.org_id, top, rev)
+        except (Conflict, NotFound, ValidationFailed, KeyError, TypeError, ValueError):
+            return False
+
     async def _engine_validation_data(
         self,
         artifact: Artifact,
@@ -760,6 +793,12 @@ class EngineeringProductService:
                         "details": {},
                     }
                 )
+        if (version.payload or {}).get("topology_snapshot"):
+            current_topology = await self._topology_snapshot_current(artifact, version, lock_sources=lock_sources)
+            snapshots.append({"id": "topology_snapshot", "status": "current" if current_topology else "stale"})
+            if not current_topology:
+                findings.append({"rule_key": "topology_snapshot_stale", "severity": "error",
+                    "message": "The declared topology or its architecture, BHA, components or equipment sources changed; bind a fresh topology in a new program revision.", "details": {}})
         if (version.payload or {}).get("design_snapshot"):
             current = await self._well_design_snapshot_current(artifact, version)
             snapshots.append({"id": "well_design_snapshot", "status": "current" if current else "stale"})
@@ -1685,6 +1724,7 @@ class EngineeringProductService:
                 "well_design_snapshot_stale",
                 "well_design_evidence_incomplete",
                 "architecture_snapshot_stale",
+                "topology_snapshot_stale",
             }
             if any(finding.get("rule_key") in stale for finding in findings):
                 return None
@@ -1711,6 +1751,17 @@ class EngineeringProductService:
             )
         if architecture_snapshot and not snapshot:
             raise ValidationFailed("architecture capacity basis requires a well-design snapshot")
+        topology_snapshot = payload.get("topology_snapshot")
+        if topology_snapshot:
+            if not architecture_snapshot or not scope.wellbore_id or scope.section_id is not None:
+                raise ValidationFailed("a topology binding requires the wellbore-wide architecture-linked design")
+            # Validate the client-supplied exact hash and current scoped chain before persisting.
+            from types import SimpleNamespace
+            candidate = SimpleNamespace(payload=payload)
+            scoped = SimpleNamespace(well_id=scope.well_id, wellbore_id=scope.wellbore_id, project_id=scope.project_id)
+            if not await self._topology_snapshot_current(scoped, candidate, lock_sources=True):
+                raise Conflict("topology binding is stale, invalid or outside the linked architecture and wellbore")
+
         if snapshot and (scope.wellbore_id != snapshot.get("wellbore_id") or scope.section_id is not None):
             raise ValidationFailed("a well-design snapshot requires the matching wellbore-wide program scope")
         allowed_sources: set[int] = set()

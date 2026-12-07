@@ -534,8 +534,10 @@ async def test_bha_planned_instances_revision_scope_and_dependency_changes(clien
 
 
 async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_sources(client, db):
-    _, well, bore, _ = await _create_well(client, name="Topology well")
+    _, well, bore, section = await _create_well(client, name="Topology well")
     auth = headers("engineer")
+    update = await client.patch(f"/api/v1/wellbores/{bore}/sections/{section}", headers=headers("well_manager"), json={"planned_top_md_si": 0, "planned_bottom_md_si": 30, "hole_diameter_si": 0.3})
+    assert update.status_code == 200, update.text
 
     def ref(x):
         return {"artifact_id": x["artifact"]["id"], "revision_id": x["version"]["id"]}
@@ -601,7 +603,7 @@ async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_s
     arch_response = await client.post(
         f"/api/v1/wells/{well}/well-architectures",
         headers=auth,
-        json={"title": "Physical", "wellbore_id": bore, "physical_inputs": physical, "section_links": []},
+        json={"title": "Physical", "wellbore_id": bore, "physical_inputs": physical, "section_links": [{"element_index": 0, "section_id": section, "kind": "hole"}]},
     )
     assert arch_response.status_code == 201, arch_response.text
     arch = arch_response.json()
@@ -658,6 +660,38 @@ async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_s
     wrong = copy.deepcopy(topology)
     wrong["edges"].append(edge("cycle", "a20", "bit", "declared_connection", "user-port", 0.001))
     assert (await source("flow_topology", "cycle", wrong)).status_code == 422
+    # Real governed draft binding: exact topology, CAS and transitive product invalidation.
+    run = await client.post(f"/api/v1/well-architectures/{arch['artifact']['id']}/revisions/{arch['version']['id']}/calculate", headers=auth)
+    assert run.status_code == 201, run.text
+    program = await client.post(f"/api/v1/wells/{well}/engineering-products/generate-well-design-draft", headers=auth,
+        json={"title": "Declared topology program", "wellbore_id": bore, "architecture_id": arch["artifact"]["id"], "architecture_run_id": run.json()["engine_run_id"]})
+    assert program.status_code == 201, program.text
+    item = program.json()
+    pid = item["artifact"]["id"]
+    def editable(value):
+        if isinstance(value, list):
+            return [editable(v) for v in value]
+        if isinstance(value, dict):
+            return {k: editable(v) for k, v in value.items() if k not in {"value_si", "canonical_unit", "entered_by", "entered_at"}}
+        return value
+    body = editable(item["version"]["payload"])
+    body["topology_snapshot"] = {"artifact_id": graph["artifact"]["id"], "revision_id": graph["version"]["id"], "content_hash": graph["version"]["content_hash"]}
+    wrong_body = copy.deepcopy(body)
+    wrong_body["topology_snapshot"]["content_hash"] = "0" * 64
+    endpoint = f"/api/v1/engineering-products/{pid}/versions"
+    attempt = {"expected_current_version": 1, "change_reason": "Bind declared topology", "payload": wrong_body}
+    assert (await client.post(endpoint, headers=auth, json=attempt)).status_code == 409
+    attempt["payload"] = body
+    bound = await client.post(endpoint, headers=auth, json=attempt)
+    assert bound.status_code == 201, bound.text
+    pv = bound.json()["version"]["id"]
+    assert (await client.post(endpoint, headers=auth, json=attempt)).status_code == 409
+    removed = copy.deepcopy(body)
+    removed["topology_snapshot"] = None
+    assert (await client.post(endpoint, headers=auth, json={"expected_current_version": 2, "change_reason": "remove", "payload": removed})).status_code == 422
+    validation = await client.post(f"/api/v1/engineering-products/{pid}/versions/{pv}/validate", headers=auth)
+    assert validation.status_code == 200, validation.text
+    assert not any(f["code"] == "topology_snapshot_stale" for f in validation.json()["validation"]["findings"])
     revision = await client.post(
         f"/api/v1/circulation-sources/{bit_product['artifact']['id']}/revisions",
         headers=auth,
@@ -668,6 +702,15 @@ async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_s
         },
     )
     assert revision.status_code == 201
+    detail = await client.get(f"/api/v1/engineering-products/{pid}/versions/{pv}", headers=auth)
+    assert detail.status_code == 200 and detail.json()["topology_current"] is False
+    validation = await client.post(f"/api/v1/engineering-products/{pid}/versions/{pv}/validate", headers=auth)
+    assert validation.status_code == 200, validation.text
+    assert any(f["code"] == "topology_snapshot_stale" for f in validation.json()["validation"]["findings"])
+    blocked_export = await client.get(f"/api/v1/engineering-products/{pid}/versions/{pv}/exports/json", headers=auth)
+    assert blocked_export.status_code == 409, blocked_export.text
+    old = await client.get(f"/api/v1/engineering-products/{pid}/versions/{item['version']['id']}", headers=auth)
+    assert old.status_code == 200 and not old.json()["version"]["payload"].get("topology_snapshot")
     listing = (
         await client.get(
             f"/api/v1/wells/{well}/circulation-sources", params={"wellbore_id": bore}, headers=auth

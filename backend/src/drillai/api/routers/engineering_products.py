@@ -651,6 +651,10 @@ async def get_engineering_product_version(
     approval = history[0] if history else None
     design_current = None
     architecture_current = None
+    topology_current = None
+    if (version.payload or {}).get("topology_snapshot"):
+        await service.verify_revision_integrity(artifact, version)
+        topology_current = await service._topology_snapshot_current(artifact, version)
     if (version.payload or {}).get("architecture_snapshot"):
         architecture_current = await service._architecture_snapshot_current(artifact, version)
     if (version.payload or {}).get("design_snapshot"):
@@ -661,6 +665,7 @@ async def get_engineering_product_version(
         "version": _version_json(version),
         "well_design_current": design_current,
         "architecture_current": architecture_current,
+        "topology_current": topology_current,
         "well_design_missing_basis": missing_design_basis(version.payload or {})
         if design_current is not None
         else [],
@@ -1544,6 +1549,7 @@ async def export_engineering_product(
             "well_design_snapshot_stale",
             "well_design_evidence_incomplete",
             "architecture_snapshot_stale",
+            "topology_snapshot_stale",
         }
         for finding in engine_findings
     ):

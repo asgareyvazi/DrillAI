@@ -1698,6 +1698,7 @@ export interface EngineeringProductVersionDetail {
   version: EngineeringProductVersion
   well_design_current?: boolean | null
   architecture_current?: boolean | null
+  topology_current?: boolean | null
   well_design_missing_basis?: string[]
   linked_program: Record<string, unknown> | null
   linked_program_current_state: EngineeringProductState | 'missing' | 'corrupt' | 'scope_mismatch' | null

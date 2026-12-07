@@ -130,6 +130,11 @@ def render_product_markdown(payload: dict[str, Any]) -> bytes:
                     lines.append(f"  - Target measured depth: {_quantity_text(item['target_md'])}")
         else:
             lines.append("- Not recorded.")
+        if content.get("topology_snapshot"):
+            topology = content["topology_snapshot"]
+            lines.extend(["", "## Declared flow topology", f"- Artifact: `{topology['artifact_id']}`",
+                          f"- Revision: `{topology['revision_id']}`", f"- SHA-256: `{topology['content_hash']}`",
+                          "- This declaration does not establish pressure, flow distribution, source authenticity or field acceptance."])
         lines.extend(["", "## Design basis"])
         for item in content.get("design_basis") or []:
             lines.append(f"- **{item.get('topic')}** ({item.get('basis')}): {item.get('statement')}")

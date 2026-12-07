@@ -260,6 +260,14 @@ class SourceReconciliationRecord(_ProductModel):
     master_json: str = Field(min_length=2, max_length=12000)
 
 
+class TopologySnapshot(_ProductModel):
+    """Exact declared topology; its hash is not source authentication."""
+
+    artifact_id: str = Field(min_length=1, max_length=64)
+    revision_id: str = Field(min_length=1, max_length=64)
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class DrillingProgramPayload(_ProductModel):
     """Versioned structured drilling-program content; an empty model is a draft, not an approved plan."""
 
@@ -267,6 +275,7 @@ class DrillingProgramPayload(_ProductModel):
     source_reconciliations: list[SourceReconciliationRecord] = Field(default_factory=list, max_length=500)
     design_snapshot: WellDesignSnapshot | None = None
     architecture_snapshot: ArchitectureRunSnapshot | None = None
+    topology_snapshot: TopologySnapshot | None = None
     objectives: list[ProgramObjective] = Field(default_factory=list, max_length=100)
     design_basis: list[BasisStatement] = Field(default_factory=list, max_length=200)
     sections: list[ProgramSection] = Field(default_factory=list, max_length=100)

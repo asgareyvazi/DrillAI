@@ -1204,7 +1204,7 @@ function RevisionComparison({ selected, versions }: { selected: EngineeringProdu
     add(tr('Approval state', 'وضعیت تأیید'), other.state, selected.state)
     add(tr('Purpose', 'هدف'), other.payload.purpose, selected.payload.purpose)
     add(tr('Objectives', 'اهداف'), rows(other.payload.objectives).map((x) => x.statement), rows(selected.payload.objectives).map((x) => x.statement))
-    add(tr('Design / architecture sources', 'منابع طراحی / ساختار'), [other.payload.design_snapshot, other.payload.architecture_snapshot], [selected.payload.design_snapshot, selected.payload.architecture_snapshot])
+    add(tr('Design / architecture sources', 'منابع طراحی / ساختار'), [other.payload.design_snapshot, other.payload.architecture_snapshot, other.payload.topology_snapshot], [selected.payload.design_snapshot, selected.payload.architecture_snapshot, selected.payload.topology_snapshot])
     add(tr('Calculations', 'محاسبات'), other.engine_run_ids, selected.engine_run_ids)
     add(tr('Design basis', 'مبنای طراحی'), other.payload.design_basis, selected.payload.design_basis)
     add(tr('Assumptions', 'فرض‌ها'), other.payload.assumptions, selected.payload.assumptions)
@@ -1226,6 +1226,34 @@ function RevisionComparison({ selected, versions }: { selected: EngineeringProdu
   return <div className="mt-3 space-y-2 text-xs"><Field label={tr('Compare with revision', 'مقایسه با نسخه')}><select className={CONTROL} value={otherId} onChange={(event) => setOtherId(event.target.value)}><option value="">{tr('Select an earlier or later revision', 'انتخاب نسخه پیشین یا بعدی')}</option>{versions.filter((v) => v.id !== selected.id).map((v) => <option key={v.id} value={v.id}>v{v.version} · {v.state}</option>)}</select></Field>
     {other && <div className="overflow-x-auto"><table className="w-full text-start"><thead><tr><th>{tr('Engineering item', 'مورد مهندسی')}</th><th>v{other.version}</th><th>v{selected.version}</th></tr></thead><tbody>{changes.map((item) => <tr key={item.label} className="border-t align-top"><th className="p-1 text-start">{item.label}</th><td className="break-words p-1"><bdi>{item.before}</bdi></td><td className="break-words p-1"><bdi>{item.after}</bdi></td></tr>)}</tbody></table>{changes.length === 0 && <p>{tr('No differences in the compared fields.', 'در فیلدهای مقایسه‌شده تفاوتی نیست.')}</p>}<p>{tr('Review the complete revisions and source records; this comparison is not engineering approval.', 'نسخه‌های کامل و منابع را بررسی کنید؛ این مقایسه تأیید مهندسی نیست.')}</p></div>}
   </div>
+}
+
+function TopologyBinding({ wellId, artifact, version, onSaved }: { wellId: string; artifact: EngineeringProductArtifact; version: EngineeringProductVersion; onSaved: (versionId: string) => Promise<void> }) {
+  const { locale } = useI18n()
+  const tr = (en: string, fa: string) => locale === 'fa' ? fa : en
+  const [selected, setSelected] = useState('')
+  const [reason, setReason] = useState('')
+  const sources = useQuery({ queryKey: ['circulation-sources', wellId, artifact.wellbore_id], queryFn: ({ signal }) => drillingApi.listCirculationSources(wellId, artifact.wellbore_id!, signal), enabled: Boolean(artifact.wellbore_id) })
+  const architecture = row(version.payload.architecture_snapshot)
+  const options = (sources.data?.items ?? []).filter(x => x.artifact.kind === 'flow_topology' && row(row(x.version.payload.topology).architecture).revision_id === architecture.version_id)
+  const editable = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(editable)
+    if (!isRecord(value)) return value
+    return Object.fromEntries(Object.entries(value).filter(([key]) => !['value_si', 'canonical_unit', 'entered_by', 'entered_at'].includes(key)).map(([key, item]) => [key, editable(item)]))
+  }
+  const save = useMutation({ mutationFn: () => {
+    const source = options.find(x => x.artifact.id === selected)
+    if (!source || source.changed_sources?.length || !reason.trim()) throw new Error(tr('Select a current topology and enter a revision reason.', 'توپولوژی جاری و دلیل نسخه را وارد کنید.'))
+    return drillingApi.reviseEngineeringProduct(artifact.id, { expected_current_version: version.version, change_reason: reason.trim(), payload: { ...row(editable(version.payload)), topology_snapshot: { artifact_id: source.artifact.id, revision_id: source.version.id, content_hash: source.version.content_hash } } }, globalThis.crypto?.randomUUID?.() ?? `topology-${Date.now()}`)
+  }, onSuccess: async result => onSaved(result.version.id) })
+  return <Card title={tr('Bind declared BHA and flow topology', 'پیوند مجموعه چاه‌پیمایی و توپولوژی جریان اظهاری')}>
+    <p className="text-xs">{tr('Creates a new Program revision pinned to the selected topology and its BHA chain. No passage, pressure, source authenticity or field acceptance is established.', 'نسخه جدید برنامه به توپولوژی و زنجیره مجموعه سنجاق می‌شود. مسیر، فشار، اصالت منبع یا پذیرش میدانی اثبات نمی‌شود.')}</p>
+    {version.payload.topology_snapshot ? <Json value={version.payload.topology_snapshot} /> : <p>{tr('No topology bound.', 'توپولوژی پیوند نشده است.')}</p>}
+    <Field label={tr('Current topology for this architecture', 'توپولوژی جاری این ساختار')}><select className={CONTROL} value={selected} onChange={e => setSelected(e.target.value)}><option value="">{tr('Select', 'انتخاب')}</option>{options.map(x => <option value={x.artifact.id} key={x.artifact.id} disabled={Boolean(x.changed_sources?.length)}>{x.artifact.title} · v{x.version.version} · {x.version.id}{x.changed_sources?.length ? ` · ${tr('stale', 'قدیمی')}` : ''}</option>)}</select></Field>
+    <Field label={tr('Reason for new Program revision', 'دلیل نسخه جدید برنامه')}><input className={CONTROL} value={reason} onChange={e => setReason(e.target.value)} /></Field>
+    <Button disabled={!selected || !reason.trim() || save.isPending} onClick={() => save.mutate()}>{tr('Bind in new revision', 'پیوند در نسخه جدید')}</Button>
+    {sources.error && <ErrorState error={sources.error} onRetry={() => void sources.refetch()} />}{save.error && <ErrorState error={save.error} />}
+  </Card>
 }
 
 export default function ProgramsProceduresWorkspace() {
@@ -1489,6 +1517,8 @@ export default function ProgramsProceduresWorkspace() {
                   {(versions.data?.items.length ?? 0) > 1 && <RevisionComparison key={selectedVersion.id} selected={selectedVersion} versions={versions.data?.items ?? []} />}
                 </Card>
                 {selectedArtifact.kind === 'program' && <SourceConflictDecisions key={selectedVersion.id} artifactId={selectedArtifact.id} wellboreId={selectedArtifact.wellbore_id} version={selectedVersion} current={isCurrentVersion} onSaved={async versionId => { setSelectedVersionId(versionId); await refresh(selectedArtifact.id, versionId) }} />}
+                {selectedArtifact.kind === 'program' && isCurrentVersion && !['archived', 'in_review'].includes(selectedVersion.state) && Boolean(selectedVersion.payload.architecture_snapshot) && <TopologyBinding key={`topology-binding-${selectedVersion.id}`} wellId={wellId} artifact={selectedArtifact} version={selectedVersion} onSaved={async versionId => { setSelectedVersionId(versionId); await refresh(selectedArtifact.id, versionId) }} />}
+                {detail.data?.topology_current != null && <p role="status" className="text-sm">{detail.data.topology_current ? (locale === 'fa' ? 'زنجیره توپولوژی جاری است؛ صحت فیزیکی تأیید نشده است.' : 'Topology source chain is current; physical validity is not verified.') : (locale === 'fa' ? 'زنجیره توپولوژی قدیمی است؛ بررسی و خروجی مسدود می‌شود.' : 'Topology source chain is stale; review and export are blocked.')}</p>}
                 <WellDesignSnapshotView version={selectedVersion} />
                 {selectedVersion.engine_run_ids.length > 0 && <CapacityScenarioResults artifactId={selectedArtifact.id} version={selectedVersion} />}
                 <Card title={t('engineeringProducts.structuredPayload')}><Json value={selectedVersion.payload} /></Card>
