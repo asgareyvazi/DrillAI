@@ -1,15 +1,15 @@
 /**
  * Route table.
  *
- * One list drives both `<Routes>` and the sidebar (see `NAV_ITEMS`), so a page cannot be reachable
- * without appearing in navigation. Every route is wrapped in an error boundary so a rendering
- * failure inside one workspace does not blank the application.
+ * The standalone assistant is the first-run product for DrillAI v1. The legacy well-engineering
+ * platform routes remain available for review, but the Windows launcher opens the assistant.
  */
 
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { AppShell } from './components/layout/AppShell'
 import { Button, ErrorState } from './components/common'
+import AssistantWorkspace from './pages/assistant/AssistantWorkspace'
 import WellList from './pages/wells/WellList'
 import MasterDataWorkspace from './pages/master-data/MasterDataWorkspace'
 import WellCockpit from './pages/wells/WellCockpit'
@@ -40,15 +40,13 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    // Surfaced in the browser console for a developer; the user sees a recoverable panel rather
-    // than a blank screen. No engineering value is inferred from a failed render.
     console.error('workspace render failed', error, info.componentStack)
   }
 
   render() {
     if (this.state.error) {
       return (
-        <div className="space-y-3">
+        <div className="space-y-3 p-4">
           <ErrorState error={this.state.error} />
           <Button onClick={() => this.setState({ error: null })}>Try again</Button>
         </div>
@@ -58,34 +56,25 @@ class PageErrorBoundary extends Component<{ children: ReactNode }, { error: Erro
   }
 }
 
-/**
- * A page whose whole subject is one well.
- *
- * The key is the well, so a change of context in the URL *replaces* the page instead of re-rendering
- * it. Without that, everything a page holds in its own state survives the change — the section that
- * was selected, the report that was generated, the advisor answer that was read — and the next well's
- * screen shows the previous well's engineering as if it belonged to it. The rule this states is the
- * one a reader would assume: a page is about exactly the well in its URL, and nothing about another
- * well can be on it.
- *
- * The error boundary is inside the key too, so a well whose page failed does not stay failed after the
- * reader moves to another well.
- */
 function WellScoped({ children }: { children: ReactNode }) {
   const { wellId } = useParams<{ wellId: string }>()
   const { pathname } = useLocation()
-  // The path is the key: a different well, or a different workspace within the same well, is a
-  // different subject. Search parameters are deliberately *not* part of it — `?document=`, `?tab=` and
-  // the rest are navigations *within* one page, and remounting for those would discard the reader's
-  // work and their scroll position for no reason.
   return <PageErrorBoundary key={`${wellId}${pathname}`}>{children}</PageErrorBoundary>
 }
 
 export function App() {
   return (
     <Routes>
+      <Route index element={<Navigate to="/assistant" replace />} />
+      <Route
+        path="/assistant"
+        element={
+          <PageErrorBoundary>
+            <AssistantWorkspace />
+          </PageErrorBoundary>
+        }
+      />
       <Route element={<AppShell />}>
-        <Route index element={<Navigate to="/wells" replace />} />
         <Route
           path="/login"
           element={
