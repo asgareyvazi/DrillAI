@@ -78,6 +78,7 @@ class Unknown(BaseModel):
         "conflicting_sources",
         "requires_operational_data",
         "engine_unavailable",
+        "unsupported_claim",
     ]
 
 

@@ -127,7 +127,7 @@ def _text_from_parsed(parsed: object | None) -> str:
     return "\n".join(page.text for page in getattr(parsed, "pages", []))
 
 
-async def _organization_id(session: AsyncSession) -> str:
+async def corpus_org_id(session: AsyncSession) -> str:
     configured = session.info.get("drillai_assistant_org_id")
     if isinstance(configured, str) and configured:
         return configured
@@ -188,7 +188,7 @@ async def ingest_file(
     source_path = Path(path)
     data = await asyncio.to_thread(source_path.read_bytes)
     digest = compute_sha256(data)
-    org_id = await _organization_id(session)
+    org_id = await corpus_org_id(session)
     existing = (
         await session.execute(
             select(Document).where(
@@ -289,7 +289,7 @@ async def ingest_file(
 
 
 async def list_corpus(session: AsyncSession, corpus_id: str) -> list[DocumentSummary]:
-    org_id = await _organization_id(session)
+    org_id = await corpus_org_id(session)
     rows = await session.execute(
         select(Document, func.count(DocumentChunk.id))
         .outerjoin(DocumentChunk, DocumentChunk.document_id == Document.id)
@@ -320,7 +320,7 @@ async def list_corpus(session: AsyncSession, corpus_id: str) -> list[DocumentSum
 
 async def remove_document(session: AsyncSession, document_id: str) -> bool:
     """Remove a locally ingested document and its retrieval chunks."""
-    org_id = await _organization_id(session)
+    org_id = await corpus_org_id(session)
     document = (
         await session.execute(
             select(Document).where(
