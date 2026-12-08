@@ -1,0 +1,4 @@
+Synthetic drilling equipment standard
+5.3.1 The pressure rating shall be at least 5,000 psi.
+5.3.2 The temperature limit shall not exceed 120 deg C.
+5.3.3 The inspection interval shall be recorded.

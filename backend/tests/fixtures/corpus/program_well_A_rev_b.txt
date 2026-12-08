@@ -1,0 +1,3 @@
+Synthetic Drilling Program - Well Alpha, Rev B
+12 1/4 in hole section mud weight is 11.2 ppg.
+This revision intentionally conflicts with synthetic Revision A.
