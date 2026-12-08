@@ -1,0 +1,93 @@
+# Focused baseline workflow for the standalone DrillAI MVP workstream.
+#
+# The existing certification workflow (ci.yml) belongs to the pre-existing platform and is
+# intentionally left unchanged (frozen). This workflow establishes the Python 3.11 backend-test
+# baseline only: no frontend, Docker, E2E or pilot gates.
+#
+# It never writes to the repository, never uses a secret, and never turns a failing test into a
+# passing one. A red run is baseline evidence, not a reason to edit tests.
+
+name: DrillAI MVP baseline
+
+on:
+  push:
+    branches:
+      - 'arena/drillai-*'
+  pull_request:
+    branches:
+      - arena/9d8f5568-drillai
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drillai-mvp-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-tests:
+    name: Python 3.11 existing backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the commit under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Provenance
+        run: |
+          echo "commit:  $(git rev-parse HEAD)"
+          echo "subject: $(git log -1 --oneline)"
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Record interpreter version
+        run: |
+          python --version
+          python -m pip --version
+
+      - name: Install the existing backend and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e 'backend[dev,ocr]'
+
+      # No extra -q: pyproject.toml already sets it, and a second one hides the summary line.
+      # -rfE lists every failing and erroring node ID at the end of the log.
+      - name: Run the existing backend test suite
+        working-directory: backend
+        env:
+          # PostgreSQL-marked tests stay in the repo but are skipped in this first baseline.
+          DRILLAI_TEST_POSTGRES: '0'
+        run: |
+          set -o pipefail
+          python -m pytest -rfE 2>&1 | tee "$RUNNER_TEMP/backend-tests.log"
+
+      - name: Write the pytest summary to the run summary
+        if: ${{ always() }}
+        run: |
+          log="$RUNNER_TEMP/backend-tests.log"
+          {
+            echo '### Backend tests (Python 3.11, DRILLAI_TEST_POSTGRES=0)'
+            echo '```'
+            if [ -f "$log" ]; then
+              grep -E '^(FAILED|ERROR) ' "$log" || true
+              tail -n 1 "$log"
+            else
+              echo 'pytest did not run (see the install step).'
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the backend test log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drillai-mvp-backend-tests-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/backend-tests.log
+          if-no-files-found: ignore
+          retention-days: 30
