@@ -1,7 +1,7 @@
 {
   "version": 1,
   "backend": {
-    "collected": 2060,
+    "collected": 2085,
     "postgres_files": 15,
     "postgres": [
       "tests/api/test_circulation_design_api.py::test_postgres_competing_fluid_revisions_have_one_winner",
@@ -24,17 +24,17 @@
       "tests/workflow/test_notification_worker.py::test_competing_notification_worker_claims_skip_locked_rows_on_postgres"
     ],
     "default": {
-      "passed": 2042,
+      "passed": 2067,
       "skipped": 18,
       "deselected": 0
     },
     "linux": {
-      "passed": 2060,
+      "passed": 2085,
       "skipped": 0,
       "deselected": 0
     },
     "windows": {
-      "passed": 2041,
+      "passed": 2066,
       "skipped": 1,
       "deselected": 18,
       "expected_skip_path": "tests/ingestion/test_ocr.py",

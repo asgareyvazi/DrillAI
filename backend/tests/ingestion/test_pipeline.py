@@ -1362,7 +1362,26 @@ async def test_scanned_document_records_ocr_requirement(session, context):
     assert outcome.job.status == "partial"
 
 
+def _require_ocr_extra() -> None:
+    import importlib.util
+
+    if importlib.util.find_spec("pypdfium2") is None:
+        raise AssertionError("requires the ocr extra: pip install -e 'backend[dev,ocr]'")
+
+
+def test_ocr_extra_precondition_has_actionable_install_message(monkeypatch):
+    import importlib.util
+
+    monkeypatch.setattr(importlib.util, "find_spec", lambda _name: None)
+    with pytest.raises(
+        AssertionError,
+        match=r"requires the ocr extra: pip install -e 'backend\[dev,ocr\]'",
+    ):
+        _require_ocr_extra()
+
+
 async def test_ocr_pipeline_persists_applied_state_and_provider_provenance(session, context):
+    _require_ocr_extra()
     from drillai.ingestion.ocr import OcrLine
 
     class ContractProvider:

@@ -1,3 +1,6 @@
+# PDFs are generated binary fixtures; keep their exact bytes and avoid text whitespace diffs.
+*.pdf binary
+
 # Manifest-pinned synthetic text fixtures must retain the same bytes on every platform.
 backend/tests/fixtures/synthetic_ddr_corpus/records/*.csv text eol=lf
 backend/tests/fixtures/synthetic_ddr_corpus/records/*.txt text eol=lf

@@ -72,6 +72,12 @@ _STOPWORDS = {
     "are", "not", "but", "you", "your", "our", "its", "into", "over", "under", "than", "then",
     "what", "which", "when", "where", "how", "why", "does", "did", "done", "been", "being",
 }
+_PERSIAN_STOPWORDS = {
+    "از", "به", "با", "برای", "در", "را", "که", "و", "یا", "این", "آن", "است", "بود",
+    "های", "ها", "هم", "هر", "چه", "چیست", "کدام", "روی", "تا", "بر",
+}
+_PERSIAN_SUFFIXES = ("ترین", "های", "ها", "تر", "ی")
+_PERSIAN_UNSTEMMABLE = {"کیلومتر"}
 
 
 class RetrieveMode(enum.StrEnum):
@@ -173,9 +179,23 @@ class RetrievalResult:
 def _tokens(text: str) -> list[str]:
     # Persian/Arabic yeh and kaf, common digit forms, presentation forms and the Persian
     # half-space can differ between a source document and a query. This is a lexical equivalence,
-    # not translation, stemming, semantic inference or a change to stored evidence.
-    normalized = unicodedata.normalize("NFKC", text).translate(_PERSIAN_SEARCH_TRANSLATION).lower()
-    return [token for token in _TOKEN_RE.findall(normalized) if token not in _STOPWORDS]
+    # not translation, semantic inference or a change to stored evidence.
+    normalized_source = unicodedata.normalize("NFKC", text)
+    for suffix in _PERSIAN_SUFFIXES:
+        normalized_source = normalized_source.replace(chr(0x200C) + suffix, suffix)
+    normalized = normalized_source.translate(_PERSIAN_SEARCH_TRANSLATION).lower()
+    tokens: list[str] = []
+    for token in _TOKEN_RE.findall(normalized):
+        if token in _STOPWORDS or token in _PERSIAN_STOPWORDS:
+            continue
+        if token not in _PERSIAN_UNSTEMMABLE and any(0x0600 <= ord(character) <= 0x06FF for character in token):
+            for suffix in _PERSIAN_SUFFIXES:
+                if token.endswith(suffix) and len(token) - len(suffix) >= 2:
+                    token = token[: -len(suffix)]
+                    break
+        if token not in _PERSIAN_STOPWORDS:
+            tokens.append(token)
+    return tokens
 
 
 def _validate_query_scope(org_id: str, query: RetrievalQuery) -> None:
