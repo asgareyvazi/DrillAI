@@ -1,6 +1,6 @@
 # DrillAI Development Status
 
-Last updated: 2026-12-08 (PR #1, Phase 0)
+Last updated: 2026-12-09 (Phase 1)
 
 ## Current product direction
 
@@ -18,45 +18,75 @@ Non-negotiable principles:
 - No engineering value is invented or guessed without a source.
 - DrillAI does not own operational data; it only reads the user's documents.
 
-Out of scope for v1 (frozen, not deleted): DDR / NPT / operational data entry, program and
-procedure generation, Digital Twin, large workflow runtime, enterprise features, and the React /
-PostgreSQL / Docker stack unless a networked edition is explicitly approved.
+## Locked decisions
 
-## Phase 0: CI baseline (status: in progress)
+| Decision | Choice | Cost accepted |
+|---|---|---|
+| Deployment mode | Hybrid: local Ollama by default, cloud only with `CLOUD_ENABLED` plus per-question consent | Local answers are weaker than a frontier cloud model |
+| User interface | The existing React frontend, served by the local backend on `127.0.0.1:8765` | A native desktop window is deferred |
+| Target hardware | Windows, 16 GB RAM, no discrete GPU | 7B Q4 class model; a few tokens per second |
+| First language | English | Persian retrieval and evaluation come later |
+| Database | SQLite only | PostgreSQL stays frozen |
+| Out of scope (frozen, not deleted) | DDR/NPT entry, program and procedure generation, Digital Twin, workflow runtime, telemetry, enterprise features, Docker | Those modules remain in the repository, unused by this profile |
+
+## Phase 0: CI baseline (complete)
 
 | Item | Value |
 |---|---|
-| Workflow | `.github/workflows/drillai-mvp.yml` (new) |
-| Runtime | Python 3.11 (`backend/pyproject.toml`: `requires-python = ">=3.11"`) |
+| Workflow | `.github/workflows/drillai-mvp.yml` |
+| Runtime | Python 3.11 |
 | Install | existing `backend[dev,ocr]` extras; no dependency or version changes |
 | Command | `python -m pytest -rfE` from `backend/` |
-| PostgreSQL tests | skipped via `DRILLAI_TEST_POSTGRES=0` (18 node IDs in `ci/test-inventory.json`) |
-| Triggers | push to `arena/drillai-*`, PR into `arena/9d8f5568-drillai`, manual |
+| PostgreSQL tests | skipped via `DRILLAI_TEST_POSTGRES=0` |
+| Result on PR #4 | job `Python 3.11 existing backend tests` passed |
 | `.github/workflows/ci.yml` | unchanged and frozen |
 
-Note: the frozen `ci.yml` also triggers on push to `arena/**`, so it will run on this branch
-too. Its result covers out-of-scope gates (frontend, Docker Compose, E2E, CP150) and is not the
-baseline for the DrillAI MVP workstream.
+The frozen `ci.yml` also triggers on `arena/**`. Its end-to-end and Windows Playwright jobs fail on
+these branches. They cover out-of-scope platform gates and are not the baseline for this workstream.
+They are recorded as pre-existing and are not patched to pass.
 
-Expected baseline from `ci/test-inventory.json` (`backend.default`): 2042 passed, 18 skipped,
-2060 collected. Actual numbers are taken from the first run, not from this expectation.
+## Phase 1: standalone assistant (this branch)
 
-## Baseline evidence
+Delivered:
 
-To be filled from the first `drillai-mvp.yml` run on this PR: commit SHA, run URL, passed /
-skipped / failed / error totals, and the full list of failing node IDs. Pre-existing failures are
-recorded here, never hidden or patched to pass.
+| Area | Module | Behaviour |
+|---|---|---|
+| Configuration | `assistant/settings.py` | Env-driven, loopback default, cloud switched off |
+| Local library | `assistant/storage.py` | SQLite WAL, SHA-256 deduplication, page-level chunks, BM25 ranking |
+| Answering | `assistant/service.py` | Retrieval, strict system prompt, citation validation, refusal on missing evidence |
+| Egress guard | `assistant/service.py` | Non-loopback endpoints rejected unless cloud is enabled and consented per question |
+| HTTP contract | `api/routers/assistant.py` | Documents, ask, NDJSON stream, conversations, engines |
+| Light profile | `api/assistant_app.py` | Only the assistant router; no platform routers, workers or telemetry |
+| Local launcher | `assistant/launcher.py` | Serves API and built UI from one process, traversal-guarded static files |
+| Interface | `frontend/src/pages/assistant/AssistantWorkspace.tsx` | Library, conversations, clickable citation markers, engine runner |
+| Windows setup | `scripts/windows/install.ps1`, `start.ps1` | Verified install, model pull, readiness check, Start Menu shortcut |
+| Documentation | `docs/WINDOWS_QUICKSTART.md`, `.env.assistant.example` | Requirements, first run, troubleshooting, data location |
+
+Streaming note: progress events are streamed immediately, but the answer is emitted only after
+citation validation. Showing raw model tokens before validation could display an uncited engineering
+claim, which this product must never do.
+
+## Known limitations
+
+1. Scanned image-only PDFs are rejected; OCR is not wired into this profile.
+2. Retrieval is lexical BM25; no semantic embeddings yet, so paraphrased questions can miss.
+3. Tool calling is user-driven: the operator runs an engine from the UI; the model does not call it.
+4. No automated evaluation set yet, so answer quality on a 7B local model is not measured.
+5. Persian questions and documents are untested.
+6. The Windows scripts have not been executed on the owner's machine yet.
 
 ## Next phases
 
-1. Record exact baseline totals and failing node IDs (Phase 0b).
-2. Keep / freeze / remove audit with file paths and line numbers; nothing deleted without approval.
-3. Decide deployment mode: online, offline or hybrid.
-4. Decide UI: PySide6 desktop or the existing web frontend.
-5. MVP: cited Q&A over sample documents + one deterministic engine tool call + evaluation question set.
+1. Evaluation set: 30 English drilling questions with expected citations and refusals, plus a scorer.
+2. Model-initiated tool calls so a question needing a calculation routes to an engine automatically.
+3. Local embeddings for semantic retrieval alongside BM25.
+4. OCR path for scanned reports.
+5. Persian retrieval and answering once the English set scores acceptably.
 
 ## PR log
 
 | PR | Branch | Purpose | Status |
 |---|---|---|---|
-| #1 | `arena/drillai-p0-baseline-ci` | Python 3.11 backend baseline CI + this file | open, awaiting review |
+| #4 | `arena/drillai-p0-baseline-ci` | Python 3.11 backend baseline CI | open, test job green |
+| #5 | `codex/drillai-assistant-backend` | Standalone cited assistant backend and UI | open, superseded by the phase 1 branch |
+| #6 | `arena/drillai-p1-polish-streaming-windows` | Streaming, citation UX, Windows install hardening, docs | open |
