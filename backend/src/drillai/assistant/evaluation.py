@@ -23,14 +23,15 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from drillai.assistant.service import REFUSAL, AssistantService
 from drillai.assistant.settings import AssistantSettings
 
-DATA_ROOT = Path(__file__).resolve().parents[3] / "tests" / "assistant" / "eval"
+# evaluation.py -> assistant -> drillai -> src -> backend
+DATA_ROOT = Path(__file__).resolve().parents[4] / "tests" / "assistant" / "eval"
 
 
 @dataclass(frozen=True)
@@ -93,6 +94,7 @@ def grounding(service: AssistantService, items: list[EvalItem], *, top_k: int) -
     missed = [entry["id"] for entry in per_item if entry["rank"] is None]
     return {
         "answer_items": len(answer_items),
+        "top_k": top_k,
         "recall_at_1": round(recall_at_1, 4),
         "recall_at_3": round(recall_at_3, 4),
         "mrr": round(mrr, 4),
@@ -183,8 +185,11 @@ def to_markdown(report: dict[str, Any]) -> str:
         f"- Refusals carrying a citation: {len(end['refusals_with_citation'])}",
     ]
     if grounding_report["missed_ids"]:
-        lines += ["", f"Retrieval missed (gold doc not in top {report['total_items']}): "
-                  + ", ".join(grounding_report["missed_ids"])]
+        lines += [
+            "",
+            f"Retrieval missed (gold doc not in top {grounding_report['top_k']}): "
+            + ", ".join(grounding_report["missed_ids"]),
+        ]
     return "\n".join(lines) + "\n"
 
 
