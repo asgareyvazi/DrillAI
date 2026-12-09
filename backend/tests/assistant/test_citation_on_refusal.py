@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import asyncio
 
-import pytest
-
 from drillai.assistant.service import REFUSAL, AssistantService
 from drillai.assistant.settings import AssistantSettings
 
@@ -21,7 +19,7 @@ def test_refusal_clears_citations_even_when_hits_exist(tmp_path, monkeypatch) ->
         pages=["hole cleaning was adequate"], chunk_chars=1200, overlap=150,
     )
 
-    async def _refuse(question, hits, *, use_cloud):  # noqa: ANN001, ARG001
+    async def _refuse(question, hits, *, use_cloud, history=None):  # noqa: ANN001, ARG001
         assert hits, "this regression only matters when retrieval returned hits"
         return REFUSAL, "stub-model", "local"
 
