@@ -1,11 +1,14 @@
-# Focused baseline workflow for the standalone DrillAI MVP workstream.
+# Focused workflow for the standalone DrillAI assistant workstream.
 #
 # The existing certification workflow (ci.yml) belongs to the pre-existing platform and is
-# intentionally left unchanged (frozen). This workflow establishes the Python 3.11 backend-test
-# baseline only: no frontend, Docker, E2E or pilot gates.
+# intentionally left unchanged (frozen).
 #
-# It never writes to the repository, never uses a secret, and never turns a failing test into a
-# passing one. A red run is baseline evidence, not a reason to edit tests.
+# Two jobs:
+#   assistant-tests  - the product gate: tests/assistant plus the offline evaluation harness.
+#   backend-tests    - the full pre-existing backend suite, kept as baseline evidence.
+#
+# Failing node IDs and evaluation metrics are emitted as workflow annotations, which are shown on
+# the public run page without signing in. Nothing here turns a failing test into a passing one.
 
 name: DrillAI MVP baseline
 
@@ -26,6 +29,57 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  assistant-tests:
+    name: Assistant tests and offline evaluation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the commit under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install the existing backend and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e 'backend[dev,ocr]'
+
+      - name: Run the assistant tests
+        working-directory: backend
+        run: |
+          set -o pipefail
+          python -m pytest -rfE tests/assistant 2>&1 | tee "$RUNNER_TEMP/assistant-tests.log"
+
+      - name: Run the offline evaluation
+        if: ${{ always() }}
+        working-directory: backend
+        run: |
+          set -o pipefail
+          python -m drillai.assistant.evaluation --data-dir "$RUNNER_TEMP/eval" --json > "$RUNNER_TEMP/eval.json"
+          python -m drillai.assistant.evaluation --data-dir "$RUNNER_TEMP/eval-md" >> "$GITHUB_STEP_SUMMARY"
+          python - "$RUNNER_TEMP/eval.json" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          g, e = r["grounding"], r["end_to_end"]
+          print(f"::notice title=Retrieval grounding::recall@1={g['recall_at_1']} recall@3={g['recall_at_3']} MRR={g['mrr']} answerable={g['answer_items']} missed={','.join(g['missed_ids']) or 'none'}")
+          print(f"::notice title=Answer contract::answers_without_citation={len(e['answers_without_citation'])} refusals_with_citation={len(e['refusals_with_citation'])}")
+          PY
+
+      - name: Publish failing assistant node IDs as annotations
+        if: ${{ always() }}
+        run: |
+          log="$RUNNER_TEMP/assistant-tests.log"
+          [ -f "$log" ] || exit 0
+          grep -E '^(FAILED|ERROR) ' "$log" | head -n 40 | while IFS= read -r line; do
+            echo "::error title=Assistant test::${line}"
+          done
+          echo "::notice title=Assistant pytest summary::$(tail -n 1 "$log")"
+
   backend-tests:
     name: Python 3.11 existing backend tests
     runs-on: ubuntu-latest
@@ -82,6 +136,17 @@ jobs:
             fi
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Annotations are readable on the public run page without signing in.
+      - name: Publish failing node IDs as annotations
+        if: ${{ always() }}
+        run: |
+          log="$RUNNER_TEMP/backend-tests.log"
+          [ -f "$log" ] || exit 0
+          grep -E '^(FAILED|ERROR) ' "$log" | head -n 40 | while IFS= read -r line; do
+            echo "::error title=Backend test::${line}"
+          done
+          echo "::notice title=Backend pytest summary::$(tail -n 1 "$log")"
 
       - name: Upload the backend test log
         if: ${{ always() }}
