@@ -18,6 +18,7 @@ from drillai.assistant.storage import AssistantStore, SearchHit
 from drillai.engines.registry import load_default_engines
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt", ".md", ".xlsx"}
+REFUSAL = "The available documents do not contain enough evidence to answer this question."
 SYSTEM_PROMPT = """You are DrillAI, a drilling engineering document assistant.
 Answer only from the supplied SOURCE excerpts. Every factual claim must end with one or more citation markers such as [1] or [2].
 If the sources are insufficient, state exactly: "The available documents do not contain enough evidence to answer this question."
@@ -100,7 +101,7 @@ class AssistantService:
         valid = {str(index) for index in range(1, len(hits) + 1)}
         markers = set(re.findall(r"\[(\d+)\]", answer))
         if not markers or not markers.issubset(valid):
-            return "The available documents do not contain enough evidence to answer this question."
+            return REFUSAL
         return answer.strip()
 
     async def _generate(self, question: str, hits: list[SearchHit], *, use_cloud: bool) -> tuple[str, str, str]:
@@ -138,12 +139,13 @@ class AssistantService:
         await asyncio.to_thread(self.store.add_message, conversation_id, "user", question)
         hits = await asyncio.to_thread(self.store.search, question, top_k=self.settings.retrieval_top_k, document_ids=document_ids)
         if not hits:
-            answer = "The available documents do not contain enough evidence to answer this question."
+            answer = REFUSAL
             citations: list[dict[str, object]] = []
             model, privacy = "retrieval-only", "local"
         else:
             answer, model, privacy = await self._generate(question, hits, use_cloud=use_cloud)
-            citations = [hit.citation(index) for index, hit in enumerate(hits, start=1)]
+            # A refusal must not carry supporting citations, exactly like the no-hits branch above.
+            citations = [] if answer == REFUSAL else [hit.citation(index) for index, hit in enumerate(hits, start=1)]
         message = await asyncio.to_thread(
             self.store.add_message, conversation_id, "assistant", answer,
             citations=citations, metadata={"model": model, "privacy": privacy},
