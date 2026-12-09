@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import AsyncIterator
 from typing import Annotated, Any
 
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from drillai.assistant.service import AssistantService, UnsupportedDocument
@@ -27,6 +30,11 @@ class EngineRequest(BaseModel):
 
 def service(request: Request) -> AssistantService:
     return request.app.state.assistant
+
+
+def _event(kind: str, **payload: Any) -> bytes:
+    """Encode one bounded NDJSON event; JSON escaping prevents framing injection."""
+    return (json.dumps({"type": kind, **payload}, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
 
 
 @router.get("/health")
@@ -74,6 +82,38 @@ async def ask(request: Request, body: AskRequest) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
+@router.post("/ask/stream")
+async def ask_stream(request: Request, body: AskRequest) -> StreamingResponse:
+    """Stream progress and then one citation-validated answer.
+
+    Provider tokens are deliberately not exposed before validation: a model may finish without valid
+    citations, in which case the service replaces its output with the evidence refusal. This keeps
+    the UI responsive without briefly showing unverified engineering claims.
+    """
+    app = service(request)
+
+    async def events() -> AsyncIterator[bytes]:
+        yield _event("status", stage="retrieval", message="Searching the selected documents...")
+        try:
+            result = await app.ask(**body.model_dump())
+        except PermissionError as exc:
+            yield _event("error", status=403, message=str(exc))
+            return
+        except RuntimeError as exc:
+            yield _event("error", status=503, message=str(exc))
+            return
+        except ValueError as exc:
+            yield _event("error", status=422, message=str(exc))
+            return
+        yield _event("answer", **result)
+
+    return StreamingResponse(
+        events(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.get("/conversations")
 async def conversations(request: Request) -> list[dict[str, object]]:
     return service(request).store.list_conversations()
@@ -100,5 +140,4 @@ async def run_engine(engine_key: str, body: EngineRequest) -> dict[str, Any]:
     try:
         return AssistantService.run_engine(engine_key, body.inputs)
     except Exception as exc:
-        # Existing engine exceptions carry safe, structured messages; never return a Python traceback.
         raise HTTPException(status_code=422, detail=str(exc)) from exc
