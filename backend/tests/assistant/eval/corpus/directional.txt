@@ -1,0 +1,5 @@
+Directional plan for the build section.
+The kick-off point was placed at 850 m measured depth.
+A build rate of 2.5 degrees per 30 metres carried the hole to 32 degrees inclination.
+The target azimuth was 145 degrees.
+A positive displacement motor with a 1.5 degree bent housing steered the assembly.

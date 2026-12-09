@@ -1,0 +1,5 @@
+Drilling fluid program for the 12-1/4 inch hole.
+A water-based bentonite mud was maintained with a mud weight of 1.35 SG.
+Plastic viscosity was held at 18 cP and the yield point at 22 lbf per 100 square feet.
+Funnel viscosity was targeted at 45 seconds per quart.
+Chlorides were held below 30000 milligrams per litre.

@@ -1,0 +1,5 @@
+Hydraulics summary for the 8-1/2 inch section.
+The pump delivered 2200 litres per minute at a standpipe pressure of 3180 psi.
+Three nozzles sized 14/32 inch gave a total flow area of 0.45 square inches.
+The calculated equivalent circulating density was 1.58 SG.
+Annular velocity in the open hole reached 48 metres per minute.

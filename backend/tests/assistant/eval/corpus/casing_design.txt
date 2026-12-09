@@ -1,0 +1,5 @@
+Casing design summary for Well A-12.
+The 13-3/8 inch surface casing was set at 650 m and cemented back to surface.
+The 9-5/8 inch intermediate casing was run to 2500 m measured depth.
+The selected 9-5/8 inch 47 ppf L-80 pipe has a burst rating of 6870 psi and a collapse rating of 4760 psi.
+The design safety factor for burst was 1.25 and for collapse was 1.10.

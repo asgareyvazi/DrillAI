@@ -1,0 +1,5 @@
+Well control event recorded on 14 March.
+A kick was detected with a pit gain of 12 barrels taken during a connection.
+The shut-in drillpipe pressure stabilised at 420 psi and the shut-in casing pressure at 560 psi.
+The driller method was used to circulate the influx out of the hole.
+Kill mud weight was raised from 1.42 SG to 1.52 SG.

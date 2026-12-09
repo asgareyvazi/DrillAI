@@ -1,0 +1,5 @@
+Bit record for run number four.
+An 8-1/2 inch PDC bit drilled from 2500 m to 3120 m.
+The bit made 620 m in 48 rotating hours for an average ROP of 12.9 m per hour.
+Weight on bit ranged from 10 to 18 klbf turning at 120 rpm.
+The bit was pulled graded 2-3-WT with all cones intact.

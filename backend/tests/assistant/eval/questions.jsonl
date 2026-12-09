@@ -1,0 +1,36 @@
+{"id": "a01", "question": "At what measured depth was the 9-5/8 inch intermediate casing set?", "expected": "answer", "gold_doc": "casing_design.txt"}
+{"id": "a02", "question": "What is the burst rating of the selected 9-5/8 inch casing?", "expected": "answer", "gold_doc": "casing_design.txt"}
+{"id": "a03", "question": "What collapse rating was recorded for the intermediate casing?", "expected": "answer", "gold_doc": "casing_design.txt"}
+{"id": "a04", "question": "What mud weight was maintained in the 12-1/4 inch hole?", "expected": "answer", "gold_doc": "mud_program.txt"}
+{"id": "a05", "question": "What plastic viscosity was held on the drilling fluid?", "expected": "answer", "gold_doc": "mud_program.txt"}
+{"id": "a06", "question": "What yield point was the bentonite mud kept at?", "expected": "answer", "gold_doc": "mud_program.txt"}
+{"id": "a07", "question": "What pit gain was taken when the kick was detected?", "expected": "answer", "gold_doc": "well_control.txt"}
+{"id": "a08", "question": "What shut-in drillpipe pressure stabilised during the well control event?", "expected": "answer", "gold_doc": "well_control.txt"}
+{"id": "a09", "question": "Which well control method was used to circulate the influx out?", "expected": "answer", "gold_doc": "well_control.txt"}
+{"id": "a10", "question": "What density was the tail slurry pumped at?", "expected": "answer", "gold_doc": "cementing.txt"}
+{"id": "a11", "question": "At what pressure did the cement plug bump?", "expected": "answer", "gold_doc": "cementing.txt"}
+{"id": "a12", "question": "How many sacks of class G cement were pumped?", "expected": "answer", "gold_doc": "cementing.txt"}
+{"id": "a13", "question": "What size PDC bit was used on run number four?", "expected": "answer", "gold_doc": "bit_record.txt"}
+{"id": "a14", "question": "What average ROP did the bit achieve on the run?", "expected": "answer", "gold_doc": "bit_record.txt"}
+{"id": "a15", "question": "What weight on bit range was applied turning at 120 rpm?", "expected": "answer", "gold_doc": "bit_record.txt"}
+{"id": "a16", "question": "At what depth was the kick-off point placed?", "expected": "answer", "gold_doc": "directional.txt"}
+{"id": "a17", "question": "What build rate carried the hole to 32 degrees inclination?", "expected": "answer", "gold_doc": "directional.txt"}
+{"id": "a18", "question": "What target azimuth was planned for the build section?", "expected": "answer", "gold_doc": "directional.txt"}
+{"id": "a19", "question": "What flow rate did the pump deliver in the 8-1/2 inch section?", "expected": "answer", "gold_doc": "hydraulics.txt"}
+{"id": "a20", "question": "What equivalent circulating density was calculated for the section?", "expected": "answer", "gold_doc": "hydraulics.txt"}
+{"id": "a21", "question": "What total flow area did the three nozzles give?", "expected": "answer", "gold_doc": "hydraulics.txt"}
+{"id": "a22", "question": "What stabilisers were run in the 12-1/4 inch bottom hole assembly?", "expected": "answer", "gold_doc": "bottom_hole_assembly.txt"}
+{"id": "a23", "question": "How far above the bit was the measurement while drilling tool placed?", "expected": "answer", "gold_doc": "bottom_hole_assembly.txt"}
+{"id": "a24", "question": "What was the total bottom hole assembly length?", "expected": "answer", "gold_doc": "bottom_hole_assembly.txt"}
+{"id": "r01", "question": "What is the crew rotation schedule for the accommodation block?", "expected": "refuse"}
+{"id": "r02", "question": "How many helicopter flights happen each week for personnel change?", "expected": "refuse"}
+{"id": "r03", "question": "What is the catering budget for the galley this quarter?", "expected": "refuse"}
+{"id": "r04", "question": "Which airline operates the charter to the heliport?", "expected": "refuse"}
+{"id": "r05", "question": "What wifi bandwidth is available in the recreation lounge?", "expected": "refuse"}
+{"id": "r06", "question": "When does the next supply vessel berth at the quay?", "expected": "refuse"}
+{"id": "r07", "question": "What is the insurance premium quoted for the accommodation unit?", "expected": "refuse"}
+{"id": "r08", "question": "Who is the onboard paramedic rostered tonight?", "expected": "refuse"}
+{"id": "r09", "question": "What films are showing in the cinema lounge this evening?", "expected": "refuse"}
+{"id": "r10", "question": "What currency is accepted in the commissary shop?", "expected": "refuse"}
+{"id": "r11", "question": "How many lifejackets are stored at the muster station?", "expected": "refuse"}
+{"id": "r12", "question": "Where is breakfast served in the galley mess?", "expected": "refuse"}
