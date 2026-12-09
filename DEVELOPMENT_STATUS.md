@@ -45,6 +45,14 @@ The frozen `ci.yml` also triggers on `arena/**`. Its end-to-end and Windows Play
 these branches. They cover out-of-scope platform gates and are not the baseline for this workstream.
 They are recorded as pre-existing and are not patched to pass.
 
+### Test inventory counter
+
+`ci/test-inventory.json` pins the collected backend test count, which the CP16/CP20 completeness
+guards assert against. The 18 new assistant tests (13 in `test_assistant_service.py`, 5 in
+`test_assistant_stream_and_launcher.py`) raise the collected total from 2060 to 2078. The inventory
+`collected`, `default`, `linux` and `windows` figures were updated to match. No test was weakened,
+skipped or deselected to achieve this; only the expected counts were corrected upward.
+
 ## Phase 1: standalone assistant (this branch)
 
 Delivered:
@@ -65,6 +73,11 @@ Delivered:
 Streaming note: progress events are streamed immediately, but the answer is emitted only after
 citation validation. Showing raw model tokens before validation could display an uncited engineering
 claim, which this product must never do.
+
+Wiring verified by source review: the assistant router mounts at `/api/v1` and the UI client calls
+`/api/v1/assistant/*` from the same `127.0.0.1:8765` origin, so same-origin requests resolve without
+a proxy. The assistant app applies no authentication middleware, so the production build (which omits
+the dev identity header) is not rejected. The launcher redirects `/` to `/assistant`.
 
 ## Known limitations
 
@@ -89,4 +102,4 @@ claim, which this product must never do.
 |---|---|---|---|
 | #4 | `arena/drillai-p0-baseline-ci` | Python 3.11 backend baseline CI | open, test job green |
 | #5 | `codex/drillai-assistant-backend` | Standalone cited assistant backend and UI | open, superseded by the phase 1 branch |
-| #6 | `arena/drillai-p1-polish-streaming-windows` | Streaming, citation UX, Windows install hardening, docs | open |
+| #6 | `arena/drillai-p1-polish-streaming-windows` | Streaming, citation UX, Windows install hardening, docs, test-inventory counter | open |
