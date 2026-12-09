@@ -25,6 +25,8 @@ class AssistantSettings(BaseSettings):
     chunk_chars: int = Field(default=1200, ge=400, le=4000)
     chunk_overlap_chars: int = Field(default=150, ge=0, le=500)
     retrieval_top_k: int = Field(default=8, ge=1, le=20)
+    history_turns: int = Field(default=4, ge=0, le=10)
+    history_chars: int = Field(default=1200, ge=200, le=4000)
 
     # Local Ollama is the safe default. Cloud requires both cloud_enabled and per-request consent.
     provider: Literal["ollama", "openai_compatible", "extractive"] = "ollama"
