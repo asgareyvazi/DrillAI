@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+from itertools import pairwise
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Request
@@ -86,6 +87,24 @@ class FluidSample(StrictModel):
         return self
 
 
+class DeclaredProfileSegment(StrictModel):
+    """User-entered axial cylinder profile; not verified passage or loss data."""
+
+    segment_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    side: Literal["internal", "external"]
+    start_si: float = Field(ge=0, le=100000)
+    end_si: float = Field(gt=0, le=100000)
+    diameter_si: float = Field(gt=0, le=10)
+    basis: str = Field(min_length=1, max_length=500)
+    source_locator: str = Field(min_length=1, max_length=500)
+
+    @model_validator(mode="after")
+    def interval_and_basis(self) -> DeclaredProfileSegment:
+        if self.end_si <= self.start_si or not self.basis.strip() or not self.source_locator.strip():
+            raise ValueError("profile segment requires ordered positions, basis and source locator")
+        return self
+
+
 class EquipmentItem(StrictModel):
     """User-declared catalogue record, never a manufacturer-verified specification."""
 
@@ -131,6 +150,7 @@ class EquipmentItem(StrictModel):
     source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     retrieval_date: dt.date | None = None
     provenance: Literal["user_declared_unverified"] = "user_declared_unverified"
+    declared_profile: list[DeclaredProfileSegment] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")
     def dimensions_and_source(self) -> EquipmentItem:
@@ -139,6 +159,14 @@ class EquipmentItem(StrictModel):
             raise ValueError("straight tubular records require an explicit ID")
         if self.id_si is not None and self.id_si >= self.od_si:
             raise ValueError("catalogue ID must be smaller than OD")
+        if len({segment.segment_id for segment in self.declared_profile}) != len(self.declared_profile):
+            raise ValueError("profile segment identities must be unique")
+        for side in ("internal", "external"):
+            segments = sorted((segment for segment in self.declared_profile if segment.side == side), key=lambda x: x.start_si)
+            if any(a.end_si > b.start_si for a, b in pairwise(segments)):
+                raise ValueError("declared profile segments of the same side may not overlap")
+            if self.nominal_length_si is not None and any(x.end_si > self.nominal_length_si for x in segments):
+                raise ValueError("declared profile cannot extend beyond the nominal length")
         if any(not x.strip() for x in (self.product_identifier, self.source_reference, self.source_revision)):
             raise ValueError("product identity and declared source reference/revision are required")
         return self

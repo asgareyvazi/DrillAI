@@ -18,9 +18,13 @@ test('authors scoped product, instances, BHA and declared flow graph with stale 
     await catalogue.getByLabel('Catalogue title').fill(title); await catalogue.getByLabel('Equipment category').selectOption(category)
     await catalogue.getByLabel('Product identifier').fill(title); await catalogue.getByLabel('Catalogue OD (m)').fill('.1'); await catalogue.getByLabel('Catalogue envelope ID (m; required for tubulars)').fill('.08')
     await catalogue.getByLabel('Equipment declared source reference').fill('Synthetic user declaration'); await catalogue.getByLabel('Equipment declared source revision').fill('1')
+    await catalogue.getByRole('button', { name: 'Add profile segment' }).click()
+    for (const [label, value] of Object.entries({ 'Segment ID 1': 'bore', 'Start position (m) 1': '0', 'End position (m) 1': '1', 'Declared diameter (m) 1': '.07', 'Segment basis 1': 'Synthetic declaration', 'Declared source locator 1': 'Synthetic page 1' })) await catalogue.getByLabel(label, { exact: true }).fill(value)
     const wait = page.waitForResponse(r => r.request().method() === 'POST' && r.url().endsWith('/circulation-sources'))
     await catalogue.getByRole('button', { name: 'Save catalogue item' }).click(); const r = await wait; expect(r.status(), await r.text()).toBe(201)
-    return await r.json() as { artifact: { id: string } }
+    const saved = await r.json() as { artifact: { id: string }, version: { payload: { equipment: { declared_profile: Array<{ segment_id: string }> } } } }
+    expect(saved.version.payload.equipment.declared_profile[0]?.segment_id).toBe('bore')
+    return saved
   }
   const p = await product('M34 pipe', 'drillpipe'); const b = await product('M34 bit', 'bit')
   const designer = page.getByRole('region', { name: 'Declared equipment instances and BHA designer' })

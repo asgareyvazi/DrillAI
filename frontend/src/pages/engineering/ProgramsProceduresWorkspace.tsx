@@ -627,12 +627,15 @@ function ProductEditor({
   const [refreshWellDesign, setRefreshWellDesign] = useState(false)
   const [architectureId, setArchitectureId] = useState('')
   const [architectureRunId, setArchitectureRunId] = useState('')
+  const [topologyId, setTopologyId] = useState('')
+  const topologySources = useQuery({ queryKey: ['circulation-sources', wellId, wellboreId], queryFn: ({ signal }) => drillingApi.listCirculationSources(wellId, wellboreId, signal), enabled: mode === 'revise' && kind === 'program' && refreshWellDesign && Boolean(wellboreId) })
   const architectures = useQuery({
     queryKey: ['well-architectures', wellId, wellboreId],
     queryFn: ({ signal }) => drillingApi.listArchitectures(wellId, wellboreId, signal),
     enabled: mode === 'revise' && kind === 'program' && refreshWellDesign && Boolean(wellboreId),
   })
   const selectedArchitecture = architectures.data?.items.find((item) => item.artifact.id === architectureId)
+  const matchingTopologies = (topologySources.data?.items ?? []).filter(item => item.artifact.kind === 'flow_topology' && row(row(item.version.payload.topology).architecture).revision_id === selectedArchitecture?.version.id)
   const [stringOdM, setStringOdM] = useState('')
   const [stringIdM, setStringIdM] = useState('')
   const [draft, setDraft] = useState<ProductDraft>(() =>
@@ -649,6 +652,12 @@ function ProductEditor({
       if (mode === 'revise' && !changeReason.trim()) throw new Error(t('engineeringProducts.changeReasonRequired'))
       const payload = buildPayload(kind, draft)
       if (architectureId && !architectureRunId) throw new Error(tr('Select the exact saved capacity run.', 'اجرای ظرفیت ذخیره‌شده را انتخاب کنید.'))
+      if (architectureId && initialVersion?.payload.topology_snapshot && !topologyId) throw new Error(tr('Select a current topology for the new architecture.', 'توپولوژی جاری برای ساختار جدید را انتخاب کنید.'))
+      if (topologyId) {
+        const topology = matchingTopologies.find(item => item.artifact.id === topologyId && !item.changed_sources?.length)
+        if (!architectureId || !topology) throw new Error(tr('Select a current topology for the new architecture.', 'توپولوژی جاری برای ساختار جدید را انتخاب کنید.'))
+        payload.topology_snapshot = { artifact_id: topology.artifact.id, revision_id: topology.version.id, content_hash: topology.version.content_hash }
+      }
       let capacityScenario: ProductSave['capacityScenario']
       if (kind === 'program' && calculateCapacity) {
         const od = Number(stringOdM)
@@ -744,7 +753,7 @@ function ProductEditor({
           <textarea className={TEXTAREA} data-testid="product-purpose" value={draft.purpose} onChange={(event) => setDraft((value) => ({ ...value, purpose: event.target.value }))} />
         </Field>
         {mode === 'revise' && kind === 'program' && Boolean(initialVersion?.payload.design_snapshot) && <label className="mt-3 flex items-start gap-2 text-xs">
-          <input type="checkbox" checked={refreshWellDesign} onChange={(event) => { setRefreshWellDesign(event.target.checked); if (!event.target.checked) { setArchitectureId(''); setArchitectureRunId('') } }} />
+          <input type="checkbox" checked={refreshWellDesign} onChange={(event) => { setRefreshWellDesign(event.target.checked); if (!event.target.checked) { setArchitectureId(''); setArchitectureRunId(''); setTopologyId('') } }} />
           <span><strong>{t('engineeringProducts.refreshDesign')}</strong><br />{t('engineeringProducts.refreshDesignHint')}</span>
         </label>}
         {mode === 'revise' && kind === 'program' && refreshWellDesign && <div className="mt-3 space-y-3 rounded border p-3 text-xs">
@@ -757,11 +766,13 @@ function ProductEditor({
             })}
           </tbody></table></div>
           <Field label={tr('Rebind architecture (optional)', 'اتصال مجدد ساختار چاه (اختیاری)')} hint={tr('Choose a refreshed architecture and its exact run. Only an unchanged generated capacity statement is replaced.', 'ساختار تازه و اجرای دقیق آن را انتخاب کنید. فقط متن ظرفیت تولیدشده و ویرایش‌نشده جایگزین می‌شود.')}>
-            <select className={CONTROL} value={architectureId} onChange={(event) => { setArchitectureId(event.target.value); setArchitectureRunId('') }}>
+            <select className={CONTROL} value={architectureId} onChange={(event) => { setArchitectureId(event.target.value); setArchitectureRunId(''); setTopologyId('') }}>
               <option value="">{tr('Keep existing architecture link', 'حفظ پیوند ساختار فعلی')}</option>{architectures.data?.items.map((item) => <option key={item.artifact.id} value={item.artifact.id} disabled={item.changed_sources.length > 0}>{item.artifact.title} · v{item.version.version}{item.changed_sources.length ? ` · ${tr('stale', 'قدیمی')}` : ''}</option>)}
             </select>
           </Field>
           {architectureId && <Field label={tr('Exact capacity run', 'اجرای دقیق ظرفیت')}><select className={CONTROL} value={architectureRunId} onChange={(event) => setArchitectureRunId(event.target.value)}><option value="">{tr('Select a saved run', 'انتخاب اجرای ذخیره‌شده')}</option>{selectedArchitecture?.runs.filter((run) => run.is_feasible && run.status === 'succeeded').map((run) => <option value={run.id} key={run.id}>{run.id} · {run.engine_version}</option>)}</select></Field>}
+          {architectureId && <Field label={tr('Topology for refreshed architecture', 'توپولوژی ساختار تازه')} hint={tr('Select the exact declared topology and BHA chain for the new architecture. Unknown or stale geometry is not verified.', 'توپولوژی اظهاری و زنجیره مجموعه دقیق ساختار تازه را انتخاب کنید. هندسه نامعلوم یا قدیمی تأیید نمی‌شود.')}><select className={CONTROL} value={topologyId} onChange={event => setTopologyId(event.target.value)}><option value="">{tr('No new topology selected', 'توپولوژی تازه انتخاب نشده')}</option>{matchingTopologies.map(item => <option value={item.artifact.id} key={item.artifact.id} disabled={Boolean(item.changed_sources?.length)}>{item.artifact.title} · v{item.version.version} · {item.version.id}{item.changed_sources?.length ? ` · ${tr('stale', 'قدیمی')}` : ''}</option>)}</select></Field>}
+          {topologySources.error && <ErrorState error={topologySources.error} onRetry={() => void topologySources.refetch()} />}
           {architectures.error && <ErrorState error={architectures.error} onRetry={() => void architectures.refetch()} />}
         </div>}
       </Card>
@@ -1519,6 +1530,7 @@ export default function ProgramsProceduresWorkspace() {
                 {selectedArtifact.kind === 'program' && <SourceConflictDecisions key={selectedVersion.id} artifactId={selectedArtifact.id} wellboreId={selectedArtifact.wellbore_id} version={selectedVersion} current={isCurrentVersion} onSaved={async versionId => { setSelectedVersionId(versionId); await refresh(selectedArtifact.id, versionId) }} />}
                 {selectedArtifact.kind === 'program' && isCurrentVersion && !['archived', 'in_review'].includes(selectedVersion.state) && Boolean(selectedVersion.payload.architecture_snapshot) && <TopologyBinding key={`topology-binding-${selectedVersion.id}`} wellId={wellId} artifact={selectedArtifact} version={selectedVersion} onSaved={async versionId => { setSelectedVersionId(versionId); await refresh(selectedArtifact.id, versionId) }} />}
                 {detail.data?.topology_current != null && <p role="status" className="text-sm">{detail.data.topology_current ? (locale === 'fa' ? 'زنجیره توپولوژی جاری است؛ صحت فیزیکی تأیید نشده است.' : 'Topology source chain is current; physical validity is not verified.') : (locale === 'fa' ? 'زنجیره توپولوژی قدیمی است؛ بررسی و خروجی مسدود می‌شود.' : 'Topology source chain is stale; review and export are blocked.')}</p>}
+                {Boolean(detail.data?.topology_changes?.length) && <div className="rounded border p-2 text-xs"><strong>{locale === 'fa' ? 'منابع تغییریافته:' : 'Changed sources:'}</strong><ul>{detail.data?.topology_changes?.map(change => <li key={change}><bdi>{change}</bdi></li>)}</ul></div>}
                 <WellDesignSnapshotView version={selectedVersion} />
                 {selectedVersion.engine_run_ids.length > 0 && <CapacityScenarioResults artifactId={selectedArtifact.id} version={selectedVersion} />}
                 <Card title={t('engineeringProducts.structuredPayload')}><Json value={selectedVersion.payload} /></Card>

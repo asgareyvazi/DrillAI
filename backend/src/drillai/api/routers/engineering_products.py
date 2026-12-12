@@ -666,6 +666,7 @@ async def get_engineering_product_version(
         "well_design_current": design_current,
         "architecture_current": architecture_current,
         "topology_current": topology_current,
+        "topology_changes": await service.topology_change_impact(artifact, version),
         "well_design_missing_basis": missing_design_basis(version.payload or {})
         if design_current is not None
         else [],
@@ -1020,6 +1021,27 @@ async def revise_engineering_product(
                 "actual_current_version": artifact.current_version,
             },
         )
+    # Topology revisions acquire their own row before architecture and BHA sources.
+    # Take that same order during an atomic architecture/topology rebind so the
+    # bound topology cannot change while its architecture is being refreshed.
+    topology = product_model.model_dump(mode="json").get("topology_snapshot")
+    if payload.architecture_id and topology:
+        from drillai.api.routers.circulation_design import _source
+
+        top, revision = await _source(
+            session, org_id, topology["artifact_id"], topology["revision_id"], lock=True
+        )
+        if (
+            top.kind != "flow_topology"
+            or top.well_id != artifact.well_id
+            or top.wellbore_id != artifact.wellbore_id
+            or top.project_id != artifact.project_id
+            or top.status != "draft"
+            or revision.state != "draft"
+            or revision.version != top.current_version
+            or revision.content_hash != topology["content_hash"]
+        ):
+            raise Conflict("topology binding is stale or outside the selected wellbore")
     if payload.refresh_well_design:
         if artifact.kind != "program":
             raise ValidationFailed("only a source-linked program can refresh its well-design basis")

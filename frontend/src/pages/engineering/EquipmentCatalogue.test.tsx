@@ -22,8 +22,10 @@ it('requires explicit numeric dimensions and saves only user-declared equipment'
   expect(api.createCirculationSource).not.toHaveBeenCalled()
   change('Catalogue title', 'Pipe'); change('Product identifier', 'P1'); change('Catalogue OD (m)', '0.1'); change('Catalogue envelope ID (m; required for tubulars)', '0.08')
   change('Equipment declared source reference', 'synthetic'); change('Equipment declared source revision', '1')
+  fireEvent.click(screen.getByRole('button', { name: 'Add profile segment' }))
+  change('Segment ID 1', 'body'); change('Start position (m) 1', '0'); change('End position (m) 1', '10'); change('Declared diameter (m) 1', '0.08'); change('Segment basis 1', 'declared'); change('Declared source locator 1', 'page 2')
   fireEvent.click(screen.getByRole('button', { name: 'Save catalogue item' }))
-  await waitFor(() => expect(api.createCirculationSource).toHaveBeenCalledWith('well', expect.objectContaining({ kind: 'equipment_item', wellbore_id: 'bore', equipment: expect.objectContaining({ od_si: 0.1, id_si: 0.08, source_reference: 'synthetic', provenance: 'user_declared_unverified' }) })))
+  await waitFor(() => expect(api.createCirculationSource).toHaveBeenCalledWith('well', expect.objectContaining({ kind: 'equipment_item', wellbore_id: 'bore', equipment: expect.objectContaining({ od_si: 0.1, id_si: 0.08, source_reference: 'synthetic', provenance: 'user_declared_unverified', declared_profile: [{ segment_id: 'body', side: 'internal', start_si: 0, end_si: 10, diameter_si: 0.08, basis: 'declared', source_locator: 'page 2' }] }) })))
   expect(refresh).toHaveBeenCalled()
 })
 it('revises the selected record with optimistic version and displays persisted history', async () => {

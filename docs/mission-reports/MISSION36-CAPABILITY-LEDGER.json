@@ -1,0 +1,14 @@
+{
+  "mission": 36,
+  "verdict": "PARTIAL / NOT_ACCEPTED",
+  "starting_sha": "987eefde0158fa0df9a34396893d82bba6312d66",
+  "capabilities": [
+    {"id": "program.atomic_architecture_topology_rebind", "status": "PARTIAL", "source": ["backend/src/drillai/api/routers/engineering_products.py", "frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx"], "first_functional_commit": "THIS_COMMIT", "limitations": ["no PostgreSQL competing write qualification", "no complete approved Procedure journey", "no field validation"]},
+    {"id": "program.topology_change_impact", "status": "PARTIAL", "source": ["backend/src/drillai/engineering/service.py"], "first_functional_commit": "THIS_COMMIT", "limitations": ["bounded forward source reasons", "not a general reverse dependency graph"]},
+    {"id": "equipment.declared_axial_profiles", "status": "PARTIAL", "source": ["backend/src/drillai/api/routers/circulation_design.py", "frontend/src/pages/engineering/EquipmentCatalogue.tsx"], "first_functional_commit": "THIS_COMMIT", "limitations": ["wellbore-scoped and unverified", "cylindrical declarations only", "not connected to physical flow or hydraulics", "no source authentication"]},
+    {"id": "rheology.multimodel_fit", "status": "NOT_IMPLEMENTED", "limitations": ["existing Newtonian measured fit is limited"]},
+    {"id": "hydraulics.new_full_well", "status": "NOT_IMPLEMENTED", "limitations": ["legacy v1 engine unchanged"]},
+    {"id": "ocr.cp135", "status": "NOT_ACCEPTED", "evidence": "https://github.com/asgareyvazi/DrillAI/actions/runs/47763582150"}
+  ],
+  "field_vendor_customer_validation": "NOT_ESTABLISHED"
+}

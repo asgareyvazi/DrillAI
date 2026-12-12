@@ -54,6 +54,9 @@ Well-specific declared product-pinned component instances and ordered planned/in
 ## Mission 35 — bounded governed dependency
 A wellbore-wide architecture-linked Program can create a new revision pinned to an exact declared topology, BHA and transitive component/product chain. Stale chains block validation and controlled export; linked Procedure eligibility checks its Program. This is not a pressure solver, physical qualification, complete schedule or full A–E verification. See the Mission 35 reports.
 
+## Mission 36 — partial rebind and declared profiles
+The revision editor can select a matching topology while refreshing architecture and capacity basis; source changes are listed. Equipment catalogue entries can retain declared cylindrical internal/external segments with source locators; these profiles are not consumed by flow calculations or authenticated. PostgreSQL concurrency, full governed Procedure, measured rheology, full-well hydraulics and field qualification remain open.
+
 ## Mission 27 — bounded architecture dependency (PARTIAL)
 
 Draft architecture revisions may bind governed master-section sources to nominal capacity runs and, optionally, to generated program drafts; source changes block current validation/export. The procedure invalidation test uses a synthetic approved fixture, not an approval test. See [Mission 27](mission-reports/MISSION27-REPORT-EN.md). Not a complete engineering chain or field-qualified calculation.

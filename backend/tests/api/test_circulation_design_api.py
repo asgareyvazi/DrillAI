@@ -564,7 +564,21 @@ async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_s
         "source_revision": "1",
     }
     bit_spec = {**pipe_spec, "category": "bit", "product_identifier": "bit"}
-    pipe_product = (await source("equipment_item", "pipe", pipe_spec)).json()
+    profile = [
+        {"segment_id": "body", "side": "internal", "start_si": 0, "end_si": 18,
+         "diameter_si": 0.08, "basis": "synthetic declaration", "source_locator": "drawing section 1"},
+        {"segment_id": "joint", "side": "internal", "start_si": 18, "end_si": 20,
+         "diameter_si": 0.07, "basis": "synthetic declaration", "source_locator": "drawing section 2"},
+        {"segment_id": "outside", "side": "external", "start_si": 0, "end_si": 20,
+         "diameter_si": 0.1, "basis": "synthetic declaration", "source_locator": "drawing section 3"},
+    ]
+    malformed = copy.deepcopy(profile)
+    malformed[1]["start_si"] = 17
+    assert (await source("equipment_item", "overlapping profile", {**pipe_spec, "declared_profile": malformed})).status_code == 422
+    pipe_response = await source("equipment_item", "pipe", {**pipe_spec, "nominal_length_si": 20, "declared_profile": profile})
+    assert pipe_response.status_code == 201, pipe_response.text
+    pipe_product = pipe_response.json()
+    assert pipe_product["version"]["payload"]["equipment"]["declared_profile"] == profile
     bit_product = (await source("equipment_item", "bit", bit_spec)).json()
     pipe_data = {
         "component_id": "p",
@@ -692,6 +706,41 @@ async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_s
     validation = await client.post(f"/api/v1/engineering-products/{pid}/versions/{pv}/validate", headers=auth)
     assert validation.status_code == 200, validation.text
     assert not any(f["code"] == "topology_snapshot_stale" for f in validation.json()["validation"]["findings"])
+    # New architecture and matching topology must be rebound together; failure
+    # must not persist a mixed Program revision or alter its historical snapshot.
+    arch_revision = await client.post(
+        f"/api/v1/well-architectures/{arch['artifact']['id']}/revisions", headers=auth,
+        json={"expected_current_version": 1, "change_reason": "New declared geometry revision",
+              "physical_inputs": physical,
+              "section_links": [{"element_index": 0, "section_id": section, "kind": "hole"}]},
+    )
+    assert arch_revision.status_code == 201, arch_revision.text
+    new_arch = arch_revision.json()
+    new_run = await client.post(
+        f"/api/v1/well-architectures/{arch['artifact']['id']}/revisions/{new_arch['version']['id']}/calculate",
+        headers=auth,
+    )
+    assert new_run.status_code == 201, new_run.text
+    next_topology = copy.deepcopy(topology)
+    next_topology["architecture"] = ref(new_arch)
+    next_graph_response = await source("flow_topology", "Refreshed graph", next_topology)
+    assert next_graph_response.status_code == 201, next_graph_response.text
+    next_graph = next_graph_response.json()
+    rebind_body = editable(bound.json()["version"]["payload"])
+    rebind = {"expected_current_version": 2, "change_reason": "Rebind both exact sources",
+              "payload": rebind_body, "refresh_well_design": True,
+              "architecture_id": arch["artifact"]["id"], "architecture_run_id": new_run.json()["engine_run_id"]}
+    assert (await client.post(endpoint, headers=auth, json=rebind)).status_code == 409
+    rebind_body["topology_snapshot"] = {"artifact_id": next_graph["artifact"]["id"],
+        "revision_id": next_graph["version"]["id"], "content_hash": next_graph["version"]["content_hash"]}
+    rebound = await client.post(endpoint, headers=auth, json=rebind)
+    assert rebound.status_code == 201, rebound.text
+    assert rebound.json()["version"]["payload"]["architecture_snapshot"]["version_id"] == new_arch["version"]["id"]
+    assert rebound.json()["version"]["payload"]["topology_snapshot"]["revision_id"] == next_graph["version"]["id"]
+    assert (await client.post(endpoint, headers=auth, json=rebind)).status_code == 409
+    historical = await client.get(f"/api/v1/engineering-products/{pid}/versions/{pv}", headers=auth)
+    assert historical.json()["version"]["payload"]["topology_snapshot"]["revision_id"] == graph["version"]["id"]
+    pv = rebound.json()["version"]["id"]
     revision = await client.post(
         f"/api/v1/circulation-sources/{bit_product['artifact']['id']}/revisions",
         headers=auth,
@@ -704,6 +753,7 @@ async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_s
     assert revision.status_code == 201
     detail = await client.get(f"/api/v1/engineering-products/{pid}/versions/{pv}", headers=auth)
     assert detail.status_code == 200 and detail.json()["topology_current"] is False
+    assert "bha/product:bit" in detail.json()["topology_changes"]
     validation = await client.post(f"/api/v1/engineering-products/{pid}/versions/{pv}/validate", headers=auth)
     assert validation.status_code == 200, validation.text
     assert any(f["code"] == "topology_snapshot_stale" for f in validation.json()["validation"]["findings"])
@@ -717,6 +767,9 @@ async def test_explicit_topology_binds_bha_physical_geometry_and_rejects_stale_s
         )
     ).json()["items"]
     assert next(x for x in listing if x["artifact"]["id"] == graph["artifact"]["id"])["changed_sources"] == [
+        "architecture", "bha/product:bit"
+    ]
+    assert next(x for x in listing if x["artifact"]["id"] == next_graph["artifact"]["id"])["changed_sources"] == [
         "bha/product:bit"
     ]
     assert (await source("flow_topology", "stale", topology)).status_code == 409

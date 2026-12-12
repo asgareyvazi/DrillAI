@@ -759,6 +759,34 @@ class EngineeringProductService:
         except (Conflict, NotFound, ValidationFailed, KeyError, TypeError, ValueError):
             return False
 
+    async def topology_change_impact(self, artifact: Artifact, version: ArtifactVersion) -> list[str]:
+        """Return bounded source identities/reasons, never asserting physical qualification."""
+        from drillai.api.routers.circulation_design import _bha_changes, _source
+
+        snap = (version.payload or {}).get("topology_snapshot")
+        if not snap:
+            return []
+        try:
+            top, rev = await _source(self.session, self.org_id, snap["artifact_id"], snap["revision_id"])
+            if (top.kind != "flow_topology" or top.well_id != artifact.well_id
+                or top.wellbore_id != artifact.wellbore_id or top.project_id != artifact.project_id):
+                return ["topology_scope_or_kind"]
+            changes = []
+            if top.status != "draft" or rev.state != "draft" or rev.version != top.current_version:
+                changes.append("topology_revision")
+            if rev.content_hash != snap["content_hash"]:
+                changes.append("topology_hash")
+            arch = (version.payload or {}).get("architecture_snapshot") or {}
+            spec = rev.payload.get("topology", {}).get("architecture", {})
+            if (spec.get("artifact_id") != arch.get("artifact_id")
+                or spec.get("revision_id") != arch.get("version_id")
+                or rev.payload.get("architecture_hash") != arch.get("version_hash")):
+                changes.append("program_architecture_binding")
+            changes.extend(await _bha_changes(self.session, self.org_id, top, rev))
+            return sorted(set(changes))
+        except (Conflict, NotFound, ValidationFailed, KeyError, TypeError, ValueError):
+            return ["topology_unavailable_or_corrupt"]
+
     async def _engine_validation_data(
         self,
         artifact: Artifact,
