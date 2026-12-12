@@ -1,0 +1,23 @@
+
+> drillai-frontend@0.1.0 e2e:cp150
+> node scripts/run-e2e.mjs --config=playwright.cp150.config.ts
+
+[WebServer] {"ts": "2026-11-29T10:04:53.798053+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 16, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer] 
+[WebServer]   VITE v6.4.5  ready in 264 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://127.0.0.1:19699/
+
+Running 1 test using 1 worker
+
+[WebServer] {"ts": "2026-11-29T10:05:08.763167+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "daily report 'ddr_01M8KC7Z74MX2452AB8S9D5RQ8' not found", "request_id": "req_01M8KC7ZRPNMGCSFF2XJV889S7", "http_path": "/api/v1/wells/wel_01M8KC7CNDPHSRJM4D59HDHDXC/daily-reports/ddr_01M8KC7Z74MX2452AB8S9D5RQ8", "http_method": "GET", "code": "platform.not_found", "path": "/api/v1/wells/wel_01M8KC7CNDPHSRJM4D59HDHDXC/daily-reports/ddr_01M8KC7Z74MX2452AB8S9D5RQ8"}
+[WebServer] {"ts": "2026-11-29T10:05:38.327225+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program's scope does not cover the procedure scope", "request_id": "req_01M8KC8WM8YW7TK1YD1XQJ4QRF", "http_path": "/api/v1/wells/wel_01M8KC7CNDPHSRJM4D59HDHDXC/engineering-products", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M8KC7CNDPHSRJM4D59HDHDXC/engineering-products"}
+[WebServer] {"ts": "2026-11-29T10:05:43.677554+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a controlled procedure can link only to an approved drilling-program revision", "request_id": "req_01M8KC91VDR9VQTMXYJ7TZT267", "http_path": "/api/v1/engineering-products/art_01M8KC8C0YYGZ2GG5V5ZX09BQ3/versions", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8KC8C0YYGZ2GG5V5ZX09BQ3/versions"}
+  ✓  1 [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells (53.5s)
+
+  1 passed (1.1m)
+npm notice
+npm notice New major version of npm available! 10.9.8 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

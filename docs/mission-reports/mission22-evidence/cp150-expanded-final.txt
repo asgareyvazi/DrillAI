@@ -1,0 +1,18 @@
+
+> drillai-frontend@0.1.0 e2e:cp150
+> node scripts/run-e2e.mjs --config=playwright.cp150.config.ts
+
+[WebServer] {"ts": "2026-11-29T10:36:44.944854+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 16, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer] 
+[WebServer]   VITE v6.4.5  ready in 160 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://127.0.0.1:19799/
+
+Running 1 test using 1 worker
+
+[WebServer] {"ts": "2026-11-29T10:36:54.789668+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "daily report 'ddr_01M8KE24T8H1BWQBAN3KWJ4BDG' not found", "request_id": "req_01M8KE2540GDATVSF2F2NJQ7Y1", "http_path": "/api/v1/wells/wel_01M8KE1Q70WBQ6N55STY0N4P73/daily-reports/ddr_01M8KE24T8H1BWQBAN3KWJ4BDG", "http_method": "GET", "code": "platform.not_found", "path": "/api/v1/wells/wel_01M8KE1Q70WBQ6N55STY0N4P73/daily-reports/ddr_01M8KE24T8H1BWQBAN3KWJ4BDG"}
+[WebServer] {"ts": "2026-11-29T10:37:18.746237+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program's scope does not cover the procedure scope", "request_id": "req_01M8KE2WG5R4VE3ZK2EZW2J748", "http_path": "/api/v1/wells/wel_01M8KE1Q70WBQ6N55STY0N4P73/engineering-products", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M8KE1Q70WBQ6N55STY0N4P73/engineering-products"}
+[WebServer] {"ts": "2026-11-29T10:37:23.634447+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a controlled procedure can link only to an approved drilling-program revision", "request_id": "req_01M8KE319B65SC2CWXR7J9E2GT", "http_path": "/api/v1/engineering-products/art_01M8KE2F8A0FQHVF1SSXGN783S/versions", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8KE2F8A0FQHVF1SSXGN783S/versions"}
+  ✓  1 [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells (47.0s)
+
+  1 passed (58.9s)

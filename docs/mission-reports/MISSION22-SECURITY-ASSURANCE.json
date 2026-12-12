@@ -1,0 +1,35 @@
+{
+  "overall": "PARTIAL",
+  "controls": [
+    {
+      "control": "Engine input/output and evidence integrity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "evidence": "New source digest recomputation and record fingerprint; API database regressions, v3 revalidation; legacy lacks preexisting complete basis fingerprint."
+    },
+    {
+      "control": "Default Linux subprocess containment",
+      "status": "NOT_ACCEPTED",
+      "evidence": "Legacy process groups allow setsid escape; opt-in namespace is not default deployment proof."
+    },
+    {
+      "control": "Windows Job Object",
+      "status": "NOT_IMPLEMENTED",
+      "evidence": "No native implementation or verification in this increment."
+    },
+    {
+      "control": "Whole-document deadline",
+      "status": "NOT_IMPLEMENTED",
+      "evidence": "No end-to-end deadline across all stages established."
+    },
+    {
+      "control": "Tenant privacy and egress",
+      "status": "PARTIAL",
+      "evidence": "Inherited scoped resolver and DNS guards; in-flight revocation, complete isolation and real egress pinning not proven."
+    },
+    {
+      "control": "Secrets and concurrent reviews",
+      "status": "PARTIAL",
+      "evidence": "Existing tests and protections; full secret lifecycle and independent-process race assurance remain open."
+    }
+  ]
+}

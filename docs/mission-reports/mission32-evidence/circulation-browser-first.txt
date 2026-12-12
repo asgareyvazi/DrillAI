@@ -1,0 +1,45 @@
+[WebServer] {"ts": "2026-12-06T07:31:04.134957+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 18, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer] 
+[WebServer]   VITE v6.4.5  ready in 244 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://127.0.0.1:5199/
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium-cp150] › e2e/mission32-circulation.pilot.ts:5:1 › persists exact circulation sources, result and stale history in one well (1.8s)
+
+
+  1) [chromium-cp150] › e2e/mission32-circulation.pilot.ts:5:1 › persists exact circulation sources, result and stale history in one well 
+
+    Error: {"error":{"code":"platform.validation_failed","message":"request payload failed validation","retryable":false,"details":{"issues":[{"type":"missing","loc":["body","physical_inputs","components",0,"status"],"msg":"Field required","input":"{'component_id': 'h', 'string_id': 'hole', 'kind': 'hole', 'name': 'h', 'from_depth_si': 0, 'to_depth_si': 100, 'od_si': 0.3, 'diameter_basis': 'nominal', 'source_reference': 'Synthetic declared geome"},{"type":"missing","loc":["body","physical_inputs","components",1,"status"],"msg":"Field required","input":"{'component_id': 'p', 'string_id': 'pipe', 'kind': 'drillpipe', 'name': 'p', 'from_depth_si': 0, 'to_depth_si': 100, 'od_si': 0.1, 'id_si': 0.08, 'diameter_basis': 'nominal', 'source_reference': 'Synt"}]},"trace_id":"req_01M954722BQ2H1P88PVXRHM44J"}}
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 201
+    Received: 422
+
+      14 |       components: [component('h', 'hole', 'hole', 0.3), component('p', 'pipe', 'drillpipe', 0.1, 0.08)] }, section_links: [],
+      15 |   } })
+    > 16 |   expect(architecture.status(), await architecture.text()).toBe(201)
+         |                                                            ^
+      17 |   const arch = await architecture.json() as { artifact: { id: string } }
+      18 |   const survey = await request.post(`/api/v1/wells/${well.well_id}/surveys`, { headers: auth, data: {
+      19 |     wellbore_id: well.wellbore_id, name: 'Synthetic vertical survey', kind: 'plan', expected_current_version: 0,
+        at /tmp/drillai-m32/clone/frontend/e2e/mission32-circulation.pilot.ts:16:60
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261206073051010-a316c526-43dd-4990-99e9-9439cefcfde1/mission32-circulation.pilo-51759-d-stale-history-in-one-well-chromium-cp150/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .e2e-cp150-results-20261206073051010-a316c526-43dd-4990-99e9-9439cefcfde1/mission32-circulation.pilo-51759-d-stale-history-in-one-well-chromium-cp150/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261206073051010-a316c526-43dd-4990-99e9-9439cefcfde1/mission32-circulation.pilo-51759-d-stale-history-in-one-well-chromium-cp150/trace.zip
+    Usage:
+
+        npx playwright show-trace .e2e-cp150-results-20261206073051010-a316c526-43dd-4990-99e9-9439cefcfde1/mission32-circulation.pilo-51759-d-stale-history-in-one-well-chromium-cp150/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-cp150] › e2e/mission32-circulation.pilot.ts:5:1 › persists exact circulation sources, result and stale history in one well 

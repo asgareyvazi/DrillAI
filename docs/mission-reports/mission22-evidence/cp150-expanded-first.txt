@@ -1,0 +1,47 @@
+
+> drillai-frontend@0.1.0 e2e:cp150
+> node scripts/run-e2e.mjs --config=playwright.cp150.config.ts
+
+[WebServer] {"ts": "2026-11-29T10:33:26.096691+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 16, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer] 
+[WebServer]   VITE v6.4.5  ready in 170 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://127.0.0.1:19799/
+
+Running 1 test using 1 worker
+
+[WebServer] {"ts": "2026-11-29T10:33:36.688416+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "daily report 'ddr_01M8KDW3ANE34DY8V1MB0STD97' not found", "request_id": "req_01M8KDW3NBT71FBW2608D0ANN4", "http_path": "/api/v1/wells/wel_01M8KDVN2T14PY9FBTJEAZ90WH/daily-reports/ddr_01M8KDW3ANE34DY8V1MB0STD97", "http_method": "GET", "code": "platform.not_found", "path": "/api/v1/wells/wel_01M8KDVN2T14PY9FBTJEAZ90WH/daily-reports/ddr_01M8KDW3ANE34DY8V1MB0STD97"}
+[WebServer] {"ts": "2026-11-29T10:34:01.125707+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program's scope does not cover the procedure scope", "request_id": "req_01M8KDWVGVKW3EKMKMMN58FH7W", "http_path": "/api/v1/wells/wel_01M8KDVN2T14PY9FBTJEAZ90WH/engineering-products", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M8KDVN2T14PY9FBTJEAZ90WH/engineering-products"}
+[WebServer] {"ts": "2026-11-29T10:34:05.941809+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a controlled procedure can link only to an approved drilling-program revision", "request_id": "req_01M8KDX07E8G0Y7W25JA78JMK7", "http_path": "/api/v1/engineering-products/art_01M8KDWD0RMMT2NT96T4AQKNQB/versions", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M8KDWD0RMMT2NT96T4AQKNQB/versions"}
+  ✘  1 [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells (49.2s)
+
+
+  1) [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells 
+
+    TypeError: Cannot read properties of undefined (reading 'annulus_volume_si')
+
+      1192 |     expect(generated.artifact).toMatchObject({ well_id: fixture.well_id, wellbore_id: fixture.wellbore_id,
+      1193 |       section_id: masterSection.id, status: 'draft', code: `CP150-CAP-${index}-${runId}` })
+    > 1194 |     expect(generated.calculation.outputs.annulus_volume_si).toBeCloseTo(Math.PI / 4 * (0.2159 ** 2 - 0.127 ** 2) * 100, 6)
+           |                                          ^
+      1195 |     const stored = await apiGet<EngineeringProductMutationRead>(request,
+      1196 |       `/engineering-products/${generated.artifact.id}/versions/${generated.version.id}`)
+      1197 |     expect(stored.version.payload).toMatchObject({ design_basis: [expect.objectContaining({
+        at /tmp/drillai-m22.PGD414mg/clone/frontend/e2e/cp150-two-well-pilot.spec.ts:1194:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .e2e-cp150-results-m22-expanded/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .e2e-cp150-results-m22-expanded/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .e2e-cp150-results-m22-expanded/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/trace.zip
+    Usage:
+
+        npx playwright show-trace .e2e-cp150-results-m22-expanded/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells 

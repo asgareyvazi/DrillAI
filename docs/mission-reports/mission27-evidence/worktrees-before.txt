@@ -1,0 +1,3 @@
+worktree /home/user/DrillAI
+HEAD bfea530602a23bcc08efca85a136240f61c44a0d
+branch refs/heads/arena/9d8f5568-drillai

@@ -1,0 +1,78 @@
+{
+  "status": "PARTIAL",
+  "classification": "SYNTHETIC_ONLY_NOT_FIELD_VALIDATION",
+  "results": [
+    {
+      "scenario": "CP150 isolated two-well browser pilot",
+      "result": "PASS",
+      "count": "1/1",
+      "duration": "2.1 minutes",
+      "retries": 0,
+      "evidence": "frontend/e2e/cp150-two-well-pilot.spec.ts",
+      "limits": "Synthetic browser/API/SQLite flow; not every requested golden scenario or production qualification."
+    },
+    {
+      "scenario": "CP142 independent synthetic analytical vectors",
+      "result": "PASS",
+      "count": "3/3",
+      "evidence": "backend/tests/engines/test_cp142_independent_calculation_assurance.py",
+      "limits": "Three representative calculations only; not independent assurance of all 16 engines."
+    },
+    {
+      "scenario": "NPT report and export period propagation",
+      "result": "PASS",
+      "count": "78 focused tests across the NPT, classifier and API scope",
+      "evidence": "backend/tests/operations/test_npt_accounting.py",
+      "limits": "Legacy inclusive overlap includes full rows, not proration or approved canonical reconciliation."
+    },
+    {
+      "scenario": "OCR synthetic deployment quality",
+      "result": "FAIL",
+      "evidence": "MISSION12-CI-CERTIFICATION.json",
+      "limits": "Starting SHA deployment-image run, not current-SHA certification; fixed corpus and thresholds unchanged."
+    },
+    {
+      "scenario": "Concurrent full browser regression",
+      "result": "FAIL",
+      "count": "124 passed, 6 failed",
+      "limits": "Source changed during run; fault/auth server logs show old in-memory Settings with newly loaded OCR runtime raised AttributeError on readiness."
+    },
+    {
+      "scenario": "Fresh-server fault and auth browser rerun",
+      "result": "PASS",
+      "count": "7/7",
+      "limits": "Separate focused rerun, does not erase failed full run or establish final full matrix."
+    },
+    {
+      "scenario": "SQLite regression collected before final OCR namespace test",
+      "result": "PASS",
+      "count": "1898 passed, 15 skipped",
+      "limits": "Source changed while process ran; not exact-source certification."
+    },
+    {
+      "scenario": "Full SQLite with final code",
+      "result": "PASS",
+      "count": "1899 passed, 15 skipped",
+      "limits": "Local SQLite, not PostgreSQL or native Windows CI."
+    },
+    {
+      "scenario": "Full browser with final code and initial isolated paths",
+      "result": "FAIL",
+      "count": "128 passed, 2 failed",
+      "limits": "Read-only DDR helper refused the agent-selected temp path because its parent lacked the required .e2e prefix. Auth failure oracle reported an unprovoked identity 401; root cause unestablished."
+    },
+    {
+      "scenario": "Fresh focused DDR/auth browser rerun with same incompatible path naming",
+      "result": "FAIL",
+      "count": "5 passed, 1 failed",
+      "limits": "DDR readback refused the incorrectly named agent-selected path; auth tests passed. This does not erase earlier failures."
+    },
+    {
+      "scenario": "Full browser with fresh approved .e2e-prefixed isolated paths",
+      "result": "PASS",
+      "count": "130/130, zero retries, 7.6 minutes",
+      "limits": "Separate full run; does not erase prior failures or independently certify all native platforms."
+    }
+  ],
+  "authorized_field_evidence": "BLOCKED_BY_MISSING_AUTHORIZED_EVIDENCE"
+}

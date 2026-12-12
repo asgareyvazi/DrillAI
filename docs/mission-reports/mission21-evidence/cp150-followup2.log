@@ -1,0 +1,49 @@
+
+> drillai-frontend@0.1.0 e2e:cp150
+> node scripts/run-e2e.mjs --config=playwright.cp150.config.ts
+
+[WebServer] {"ts": "2026-11-29T08:19:54.244170+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 16, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer] 
+[WebServer]   VITE v6.4.5  ready in 144 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://127.0.0.1:19599/
+
+Running 1 test using 1 worker
+
+[WebServer] {"ts": "2026-11-29T08:20:02.352025+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "daily report 'ddr_01M8K67GW9X3WRD47HXZ9NM69Q' not found", "request_id": "req_01M8K67H5CBKR7RYKMHHTKSNKP", "http_path": "/api/v1/wells/wel_01M8K6769PFQ781WE160H2YZA0/daily-reports/ddr_01M8K67GW9X3WRD47HXZ9NM69Q", "http_method": "GET", "code": "platform.not_found", "path": "/api/v1/wells/wel_01M8K6769PFQ781WE160H2YZA0/daily-reports/ddr_01M8K67GW9X3WRD47HXZ9NM69Q"}
+[WebServer] {"ts": "2026-11-29T08:20:19.066565+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program's scope does not cover the procedure scope", "request_id": "req_01M8K681FGMJ7A9586611N4QXW", "http_path": "/api/v1/wells/wel_01M8K6769PFQ781WE160H2YZA0/engineering-products", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M8K6769PFQ781WE160H2YZA0/engineering-products"}
+  ✘  1 [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells (24.4s)
+
+
+  1) [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells 
+
+    Error: expect(received).toContain(expected) // indexOf
+
+    Expected substring: "different well"
+    Received string:    "the linked program's scope does not cover the procedure scope"
+
+      840 |   const rejectedLinkBody = await rejectedCrossWellLink.json() as { error: { code: string; message: string } }
+      841 |   expect(rejectedLinkBody.error.code).toBe('platform.validation_failed')
+    > 842 |   expect(rejectedLinkBody.error.message).toContain('different well')
+          |                                          ^
+      843 |   expect(rejectedLinkBody.error.message).not.toContain(wellB.well_name)
+      844 |
+      845 |   await selectRole(page, 'engineer')
+        at /tmp/drillai-m21.pBmz43Wo/baseline-clone/frontend/e2e/cp150-two-well-pilot.spec.ts:842:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .e2e-cp150-results-m21-followup2/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .e2e-cp150-results-m21-followup2/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .e2e-cp150-results-m21-followup2/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/trace.zip
+    Usage:
+
+        npx playwright show-trace .e2e-cp150-results-m21-followup2/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells 

@@ -1,0 +1,1 @@
+Bilingual preliminary catalogue matches runtime declarations and source hashes; this is not engineering validation.

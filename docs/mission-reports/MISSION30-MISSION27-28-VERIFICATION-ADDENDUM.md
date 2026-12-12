@@ -1,0 +1,5 @@
+# Mission 30 verification addendum to Missions 27 and 28
+
+The original English and Persian Mission 27 and 28 reports were not edited in this increment; their start-to-precommit byte/mode comparison is part of `mission30-evidence/precommit-check.json`. Their original results remain historical, not a statement that the present tree or release is accepted.
+
+Mission 28 exact CI [46834843056](https://github.com/asgareyvazi/DrillAI/actions/runs/46834843056) failed CP135 and CP150; Mission 29 separately reproduced and addressed its historical program-identity issue. Mission 29 exact-final CI [47493366498](https://github.com/asgareyvazi/DrillAI/actions/runs/47493366498) again failed CP135 and a different CP150 locator issue; its annotations are retained separately. Mission 30 reproduces the latter strict-mode ambiguity under a forced history-load ordering and verifies a scoped locator in a real local two-well run. None of this retroactively changes the CI outcomes. See [Mission 30 report](MISSION30-REPORT-EN.md) and [workspace evidence](MISSION30-WORKSPACE-AND-RELEASE-EVIDENCE.md).

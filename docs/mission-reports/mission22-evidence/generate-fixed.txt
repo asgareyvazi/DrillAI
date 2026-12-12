@@ -1,0 +1,202 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___ test_generate_single_section_capacity_draft_uses_persisted_engine_result ___
+
+client = <httpx.AsyncClient object at 0x7f9aed7313d0>
+db = <drillai.db.session.Database object at 0x7f9adf4601d0>
+
+    async def test_generate_single_section_capacity_draft_uses_persisted_engine_result(client, db):
+        import math
+        from drillai.db.models import EngineRun
+    
+        project, well, bore, section = await _create_well(client, name="Generated capacity draft")
+        body = {"title": "Synthetic calculated draft", "project_id": project, "wellbore_id": bore,
+                "payload": _program_payload(section), "string_od_m": 0.127, "string_id_m": 0.1}
+>       response = await client.post(f"/api/v1/wells/{well}/engineering-products/generate-capacity-draft",
+                                     json=body, headers=headers("engineer"))
+
+tests/api/test_engineering_products_api.py:1010: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/httpx/_client.py:1859: in post
+    return await self.request(
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/httpx/_client.py:1540: in request
+    return await self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/httpx/_client.py:1629: in send
+    response = await self._send_handling_auth(
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/httpx/_client.py:1657: in _send_handling_auth
+    response = await self._send_handling_redirects(
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/httpx/_client.py:1694: in _send_handling_redirects
+    response = await self._send_single_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/httpx/_client.py:1730: in _send_single_request
+    response = await transport.handle_async_request(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/httpx/_transports/asgi.py:170: in handle_async_request
+    await self.app(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/applications.py:1194: in __call__
+    await super().__call__(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/applications.py:96: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:186: in __call__
+    raise exc
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/errors.py:164: in __call__
+    await self.app(scope, receive, _send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py:151: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py:203: in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/app.py:347: in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py:179: in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py:149: in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:91: in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/cors.py:149: in simple_response
+    await self.app(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:79: in __call__
+    await responder(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py:104: in __call__
+    await self.app(scope, receive, self.send_with_compression)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py:63: in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py:18: in __call__
+    await self.app(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/routing.py:683: in __call__
+    await self.middleware_stack(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:2809: in app
+    await route.handle(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:1837: in handle
+    await self.original_router.handle(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:2892: in handle
+    await included_router._handle_selected(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:1863: in _handle_selected
+    await original_route.handle(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:1326: in handle
+    await effective_context.app(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:166: in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:53: in wrapped_app
+    raise exc
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py:42: in wrapped_app
+    await app(scope, receive, sender)
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:152: in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:745: in app
+    raw_response = await run_endpoint_function(
+/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py:372: in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/drillai/api/routers/engineering_products.py:321: in generate_capacity_program_draft
+    artifact, version = await _service(session, auth).create(
+src/drillai/engineering/service.py:130: in create
+    resolved = await DocumentScopeResolver(self.session, org_id=self.org_id).resolve(scope)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <drillai.documents.scope.DocumentScopeResolver object at 0x7f9adda57b10>
+scope = ResolvedScope(project_id='prj_01M8KBW5VA8JRAQH2HVXBHBHX4', well_id='wel_01M8KBW5VTW44ER6FH5PQ4SQ52', wellbore_id='wlb_...V', operation_id=None, supplied=('project_id', 'well_id', 'wellbore_id', 'section_id'), derived=(), chain=(), notes=())
+named = {}
+
+    async def resolve(self, scope: DocumentScope | None = None, **named: str | None) -> ResolvedScope:
+        """Turn the caller's references into a canonical scope, or refuse.
+    
+        Keyword form is accepted as well as a :class:`DocumentScope` so a router can pass its form
+        fields straight through without building an intermediate object.
+        """
+        scope = scope or DocumentScope(**named)
+        project_id, well_id = scope.project_id or None, scope.well_id or None
+        wellbore_id, section_id, operation_id = (
+            scope.wellbore_id or None,
+            scope.section_id or None,
+            scope.operation_id or None,
+        )
+>       supplied = tuple(scope.named())
+                         ^^^^^^^^^^^
+E       AttributeError: 'ResolvedScope' object has no attribute 'named'
+
+src/drillai/documents/scope.py:296: AttributeError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-11-29T09:58:42.324147+00:00", "level": "ERROR", "logger": "drillai.api.app", "message": "unhandled error", "exception": "Traceback (most recent call last):\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/errors.py\", line 164, in __call__\n    await self.app(scope, receive, _send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py\", line 151, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 203, in __call__\n    response = await self.dispatch_func(request, call_next)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/app.py\", line 347, in correlation\n    response = await call_next(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 179, in call_next\n    raise app_exc from app_exc.__cause__ or app_exc.__context__\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py\", line 149, in coro\n    await self.app(scope, receive_or_disconnect, send_no_error)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 91, in __call__\n    await self.simple_response(scope, receive, send, request_headers=headers)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/cors.py\", line 149, in simple_response\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 79, in __call__\n    await responder(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py\", line 104, in __call__\n    await self.app(scope, receive, self.send_with_compression)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py\", line 63, in __call__\n    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py\", line 18, in __call__\n    await self.app(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/routing.py\", line 683, in __call__\n    await self.middleware_stack(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2809, in app\n    await route.handle(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1837, in handle\n    await self.original_router.handle(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 2892, in handle\n    await included_router._handle_selected(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1863, in _handle_selected\n    await original_route.handle(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 1326, in handle\n    await effective_context.app(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 166, in app\n    await wrap_app_handling_exceptions(app, request)(scope, receive, send)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 53, in wrapped_app\n    raise exc\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py\", line 42, in wrapped_app\n    await app(scope, receive, sender)\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 152, in app\n    response = await f(request)\n               ^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 745, in app\n    raw_response = await run_endpoint_function(\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py\", line 372, in run_endpoint_function\n    return await dependant.call(**values)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py\", line 321, in generate_capacity_program_draft\n    artifact, version = await _service(session, auth).create(\n                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/engineering/service.py\", line 130, in create\n    resolved = await DocumentScopeResolver(self.session, org_id=self.org_id).resolve(scope)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/user/DrillAI/backend/src/drillai/documents/scope.py\", line 296, in resolve\n    supplied = tuple(scope.named())\n                     ^^^^^^^^^^^\nAttributeError: 'ResolvedScope' object has no attribute 'named'", "path": "/api/v1/wells/wel_01M8KBW5VTW44ER6FH5PQ4SQ52/engineering-products/generate-capacity-draft"}
+------------------------------ Captured log call -------------------------------
+ERROR    drillai.api.app:app.py:409 unhandled error
+Traceback (most recent call last):
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/telemetry/_asgi.py", line 151, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 203, in __call__
+    response = await self.dispatch_func(request, call_next)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/app.py", line 347, in correlation
+    response = await call_next(request)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 179, in call_next
+    raise app_exc from app_exc.__cause__ or app_exc.__context__
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/base.py", line 149, in coro
+    await self.app(scope, receive_or_disconnect, send_no_error)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 91, in __call__
+    await self.simple_response(scope, receive, send, request_headers=headers)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/cors.py", line 149, in simple_response
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 79, in __call__
+    await responder(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/gzip.py", line 104, in __call__
+    await self.app(scope, receive, self.send_with_compression)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/routing.py", line 683, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2809, in app
+    await route.handle(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1837, in handle
+    await self.original_router.handle(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 2892, in handle
+    await included_router._handle_selected(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1863, in _handle_selected
+    await original_route.handle(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 1326, in handle
+    await effective_context.app(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 166, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 152, in app
+    response = await f(request)
+               ^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 745, in app
+    raw_response = await run_endpoint_function(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/drillai-m22.PGD414mg/venv/lib/python3.11/site-packages/fastapi/routing.py", line 372, in run_endpoint_function
+    return await dependant.call(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/api/routers/engineering_products.py", line 321, in generate_capacity_program_draft
+    artifact, version = await _service(session, auth).create(
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/engineering/service.py", line 130, in create
+    resolved = await DocumentScopeResolver(self.session, org_id=self.org_id).resolve(scope)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/DrillAI/backend/src/drillai/documents/scope.py", line 296, in resolve
+    supplied = tuple(scope.named())
+                     ^^^^^^^^^^^
+AttributeError: 'ResolvedScope' object has no attribute 'named'
+=========================== short test summary info ============================
+FAILED tests/api/test_engineering_products_api.py::test_generate_single_section_capacity_draft_uses_persisted_engine_result
+1 failed in 4.72s

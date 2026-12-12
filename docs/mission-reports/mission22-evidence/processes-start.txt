@@ -1,0 +1,81 @@
+    PID    PPID USER     STAT ELAPSED COMMAND
+      1       0 root     Ss        18 /sbin/init
+      2       0 root     S         18 [kthreadd]
+      3       2 root     I<        18 [rcu_gp]
+      4       2 root     I<        18 [rcu_par_gp]
+      5       2 root     I<        18 [slub_flushwq]
+      6       2 root     I<        18 [netns]
+      7       2 root     I         18 [kworker/0:0-inet_frag_wq]
+      8       2 root     I<        18 [kworker/0:0H-events_highpri]
+      9       2 root     I         18 [kworker/u4:0-events_unbound]
+     10       2 root     I<        18 [mm_percpu_wq]
+     11       2 root     I         18 [rcu_tasks_kthread]
+     12       2 root     I         18 [rcu_tasks_trace_kthread]
+     13       2 root     S         18 [ksoftirqd/0]
+     14       2 root     I         18 [rcu_preempt]
+     15       2 root     S         18 [migration/0]
+     16       2 root     I         18 [kworker/0:1-events]
+     17       2 root     S         18 [cpuhp/0]
+     18       2 root     S         18 [cpuhp/1]
+     19       2 root     S         18 [migration/1]
+     20       2 root     S         18 [ksoftirqd/1]
+     21       2 root     I         18 [kworker/1:0-events]
+     22       2 root     I<        18 [kworker/1:0H-events_highpri]
+     24       2 root     I         18 [kworker/u4:1-events_unbound]
+     25       2 root     S         18 [kdevtmpfs]
+     26       2 root     I<        18 [inet_frag_wq]
+     27       2 root     S         18 [kauditd]
+     28       2 root     I         18 [kworker/1:1-events]
+     29       2 root     S         18 [khungtaskd]
+     30       2 root     S         18 [oom_reaper]
+     31       2 root     I<        18 [writeback]
+     32       2 root     S         18 [kcompactd0]
+     33       2 root     SN        18 [ksmd]
+     34       2 root     SN        18 [khugepaged]
+     35       2 root     I<        18 [kintegrityd]
+     36       2 root     I<        18 [kblockd]
+     37       2 root     I<        18 [blkcg_punt_bio]
+     38       2 root     S         18 [watchdogd]
+     39       2 root     I<        18 [rpciod]
+     40       2 root     I<        18 [kworker/1:1H-kblockd]
+     41       2 root     I<        18 [xprtiod]
+     61       2 root     S         18 [kswapd0]
+     63       2 root     I         18 [kworker/u4:2-writeback]
+     65       2 root     I<        18 [nfsiod]
+     67       2 root     I<        18 [kworker/0:1H-kblockd]
+     70       2 root     I<        18 [xfsalloc]
+     71       2 root     I<        18 [xfs_mru_cache]
+     73       2 root     I<        18 [kthrotld]
+     77       2 root     I         18 [kworker/0:2-events]
+     79       2 root     S         18 [irq/24-ACPI:Ged]
+    112       2 root     S         18 [hwrng]
+    144       2 root     I<        18 [iscsi_conn_clea]
+    159       2 root     I<        18 [mld]
+    160       2 root     I<        18 [ipv6_addrconf]
+    167       2 root     S         18 bpfilter_umh
+    168       2 root     I<        18 [kstrp]
+    173       2 root     I<        18 [zswap-shrink]
+    174       2 root     I<        18 [kworker/u5:0]
+    231       2 root     I         18 [kworker/1:2]
+    252       2 root     S         17 [jbd2/vda-8]
+    253       2 root     I<        17 [ext4-rsv-conver]
+    284       1 root     Ss        17 /lib/systemd/systemd-journald
+    292       2 root     I         17 [kworker/1:3-cgroup_free]
+    294       2 root     I         17 [kworker/u4:3-flush-254:0]
+    304       1 _rpc     Ss        17 /sbin/rpcbind -f -w
+    306       1 systemd+ Ss        17 /lib/systemd/systemd-networkd
+    318       1 root     Ss        17 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+    320       1 _chrony  S         17 /usr/sbin/chronyd -F 1
+    321       2 root     I         17 [kworker/0:3-events]
+    322     320 _chrony  S         17 /usr/sbin/chronyd -F 1
+    327       1 root     Ss+       16 /sbin/agetty -o -p -- \u --noclear - linux
+    329       1 root     Ss+       16 /sbin/agetty -o -p -- \u --noclear - linux
+    330       1 root     Ss+       16 /sbin/agetty -o -p -- \u --noclear - linux
+    331       1 root     Ss+       16 /sbin/agetty -o -p -- \u --noclear - linux
+    332       1 root     Ss+       16 /sbin/agetty -o -p -- \u --noclear - linux
+    348       1 root     Ss+       11 /sbin/agetty -o -p -- \u --noclear - linux
+   1229       1 root     S<Lsl      8 /usr/bin/envd
+   1315    1229 user     S          0 /bin/bash -l -c set -u D=$(mktemp -d /tmp/drillai-m22.XXXXXXXX); printf '%s\n' "$D" > /tmp/drillai-m22-active-location printf 'TEMP=%s\n' "$D" git branch --show-current; git rev-parse HEAD; git remote -v; git status --short --branch; git worktree list --porcelain; git branch -vv | head -15 printf '\nREMOTE REFS\n'; git ls-remote origin refs/heads/arena/9d8f5568-drillai refs/heads/main printf '\nMERGE BASE\n'; git merge-base HEAD origin/main 2>/dev/null || true; git rev-list --left-right --count origin/main...HEAD 2>/dev/null || true printf '\nPROCESSES\n'; ps -eo pid,ppid,user,stat,etimes,args | tee "$D/processes-start.txt" | tail -30 printf '\nTOP-LEVEL\n'; ls -la | head -45 cp .git/index "$D/index-start.backup"; git status --porcelain=v1 -z --untracked-files=all > "$D/status-start.nul"; git ls-files -s -z > "$D/index-start.nul"; git ls-files -o --exclude-standard -z > "$D/untracked-start.nul"; git ls-files -o -i --exclude-standard -z > "$D/ignored-start.nul"; git worktree list --porcelain > "$D/worktrees-start.txt"; git show-ref > "$D/refs-start.txt"
+   1331    1315 user     R          0 ps -eo pid,ppid,user,stat,etimes,args
+   1332    1315 user     S          0 tee /tmp/drillai-m22.PGD414mg/processes-start.txt
+   1333    1315 user     S          0 tail -30

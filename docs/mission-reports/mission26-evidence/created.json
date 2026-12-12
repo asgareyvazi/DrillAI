@@ -1,0 +1,53 @@
+{
+  "scope": "mission-created files before this manifest; excludes this manifest and precommit-files.jsonl",
+  "files": [
+    {
+      "path": "backend/src/drillai/api/routers/well_architecture.py",
+      "mode": "0644",
+      "size": 15959,
+      "sha256": "d6d2ab19ef16b8992340601d6ad44367ade43aa83187a40e71401b675f9e75ab"
+    },
+    {
+      "path": "backend/tests/api/test_well_architecture_api.py",
+      "mode": "0644",
+      "size": 5121,
+      "sha256": "9409bc4597b24780c02c193ca7170959cf41207504ce1c24bfecf8b376b15174"
+    },
+    {
+      "path": "docs/mission-reports/MISSION25-POST-PUSH-VERIFICATION.md",
+      "mode": "0644",
+      "size": 1729,
+      "sha256": "6716ead35f331be1eca52d08022feefe7ef1ae3e46a5c08fbc51994b4150095c"
+    },
+    {
+      "path": "docs/mission-reports/MISSION26-REPORT-EN.md",
+      "mode": "0644",
+      "size": 6503,
+      "sha256": "e9b0fdd9139879ec3d884d89011a147780c116d7169c23052441cb2b199623f8"
+    },
+    {
+      "path": "docs/mission-reports/MISSION26-REPORT-FA.md",
+      "mode": "0644",
+      "size": 5545,
+      "sha256": "901f0a3475bb394a8af4cf8370c6c5ea1215743a4be916ca24692f9b4018c365"
+    },
+    {
+      "path": "docs/mission-reports/mission26-evidence/start.jsonl",
+      "mode": "0644",
+      "size": 223123,
+      "sha256": "9bd9522b3810b4ae8a078bb1331469352957a5648d02da42595b6cb46ba1fe6c"
+    },
+    {
+      "path": "docs/mission-reports/mission26-evidence/protected.json",
+      "mode": "0644",
+      "size": 6859,
+      "sha256": "2279b202ed9b867d92f7057cda424d46ba5f462d7d6b9e58bf2616714a443299"
+    },
+    {
+      "path": "docs/mission-reports/mission26-evidence/refs-before.txt",
+      "mode": "0644",
+      "size": 348,
+      "sha256": "b7b73c268a1b1a050effb6d69c549b7d2bbed134ed0d00d43803cd34d6e70159"
+    }
+  ]
+}

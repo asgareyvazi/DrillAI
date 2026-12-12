@@ -1,0 +1,48 @@
+{
+  "basis": "ignored inventory was empty after the verified M31 cleanup; these Ruff files were created by M32 Ruff commands, signatures verified",
+  "removed": [
+    {
+      "path": ".ruff_cache/.gitignore",
+      "sha256": "9e3a60f1e6ec4ae60215c11d54b171392745ec25e9dded433d5bd921363af316",
+      "mode": "0644",
+      "size": 35
+    },
+    {
+      "path": ".ruff_cache/CACHEDIR.TAG",
+      "sha256": "5953156d7e0c564a427251316eaf26f8870e6483ae2197f916b630e4f93e31ae",
+      "mode": "0644",
+      "size": 43
+    },
+    {
+      "path": "backend/.ruff_cache/.gitignore",
+      "sha256": "9e3a60f1e6ec4ae60215c11d54b171392745ec25e9dded433d5bd921363af316",
+      "mode": "0644",
+      "size": 35
+    },
+    {
+      "path": "backend/.ruff_cache/0.17.6/1158724072298387214",
+      "sha256": "a5e96ffac3a957099afad9e65411033655da6e8dd5f1a73d5209c0ae9f5c2037",
+      "mode": "0644",
+      "size": 252
+    },
+    {
+      "path": "backend/.ruff_cache/0.17.6/14162847267470610690",
+      "sha256": "ce3664a42743afd8b5cc0458c136932d9b9b800d78fff1343b3858f92bd3a501",
+      "mode": "0644",
+      "size": 180
+    },
+    {
+      "path": "backend/.ruff_cache/0.17.6/4641699839799002108",
+      "sha256": "b5039025bab9ee33e479381c80fcd2e2751911bbf2d440e7d0d8cb6257b20ee8",
+      "mode": "0644",
+      "size": 188
+    },
+    {
+      "path": "backend/.ruff_cache/CACHEDIR.TAG",
+      "sha256": "5953156d7e0c564a427251316eaf26f8870e6483ae2197f916b630e4f93e31ae",
+      "mode": "0644",
+      "size": 43
+    }
+  ],
+  "ignored_remaining": []
+}

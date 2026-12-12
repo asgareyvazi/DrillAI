@@ -1,0 +1,408 @@
+{
+  "schema": "drillai.mission32.capability-ledger.v1",
+  "verdict": "PARTIAL / NOT_ACCEPTED",
+  "release_and_exact_sha_ci": "NOT_YET_OBSERVED",
+  "field_vendor_customer_qualification": "NOT_MEASURED",
+  "mission_32_journeys_A_through_E": "NOT_COMPLETED",
+  "new_increment": {
+    "id": "hydraulics.concentric_circulation",
+    "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+    "scope": "one declared concentric laminar Newtonian return path; exact source revisions and pressure/ECD profile",
+    "evidence": [
+      "backend/tests/engines/test_circulation_path.py",
+      "backend/tests/api/test_circulation_design_api.py",
+      "frontend/e2e/mission32-circulation.pilot.ts"
+    ],
+    "known_gaps": [
+      "no manufacturer/BHA catalogue",
+      "no non-Newtonian/turbulent/multi-path equipment model",
+      "no circulation scenario binding to Program or controlled Procedure",
+      "no field or independent software qualification",
+      "partial bilingual UX",
+      "A–E not complete"
+    ]
+  },
+  "prior_engine_families": [
+    {
+      "id": "drilling.mse",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/mechanics.py"
+    },
+    {
+      "id": "hydraulics.laminar",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/fluids.py"
+    },
+    {
+      "id": "hydraulics.power_law_pipe",
+      "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED",
+      "source": "backend/src/drillai/engines/power_law.py"
+    },
+    {
+      "id": "integrity.barrier_envelope",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/integrity.py"
+    },
+    {
+      "id": "offsets.similarity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/offsets.py"
+    },
+    {
+      "id": "optimization.pareto",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/optimization.py"
+    },
+    {
+      "id": "optimization.sweep",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/optimization.py"
+    },
+    {
+      "id": "readiness.assessment",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/readiness.py"
+    },
+    {
+      "id": "schematic.well_model",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/schematic.py"
+    },
+    {
+      "id": "torque_drag.soft_string",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/mechanics.py"
+    },
+    {
+      "id": "trajectory.geometric_proximity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/proximity.py"
+    },
+    {
+      "id": "trajectory.minimum_curvature",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/trajectory.py"
+    },
+    {
+      "id": "tubulars.api_5c3",
+      "status": "NEEDS_FIELD_VALIDATION",
+      "source": "backend/src/drillai/engines/tubulars.py"
+    },
+    {
+      "id": "twin.reconciliation",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/twin.py"
+    },
+    {
+      "id": "well_control.kill_sheet",
+      "status": "NEEDS_FIELD_VALIDATION",
+      "source": "backend/src/drillai/engines/wellcontrol.py"
+    },
+    {
+      "id": "wellbore.capacity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/fluids.py"
+    },
+    {
+      "id": "wellbore.multi_annulus_capacity",
+      "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED",
+      "source": "backend/src/drillai/engines/multi_annulus.py"
+    }
+  ],
+  "inherited_product_areas": [
+    {
+      "area": "DDR",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Complete program-to-actual linkage and independent OCR acceptance."
+    },
+    {
+      "area": "NPT",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Resolve source completeness and reviewed causation."
+    },
+    {
+      "area": "OCR",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Repair unchanged deployed Persian quality gate and use authorized independent holdout."
+    },
+    {
+      "area": "operations and chronology",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Complete reviewed source-linked actual-to-plan comparisons."
+    },
+    {
+      "area": "survey and trajectory",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Full uncertainty, frame and end-to-end source assurance remain open."
+    },
+    {
+      "area": "geometric proximity",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Add uncertainty-aware collision assessment, reviewed survey selection and qualification."
+    },
+    {
+      "area": "capacity hydraulics rheology ECD and cuttings screen",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Complete full-well rheology, ECD and transport models with independent validation."
+    },
+    {
+      "area": "well design and programs/procedures",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Complete field-level rebind/conflict resolution, reviewed templates, controlled documents and whole-chain proof."
+    },
+    {
+      "area": "AI advisor",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Prove grounded abstention and authorized independent holdout."
+    },
+    {
+      "area": "RAG",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Measure independent retrieval and embedding quality under authorization."
+    },
+    {
+      "area": "telemetry connectors and twin",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Demonstrate external vendor interop and source validation."
+    },
+    {
+      "area": "reports",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Complete revision-accurate professional engineering deliverables."
+    },
+    {
+      "area": "hole cleaning",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Develop validated transport and bed model."
+    },
+    {
+      "area": "surge and swab",
+      "status": "UNKNOWN",
+      "workflow_status": "UNKNOWN",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Develop applicable transient model and validated workflow."
+    },
+    {
+      "area": "drillstring buckling",
+      "status": "UNKNOWN",
+      "workflow_status": "UNKNOWN",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Develop component/load model and independent benchmarks."
+    },
+    {
+      "area": "cementing design",
+      "status": "UNKNOWN",
+      "workflow_status": "UNKNOWN",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Develop multi-annulus and displacement workflow with independent comparison."
+    },
+    {
+      "area": "wellbore stability",
+      "status": "UNKNOWN",
+      "workflow_status": "UNKNOWN",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Develop validated stress, pore pressure and uncertainty model."
+    },
+    {
+      "area": "full uncertainty-based anti-collision",
+      "status": "UNKNOWN",
+      "workflow_status": "PARTIAL",
+      "first_functional_commit": "UNKNOWN",
+      "remaining": "Add validated uncertainty model and independent workflow."
+    }
+  ],
+  "inherited_domains": [
+    {
+      "id": "turbulent_hydraulics",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Regime-resolved losses missing"
+    },
+    {
+      "id": "Power_Law_full-well_and_annular_hydraulics",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Full annular and well losses missing"
+    },
+    {
+      "id": "Herschel-Bulkley_rheology",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Rheological characterization missing"
+    },
+    {
+      "id": "hole_cleaning",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Screen is not a bed transport model"
+    },
+    {
+      "id": "cuttings_transport",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No complete cuttings transport workflow"
+    },
+    {
+      "id": "uncertainty-based_anti-collision",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Geometric proximity only"
+    },
+    {
+      "id": "advanced_torque_and_drag",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Soft-string screen only"
+    },
+    {
+      "id": "surge/swab",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No transient surge/swab model"
+    },
+    {
+      "id": "casing_design",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No end-to-end casing design"
+    },
+    {
+      "id": "tubular_connection_capacity",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No connection qualification"
+    },
+    {
+      "id": "cementing",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No complete cement design"
+    },
+    {
+      "id": "wellbore_stability",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No integrated stability workflow"
+    },
+    {
+      "id": "kick_tolerance",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No multiphase kick-tolerance workflow"
+    },
+    {
+      "id": "MAASP",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No complete MAASP workflow"
+    },
+    {
+      "id": "managed_pressure_drilling",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No MPD operational design"
+    },
+    {
+      "id": "drillstring_design",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No integrated component/load design"
+    },
+    {
+      "id": "casing-seat_planning",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No integrated seat selection"
+    },
+    {
+      "id": "pressure_management",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Pressure terms incomplete"
+    },
+    {
+      "id": "well_integrity",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Barrier envelope is not verified integrity"
+    },
+    {
+      "id": "well_economics",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "No integrated economic model"
+    },
+    {
+      "id": "lifecycle_performance",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Lifecycle decisions incomplete"
+    },
+    {
+      "id": "advanced_optimization",
+      "status": "PLANNED",
+      "validation": "NOT_MEASURED",
+      "remaining": "Optimization not qualified for operational decisions"
+    }
+  ],
+  "cp150": {
+    "prefixed_reproduced": true,
+    "corrected_two_well_local": "PASS",
+    "mission31_attempt_1": "FAILED",
+    "mission31_attempt_2": "PASSED",
+    "reason_for_different_outcomes": "UNKNOWN"
+  },
+  "cp135": {
+    "deployed_image_last_observed": "FAILED",
+    "cer": 0.1083959,
+    "wer": 0.1550687,
+    "critical_exact": "308/384",
+    "persian": "118/192",
+    "table": "50/96",
+    "two_column": "82/96",
+    "critical_threshold_each": 0.9,
+    "new_repair": "NOT_COMPLETED",
+    "independent_holdout": "NOT_MEASURED"
+  },
+  "sources": [
+    "docs/ENGINEERING_CAPABILITY_CATALOGUE.json",
+    "docs/mission-reports/MISSION31-REPORT-EN.md",
+    "docs/mission-reports/MISSION32-REPORT-EN.md"
+  ],
+  "first_increment_ci": {
+    "sha": "9e4385b2ba927c5ff782ea566f331820190ca84d",
+    "run": "https://github.com/asgareyvazi/DrillAI/actions/runs/47624804284",
+    "interim_failed_steps": [
+      "Backend tests (SQLite + embedded PostgreSQL)",
+      "Deployment-image CP135 OCR quality"
+    ],
+    "local_postgres_isolation_defect": "reproduced and corrected in subsequent commit",
+    "final_failure_log": "NOT_YET_AVAILABLE"
+  }
+}

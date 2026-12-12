@@ -1,0 +1,18 @@
+..........                                                               [100%]
+=============================== warnings summary ===============================
+tests/api/test_circulation_design_api.py::test_postgres_competing_fluid_revisions_have_one_winner
+  /tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/platformdirs/api.py:441: RuntimeDirWarning: XDG_RUNTIME_DIR is not set, falling back to /tmp/runtime-1001
+    return Path(self.user_runtime_dir)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 1 warning in 7.19s
+--- Logging error ---
+Traceback (most recent call last):
+  File "/usr/lib/python3.11/logging/__init__.py", line 1113, in emit
+    stream.write(msg + self.terminator)
+ValueError: I/O operation on closed file.
+Call stack:
+  File "/tmp/drillai-m31.mzDCnO/venv/lib/python3.11/site-packages/pgserver/postgres_server.py", line 206, in _cleanup
+    _logger.info(f"exiting {os.getpid()} remaining {pids=}")
+Message: 'exiting 207376 remaining pids=[]'
+Arguments: ()

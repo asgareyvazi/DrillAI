@@ -1,0 +1,160 @@
+{
+  "schema": "drillai.mission30.phase-ledger.v1",
+  "verdict": "PARTIAL",
+  "release_verdict": "NOT_ACCEPTED",
+  "note": "Working breakdown for this increment, not a claim all requested phases were completed. Existing implementations marked PARTIAL do not imply new implementation in Mission 30. Exact-SHA CI observed separately.",
+  "phases": [
+    {
+      "phase": 1,
+      "name": "Baseline and preservation",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 2,
+      "name": "CP150 historical locator",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "phase": 3,
+      "name": "Historical identity and eligibility",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 4,
+      "name": "Source conflicts and revision governance",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 5,
+      "name": "Physical well architecture",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 6,
+      "name": "Multiple concentric annuli",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "phase": 7,
+      "name": "Casing design",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 8,
+      "name": "Drillstring and BHA",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 9,
+      "name": "Fluid properties and rheology",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 10,
+      "name": "Capacity and circulation",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 11,
+      "name": "Hydraulics and ECD",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 12,
+      "name": "Trajectory and proximity",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 13,
+      "name": "Pore and fracture pressure",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 14,
+      "name": "Cement design",
+      "status": "NOT_IMPLEMENTED"
+    },
+    {
+      "phase": 15,
+      "name": "Well control",
+      "status": "NEEDS_FIELD_VALIDATION"
+    },
+    {
+      "phase": 16,
+      "name": "Unified design",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 17,
+      "name": "Programs",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 18,
+      "name": "Controlled procedures",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 19,
+      "name": "DDR and NPT",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 20,
+      "name": "Actual-to-plan feedback",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 21,
+      "name": "OCR deployed image",
+      "status": "NOT_ACCEPTED"
+    },
+    {
+      "phase": 22,
+      "name": "Controlled engineering reports",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 23,
+      "name": "Bilingual accessible UI",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 24,
+      "name": "Engineering assurance",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 25,
+      "name": "AI and grounded knowledge",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 26,
+      "name": "Telemetry and twin",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 27,
+      "name": "Security and governance",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 28,
+      "name": "Deployment and recovery",
+      "status": "PARTIAL"
+    },
+    {
+      "phase": 29,
+      "name": "Integrated CI and databases",
+      "status": "NOT_ACCEPTED"
+    },
+    {
+      "phase": 30,
+      "name": "Catalogue and release evidence",
+      "status": "PARTIAL"
+    }
+  ],
+  "evidence": "MISSION30-REPORT-EN.md",
+  "remaining": "See report and preserved 22-domain catalogue for dependencies and acceptance criteria."
+}

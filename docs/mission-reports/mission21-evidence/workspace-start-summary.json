@@ -1,0 +1,14 @@
+{
+  "starting_local_head": "bfea530602a23bcc08efca85a136240f61c44a0d",
+  "note": "classes refer to local starting index, not necessarily current remote; .git recorded separately",
+  "workspace_counts": {
+    "tracked": 437,
+    "untracked": 586,
+    "directory": 103,
+    "ignored": 25
+  },
+  "git_internals_count": 52,
+  "workspace_sha256": "3229210190e5938a6c5de083ef540fbc5d09dc5d86401cc11559b7eb1815ef2f",
+  "git_internals_sha256": "9a3e38d43643e68247ab7cb881b6fa5caf705bb843b2a84f1d8eb5aefd45451e",
+  "errors": []
+}

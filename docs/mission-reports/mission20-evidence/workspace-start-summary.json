@@ -1,0 +1,14 @@
+{
+  "sha256": "eb7b308267758422f834dfd2070cda3156f4a460493c2d161b34cced8ea09d83",
+  "counts": {
+    "file:tracked": 437,
+    "directory:directory": 103,
+    "file:untracked": 574,
+    "file:ignored": 19
+  },
+  "errors": [],
+  "excluded": [
+    ".git internal files (git index, refs, worktree and status separately saved)"
+  ],
+  "note": "git classifications use stale local index; remote tree comparison follows"
+}

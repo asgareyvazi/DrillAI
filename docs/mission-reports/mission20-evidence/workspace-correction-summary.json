@@ -1,0 +1,11 @@
+{
+  "baseline": "0f8bd49b7bc8127ca6a6a7df1447c23f5c22cb49",
+  "method": "Correct original path classifications against the verified remote tree; all remote blobs and executable modes matched before index reconciliation. Original remains unchanged. Directory class is directory; ignored/untracked preserved from original where not in remote tree.",
+  "counts": {
+    "tracked": 1006,
+    "directory": 103,
+    "untracked": 24
+  },
+  "corrected_manifest_sha256": "0faa3960daa935f51a539c9200a861da7e879389afd5345f25c70916076dde23",
+  "preservation": "24 Mission 19 untracked files matched in content/type/size/normalized mode; 34 previously noted ignored paths were absent at this snapshot, not asserted restored/deleted; 19 ignored logs inherited; .git internals excluded and recorded separately in temporary preflight files."
+}
