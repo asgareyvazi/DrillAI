@@ -18,6 +18,8 @@ import { drillingApi } from '../../api/endpoints'
 import { I18nProvider } from '../../i18n'
 import WellList from './WellList'
 
+vi.mock('../master-data/ProjectCreateForm', () => ({ ProjectCreateForm: () => <div data-testid="first-project-form" /> }))
+
 vi.mock('../../api/endpoints', () => ({
   drillingApi: { listWells: vi.fn(), listProjects: vi.fn() },
   platformApi: {},
@@ -74,6 +76,12 @@ beforeEach(() => {
 })
 
 describe('the wells list', () => {
+  it('offers first-project creation only when an empty project list is actually confirmed', async () => {
+    api.listProjects.mockResolvedValue({ ...projectsPage, items: [], total: 0 } as never)
+    renderList()
+    expect(await screen.findByTestId('first-project-form')).toBeInTheDocument()
+  })
+
   it('names both counts when both reads answered', async () => {
     renderList()
 
@@ -85,6 +93,7 @@ describe('the wells list', () => {
     renderList()
 
     const notice = await screen.findByTestId('projects-unavailable')
+    expect(screen.queryByTestId('first-project-form')).toBeNull()
     expect(notice).toHaveTextContent(/project list could not be read/i)
     // The wells are unaffected and stay on screen, with their own count still stated.
     expect(screen.getByText(/1 wells$/)).toBeInTheDocument()
