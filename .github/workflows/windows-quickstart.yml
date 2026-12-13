@@ -23,15 +23,15 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Bootstrap native Windows dependencies
-        shell: powershell
-        run: .\scripts\bootstrap.ps1
+      - name: Prepare local software through Windows setup entry point
+        shell: cmd
+        run: call Setup-DrillAI.cmd --no-pause
       - name: Verify isolated local account and backup restore
         shell: powershell
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'local-workspace-tests.log'
-          .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_local_workspace -v 2>&1 | Tee-Object -FilePath $log
+          .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_local_workspace scripts.tests.test_local_backup -v 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
             $details = (Get-Content $log -Tail 50) -join "`n"
