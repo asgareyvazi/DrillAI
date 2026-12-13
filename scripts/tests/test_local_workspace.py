@@ -4,6 +4,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -67,8 +68,9 @@ class LocalWorkspaceTests(unittest.TestCase):
             (src / 'workspace.json').write_text('{"format": 1}', encoding='utf-8')
             (src / 'csrf.key').write_text('x' * 64, encoding='utf-8')
             (src / 'blobs').mkdir()
-            with sqlite3.connect(src / 'drillai.db') as db:
+            with closing(sqlite3.connect(src / 'drillai.db')) as db:
                 db.execute('create table test (id integer)')
+                db.commit()
             with self.assertRaises(ValueError):
                 workspace.backup(src, src / 'nested')
             try:

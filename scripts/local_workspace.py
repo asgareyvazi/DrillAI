@@ -17,6 +17,7 @@ import shutil
 import sqlite3
 import stat
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import httpx
@@ -49,7 +50,7 @@ def _database_ok(path: Path) -> None:
     if not path.is_file():
         raise ValueError('Workspace database is missing')
     try:
-        with sqlite3.connect(f'{path.resolve().as_uri()}?mode=ro', uri=True) as conn:
+        with closing(sqlite3.connect(f'{path.resolve().as_uri()}?mode=ro', uri=True)) as conn:
             result = conn.execute('PRAGMA integrity_check').fetchall()
         if result != [('ok',)]:
             raise ValueError('Database integrity check failed')
@@ -145,8 +146,8 @@ def backup(source: Path, dest: Path) -> None:
     # SQLite online backup preserves a valid snapshot (including any WAL). Blob consistency still
     # requires all application writers to be stopped, as explicitly stated by the CLI.
     with (
-        sqlite3.connect(f'{(source / "drillai.db").resolve().as_uri()}?mode=ro', uri=True) as src,
-        sqlite3.connect(dest / 'drillai.db') as dst,
+        closing(sqlite3.connect(f'{(source / "drillai.db").resolve().as_uri()}?mode=ro', uri=True)) as src,
+        closing(sqlite3.connect(dest / 'drillai.db')) as dst,
     ):
         src.backup(dst)
     for name in ('workspace.json', 'csrf.key'):
