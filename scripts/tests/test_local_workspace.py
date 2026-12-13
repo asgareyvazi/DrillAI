@@ -1,0 +1,88 @@
+"""Isolated synthetic tests; no existing workspace is touched."""
+import asyncio
+import os
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+from scripts import local_workspace as workspace
+
+
+class LocalWorkspaceTests(unittest.TestCase):
+    def test_initialize_auth_and_offline_backup_restore(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            original, backup, restored = (root / n for n in ('original', 'backup', 'restored'))
+            workspace.initialize(original, 'local-test', 'Synthetic', 'user@example.test', 'Admin', 'Only-Synthetic-Passphrase-2026!')
+            blob = original / 'blobs' / 'test.txt'
+            blob.write_text('synthetic document', encoding='utf-8')
+            (original / 'blobs' / 'manifest.json').write_text('synthetic attachment', encoding='utf-8')
+            with self.assertRaises(FileExistsError):
+                workspace.initialize(original, 'local-test', 'Synthetic', 'user@example.test', 'Admin', 'Only-Synthetic-Passphrase-2026!')
+            workspace.backup(original, backup)
+            workspace.restore(backup, restored)
+            self.assertEqual((restored / 'blobs' / 'test.txt').read_text(encoding='utf-8'), 'synthetic document')
+            self.assertEqual((restored / 'blobs' / 'manifest.json').read_text(encoding='utf-8'), 'synthetic attachment')
+            self.assertEqual((original / 'csrf.key').read_bytes(), (restored / 'csrf.key').read_bytes())
+            with self.assertRaises(FileExistsError):
+                workspace.restore(backup, restored)
+            async def check_login():
+                with patch.dict(os.environ, {'DRILLAI_AUTH_ENABLED': 'false', 'DRILLAI_E2E_FAULTS': 'true', 'DRILLAI_LLM_PROVIDER': 'openai_compatible'}):
+                    app = workspace.create_local_app(restored)
+                self.assertTrue(app.state.database.settings.auth_enabled)
+                self.assertFalse(app.state.database.settings.e2e_faults)
+                self.assertEqual(app.state.database.settings.llm_provider, 'stub')
+                try:
+                    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://localhost') as client:
+                        anonymous = await client.get('/api/v1/projects')
+                        self.assertEqual(anonymous.status_code, 401)
+                        result = await client.post('/api/v1/auth/login', json={'email': 'user@example.test', 'password': 'Only-Synthetic-Passphrase-2026!', 'org_slug': 'local-test'})
+                        self.assertEqual(result.status_code, 200)
+                        self.assertIn('HttpOnly', result.headers['set-cookie'])
+                finally:
+                    await app.state.database.dispose()
+            asyncio.run(check_login())
+            (backup / 'blobs' / 'test.txt').write_text('corrupt', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'integrity'):
+                workspace.restore(backup, root / 'tampered')
+            self.assertFalse((root / 'tampered').exists())
+
+    def test_rejects_unrelated_or_corrupt_database(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            src = root / 'not-workspace'
+            src.mkdir()
+            with self.assertRaises(ValueError):
+                workspace.backup(src, root / 'backup')
+            self.assertFalse((root / 'backup').exists())
+
+    def test_nested_destination_and_symlinks_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            src = root / 'data'
+            src.mkdir()
+            (src / 'workspace.json').write_text('{"format": 1}', encoding='utf-8')
+            (src / 'csrf.key').write_text('x' * 64, encoding='utf-8')
+            (src / 'blobs').mkdir()
+            with sqlite3.connect(src / 'drillai.db') as db:
+                db.execute('create table test (id integer)')
+            with self.assertRaises(ValueError):
+                workspace.backup(src, src / 'nested')
+            try:
+                (src / 'blobs' / 'link').symlink_to(root, target_is_directory=True)
+            except OSError:
+                # Simulate a detected Windows reparse point without requiring symlink privileges.
+                (src / 'blobs' / 'link').write_text('not followed', encoding='utf-8')
+                real_check = workspace._is_link
+                with (patch.object(workspace, '_is_link', side_effect=lambda p: p.name == 'link' or real_check(p)),
+                      self.assertRaises(ValueError)):
+                    workspace.backup(src, root / 'backup')
+            else:
+                with self.assertRaises(ValueError):
+                    workspace.backup(src, root / 'backup')
+
+if __name__ == '__main__':
+    unittest.main()

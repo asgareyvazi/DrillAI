@@ -26,6 +26,9 @@ jobs:
       - name: Bootstrap native Windows dependencies
         shell: powershell
         run: .\scripts\bootstrap.ps1
+      - name: Verify isolated local account and backup restore
+        shell: powershell
+        run: .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_local_workspace -v
       - name: Migrate isolated database and verify browser-to-API quickstart
         shell: powershell
         run: .\scripts\windows-quickstart-smoke.ps1
