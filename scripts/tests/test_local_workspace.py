@@ -1,5 +1,6 @@
 """Isolated synthetic tests; no existing workspace is touched."""
 import asyncio
+import json
 import os
 import sqlite3
 import tempfile
@@ -46,6 +47,19 @@ class LocalWorkspaceTests(unittest.TestCase):
                 finally:
                     await app.state.database.dispose()
             asyncio.run(check_login())
+            # A manifest-valid but unsupported WAL must not be silently discarded on restore.
+            manifest_path = backup / 'manifest.json'
+            original_manifest = manifest_path.read_text(encoding='utf-8')
+            wal = backup / 'drillai.db-wal'
+            wal.write_bytes(b'synthetic sidecar that must not be ignored')
+            manifest = json.loads(original_manifest)
+            manifest['files']['drillai.db-wal'] = workspace._hash(wal)
+            manifest_path.write_text(json.dumps(manifest, sort_keys=True), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'sidecar'):
+                workspace.restore(backup, root / 'with-sidecar')
+            self.assertFalse((root / 'with-sidecar').exists())
+            wal.unlink()
+            manifest_path.write_text(original_manifest, encoding='utf-8')
             (backup / 'blobs' / 'test.txt').write_text('corrupt', encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'integrity'):
                 workspace.restore(backup, root / 'tampered')

@@ -152,6 +152,13 @@ def backup(source: Path, dest: Path) -> None:
         closing(sqlite3.connect(dest / 'drillai.db')) as dst,
     ):
         src.backup(dst)
+        # A backup is self-contained: do not leave committed data in WAL sidecars that restore
+        # would otherwise have to reproduce alongside the database.
+        if dst.execute('PRAGMA journal_mode=DELETE').fetchone()[0].lower() != 'delete':
+            raise ValueError('Could not create a self-contained SQLite backup')
+    for suffix in ('-wal', '-shm', '-journal'):
+        if (dest / f'drillai.db{suffix}').exists():
+            raise ValueError('Unexpected SQLite sidecar in backup')
     for name in ('workspace.json', 'csrf.key'):
         shutil.copy2(source / name, dest / name)
     shutil.copytree(source / 'blobs', dest / 'blobs', symlinks=False)
@@ -164,6 +171,10 @@ def backup(source: Path, dest: Path) -> None:
 def restore(source: Path, dest: Path) -> None:
     _require_separate(source, dest)
     _check_tree(source)
+    # Format 1 backups contain a single SQLite snapshot. Accepting and then omitting a WAL or
+    # rollback journal could silently lose committed changes, even if its checksum is present.
+    if any((source / f'drillai.db{suffix}').exists() for suffix in ('-wal', '-shm', '-journal')):
+        raise ValueError('Unsupported SQLite sidecar in backup; refusing restore')
     try:
         manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
         actual = {p.relative_to(source).as_posix(): _hash(p) for p in source.rglob('*') if p.is_file() and p != source / 'manifest.json'}
