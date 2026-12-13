@@ -100,7 +100,6 @@ def initialize(root: Path, slug: str, org: str, email: str, display: str, passwo
     (root / 'blobs').mkdir(mode=0o700)
     (root / 'csrf.key').write_text(secrets.token_hex(32), encoding='ascii')
     os.chmod(root / 'csrf.key', 0o600)
-    (root / 'workspace.json').write_text(json.dumps({'format': FORMAT}), encoding='utf-8')
     cfg = Config(str(ROOT / 'backend' / 'alembic.ini'))
     cfg.set_main_option('script_location', str(ROOT / 'backend' / 'alembic'))
     cfg.set_main_option('sqlalchemy.url', f'sqlite+aiosqlite:///{(root / "drillai.db").as_posix()}'.replace('%', '%%'))
@@ -119,6 +118,9 @@ def initialize(root: Path, slug: str, org: str, email: str, display: str, passwo
         finally:
             await app.state.database.dispose()
     asyncio.run(bootstrap())
+    # Mark a workspace usable only after the account exists; failed initialization must never
+    # cause the launcher to expose an uninitialized bootstrap endpoint.
+    (root / 'workspace.json').write_text(json.dumps({'format': FORMAT}), encoding='utf-8')
     _validate_workspace(root)
 
 

@@ -1,0 +1,88 @@
+"""Windows CI: actual launcher and browser, backup, restore, new browser session."""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from scripts import local_workspace  # noqa: E402
+
+
+def wait_ready(process: subprocess.Popen) -> None:
+    until = time.monotonic() + 90
+    while time.monotonic() < until:
+        if process.poll() is not None:
+            raise RuntimeError(f'Local launcher exited before readiness: {process.returncode}')
+        try:
+            with (
+                urllib.request.urlopen('http://127.0.0.1:8099/api/v1/health', timeout=1) as api,
+                urllib.request.urlopen('http://127.0.0.1:5173/', timeout=1) as web,
+            ):
+                if api.status == 200 and web.status == 200:
+                    return
+        except (OSError, urllib.error.URLError):
+            time.sleep(0.5)
+    raise RuntimeError('Local launcher did not become ready')
+
+
+def journey(workspace: Path, mode: str, log: Path) -> None:
+    env = dict(os.environ, PYTHONUTF8='1')
+    command = ([os.environ.get('COMSPEC', 'cmd.exe'), '/d', '/c', str(ROOT / 'Start-DrillAI.cmd')] if os.name == 'nt'
+               else [sys.executable, str(ROOT / 'scripts' / 'local_launch.py')])
+    with log.open('w', encoding='utf-8') as output:
+        launcher = subprocess.Popen(
+            [*command, '--workspace', str(workspace), '--no-browser'],
+            cwd=ROOT, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT, env=env,
+        )
+        try:
+            wait_ready(launcher)
+            node = shutil.which('node')
+            if not node:
+                raise RuntimeError('node is not available')
+            subprocess.run([node, 'scripts/windows-local-recovery.mjs', mode], cwd=ROOT / 'frontend', check=True, timeout=120)
+        finally:
+            if launcher.poll() is None and launcher.stdin:
+                launcher.stdin.write(b'\n')
+                launcher.stdin.flush()
+            try:
+                launcher.wait(timeout=30)
+            except subprocess.TimeoutExpired as exc:
+                launcher.kill()
+                launcher.wait(timeout=10)
+                raise RuntimeError('Local launcher did not shut down') from exc
+            if launcher.returncode:
+                raise RuntimeError(f'Local launcher failed: {launcher.returncode}')
+
+
+def main() -> None:
+    with tempfile.TemporaryDirectory(prefix='drillai local journey ') as temp:
+        root = Path(temp)
+        original, backup, restored = (root / n for n in ('original', 'backup', 'restored'))
+        local_workspace.initialize(original, 'synthetic-local', 'Synthetic Local', 'local-test@example.test', 'Synthetic Admin', 'Only-Synthetic-Passphrase-2026!')
+        try:
+            journey(original, 'create', root / 'create.log')
+            local_workspace.backup(original, backup)
+            local_workspace.restore(backup, restored)
+            # Keep the original in a different location; the next process can only read the restored path.
+            original.rename(root / 'original-kept-away')
+            journey(restored, 'verify', root / 'restore.log')
+        except Exception:
+            for name in ('create.log', 'restore.log'):
+                path = root / name
+                if path.is_file():
+                    print(f'--- {name} ---', flush=True)
+                    print(path.read_text(encoding='utf-8', errors='replace'), flush=True)
+            raise
+        print('WINDOWS_LOCAL_RECOVERY_OK: launcher, browser create, offline backup, restore and fresh login', flush=True)
+
+
+if __name__ == '__main__':
+    main()

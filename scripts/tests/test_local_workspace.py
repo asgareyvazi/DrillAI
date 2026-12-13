@@ -51,6 +51,15 @@ class LocalWorkspaceTests(unittest.TestCase):
                 workspace.restore(backup, root / 'tampered')
             self.assertFalse((root / 'tampered').exists())
 
+    def test_failed_account_bootstrap_never_creates_a_servable_workspace(self):
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp) / 'incomplete'
+            with self.assertRaises(ValueError):
+                workspace.initialize(target, 'local-test', 'Synthetic', 'user@example.test', 'Admin', 'short')
+            self.assertFalse((target / 'workspace.json').exists())
+            with self.assertRaises(ValueError):
+                workspace._validate_workspace(target)
+
     def test_rejects_unrelated_or_corrupt_database(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
