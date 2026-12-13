@@ -12,3 +12,7 @@ Local on the Phase A experiment: both client variants built; typecheck and E2E i
 ## Update: run 49083969379
 
 This run finished **failure**. Linux/Windows supply-chain gates passed. Linux and Windows each failed the CP16 README contract guard, which was reproduced and repaired locally on a later working tree. Linux OCR failed (Persian CER 0.229478, WER 0.293367, critical exact 0.614583). Both production-bundle E2E gates failed; at least the two locally reproduced identity failures are because production intentionally omits the dev-only role switch. The same two pass with the dev server. Migrate journeys to seeded authenticated sessions; never enable dev impersonation in production. Do not attribute the transport issue to Vite until comparable repeated runs exist. Consult `SPRINT_LOG.md` for details and artifacts. The earlier run 49083874742 was canceled by a newer push.
+
+## Exact-SHA repeats on 99ff7e0
+
+Runs 49088053295 and 49090717722 both finished with Linux and Windows backend and supply-chain steps passing, Linux OCR failing and both production-bundle E2E gates failing. Windows survey-station coverage is included in the passing Windows backend suite. Both runs have Compose, OCR and browser artifacts. They repeat the failure; they do not establish a Windows transport fix. This handoff update has a different SHA.
