@@ -28,7 +28,17 @@ jobs:
         run: .\scripts\bootstrap.ps1
       - name: Verify isolated local account and backup restore
         shell: powershell
-        run: .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_local_workspace -v
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'local-workspace-tests.log'
+          .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_local_workspace -v 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 50) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Local workspace tests failed::$details"
+            throw "Local workspace tests failed with exit $result"
+          }
       - name: Migrate isolated database and verify browser-to-API quickstart
         shell: powershell
         run: .\scripts\windows-quickstart-smoke.ps1
