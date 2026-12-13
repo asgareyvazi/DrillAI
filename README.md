@@ -72,4 +72,6 @@ creates a fresh database for it (`${{ runner.temp }}`), never reuses a developer
 | OCR | Optional, human review required; synthetic quality gate has failed. Field accuracy is **NOT RUN** without real anonymized DDRs. | Inspect the deployment-image OCR artifact and [mission reports](docs/mission-reports/INDEX.md). |
 | External vendor interop | Local protocol harness only; live vendor verification **NOT RUN**, requires owner authorization and evidence. | `backend/.venv/bin/python scripts/verify_external_vendor_interop.py --mode harness` |
 
+The reviewed backend inventory covers **160 test files**. Current CP166 backend manifest totals: Linux **2,062 passed, 0 skipped**; default SQLite **2,044 passed, 18 skipped**. These are expected inventory counts, not results for the current SHA. Historical CP149 evidence comprised 406 tests across 40 files; a historical browser inventory was 128 tests / 20 files. The current browser inventory is 130 tests / 20 files.
+
 Historical evidence and limitations are indexed in [mission reports](docs/mission-reports/INDEX.md). Do not interpret historical test results as certification of a different commit.

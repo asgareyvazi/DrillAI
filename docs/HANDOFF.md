@@ -8,3 +8,7 @@ Phase A is open. No phase has been certified by this sprint. The production-bund
 4. Only after Phase A's exit criteria, audit the actual code, history and register for Phase B; then deliver the requested C–F vertical slices and their independent-oracle, security, accessibility and operations evidence. Do not infer UI completeness from engine coverage. Rewrite the English and Persian capability reports only after that audit.
 
 Local on the Phase A experiment: both client variants built; typecheck and E2E inventory (130) passed. Browser tests and native Windows were not run locally. The parent SHA's run 49072503606 failed OCR and passed the Windows job; it does not certify this branch.
+
+## Update: run 49083969379
+
+This run finished **failure**. Linux/Windows supply-chain gates passed. Linux and Windows each failed the CP16 README contract guard, which was reproduced and repaired locally on a later working tree. Linux OCR failed (Persian CER 0.229478, WER 0.293367, critical exact 0.614583). Both production-bundle E2E gates failed; at least the two locally reproduced identity failures are because production intentionally omits the dev-only role switch. The same two pass with the dev server. Migrate journeys to seeded authenticated sessions; never enable dev impersonation in production. Do not attribute the transport issue to Vite until comparable repeated runs exist. Consult `SPRINT_LOG.md` for details and artifacts. The earlier run 49083874742 was canceled by a newer push.
