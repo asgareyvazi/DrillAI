@@ -24,8 +24,18 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Prepare local software through Windows setup entry point
-        shell: cmd
-        run: call Setup-DrillAI.cmd --no-pause
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'local-setup.log'
+          cmd.exe /d /c 'Setup-DrillAI.cmd --no-pause' 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 50) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Local setup failed::$details"
+            throw "Local setup failed with exit $result"
+          }
       - name: Verify isolated local account and backup restore
         shell: powershell
         run: |

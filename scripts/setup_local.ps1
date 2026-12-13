@@ -17,7 +17,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Python 3.11 or newer is required.' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) {
     throw 'Node.js 20 or newer and npm must be available on PATH.'
 }
-& node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)'
+# Avoid embedded quotes: Windows PowerShell 5.1 can strip them from native command arguments.
+& node -e 'process.exit(parseInt(process.versions.node,10) >= 20 ? 0 : 1)'
 if ($LASTEXITCODE -ne 0) { throw 'Node.js 20 or newer is required.' }
 
 & (Join-Path $PSScriptRoot 'bootstrap.ps1')
