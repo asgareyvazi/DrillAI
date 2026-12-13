@@ -45,6 +45,16 @@ jobs:
       - name: Verify authenticated first project and well on production frontend
         shell: powershell
         run: .\scripts\windows-quickstart-smoke.ps1 -Authenticated
+      - name: Verify production browser engineering roles with real sessions
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          node scripts/build-e2e.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Production E2E bundle build failed' }
+          npm run e2e -- --project=chromium-auth e2e/error-auth.spec.ts --grep 'authenticated viewer and engineer'
+          if ($LASTEXITCODE -ne 0) { throw 'Authenticated engineering role journey failed' }
       - name: Test Windows launcher through backup and restore
         shell: powershell
         run: |

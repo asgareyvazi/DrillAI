@@ -117,6 +117,79 @@ test.describe('an authentication-enabled deployment', () => {
     })
   })
 
+  test('authenticated viewer and engineer enforce the same engine gate in UI and API', async ({
+    page, context, consoleErrors, failedResponses,
+  }) => {
+    // The real session endpoint and cookie jar; no development role header.
+    const login = await context.request.post('/api/v1/auth/login', {
+      data: { email: 'viewer@demo.drillai.local', password: 'DrillAI-Dev-Only-Pass!2026' },
+    })
+    expect(login.ok()).toBeTruthy()
+    const session = await login.json() as { csrf_token: string }
+    expect(session.csrf_token).toBeTruthy()
+    expect((await context.cookies()).find((cookie) => cookie.name === 'drillai_session')?.httpOnly).toBe(true)
+    const wellsResponse = await context.request.get('/api/v1/wells?limit=200')
+    expect(wellsResponse.ok()).toBeTruthy()
+    const wells = await wellsResponse.json() as { items: Array<{ id: string }> }
+    const wellId = wells.items[0]?.id
+    expect(wellId).toBeTruthy()
+
+    await page.goto(`/wells/${wellId}/engineering`)
+    await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Viewer')
+    await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+    await page.getByRole('button', { name: /Operational readiness assessment/i }).click()
+    const run = page.getByTestId('engine-run')
+    await expect(run).toHaveAttribute('data-gate-state', 'level-below')
+    await expect(run).toBeDisabled()
+    const refused = await context.request.post('/api/v1/registry/engines/readiness.assessment/run', {
+      headers: { 'X-CSRF-Token': session.csrf_token },
+      data: { inputs: {}, well_id: wellId, persist: false },
+    })
+    expect(refused.status()).toBe(403)
+    const refusal = await refused.json() as { error: { details: { ceiling: string; required_level: string } } }
+    expect(refusal.error.details.ceiling).toBe('L0')
+    expect(refusal.error.details.required_level).toBe('L2')
+    await expect(page.getByTestId('engine-run-gate')).toContainText('L0')
+    await expect(page.getByTestId('engine-run-gate')).toContainText('L2')
+
+    // Leave the engineering workspace before logging out so its active queries are not reissued
+    // anonymously. Change principals through real logout and interactive login, not a dev switch.
+    await page.goto('/login')
+    await page.getByTestId('shell-logout-button').click()
+    await expect(page.getByTestId('shell-unauthenticated')).toBeVisible()
+    await page.getByTestId('shell-login-link').click()
+    await page.getByTestId('login-email-input').fill('engineer@demo.drillai.local')
+    await page.getByTestId('login-password-input').fill('DrillAI-Dev-Only-Pass!2026')
+    await page.getByTestId('login-submit-button').click()
+    await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Engineer')
+    await page.goto(`/wells/${wellId}/engineering`)
+    await page.getByRole('button', { name: /Operational readiness assessment/i }).click()
+    await expect(run).toHaveAttribute('data-gate-state', 'ready')
+    await expect(run).toBeEnabled()
+    await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+    await page.getByTestId('engine-inputs').fill(JSON.stringify({
+      as_of: '2026-01-01', scope: 'spud', requirements: [{
+        item_id: 'RIG-01', name: 'Drilling rig', category: 'equipment',
+        quantity_required: 1, quantity_available: 1, status: 'available',
+        criticality: 'critical', required_by: '2026-01-01', lead_time_days: 0,
+      }],
+    }))
+    await run.click()
+    await expect(page.getByRole('button', { name: 'Show evidence' }).first()).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/readiness\.assessment@/).first()).toBeVisible()
+    const runsResponse = await context.request.get(`/api/v1/wells/${wellId}/engine-runs?limit=50`)
+    expect(runsResponse.ok()).toBeTruthy()
+    const runs = await runsResponse.json() as { items: Array<{ engine_key: string; outputs: Record<string, unknown> }> }
+    const recorded = runs.items.find((row) => row.engine_key === 'readiness.assessment')
+    expect(recorded?.outputs).toHaveProperty('overall_state')
+    expectNoFailures(consoleErrors, failedResponses, {
+      allowed: [
+        anonymousGet('/api/v1/platform/identity', '', 2, 'viewer logout before engineer login'),
+        anonymousGet('/api/v1/health/ready', '', 1, 'shell readiness refresh immediately after viewer logout'),
+      ],
+    })
+  })
+
   test('interactive per-user login, HttpOnly cookie session, RBAC role ceiling, WebSocket cookie auth, and server-side logout invalidation', async ({
     page,
     consoleErrors,
