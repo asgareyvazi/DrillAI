@@ -87,6 +87,7 @@ def run(workspace: Path, *, open_browser: bool = True) -> None:
     _validate_workspace(workspace)
     env = os.environ.copy()
     env['DRILLAI_API_URL'] = 'http://127.0.0.1:8099'
+    env['DRILLAI_LOCAL_ONLY'] = 'true'
     env['PYTHONUTF8'] = '1'
     processes: list[subprocess.Popen] = []
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0

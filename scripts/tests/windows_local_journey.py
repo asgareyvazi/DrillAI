@@ -1,6 +1,7 @@
 """Windows CI: actual launcher and browser, backup, restore, new browser session."""
 from __future__ import annotations
 
+import http.client
 import os
 import shutil
 import subprocess
@@ -44,6 +45,17 @@ def journey(workspace: Path, mode: str, log: Path) -> None:
         )
         try:
             wait_ready(launcher)
+            # The preview proxy must not turn an untrusted Host into a loopback API request.
+            for path in ('/', '/api/v1/health'):
+                connection = http.client.HTTPConnection('127.0.0.1', 5173, timeout=5)
+                try:
+                    connection.request('GET', path, headers={'Host': 'untrusted.example'})
+                    response = connection.getresponse()
+                    response.read()
+                    if response.status != 403:
+                        raise RuntimeError(f'Unexpected local preview Host response: {response.status} for {path}')
+                finally:
+                    connection.close()
             node = shutil.which('node')
             if not node:
                 raise RuntimeError('node is not available')
@@ -69,8 +81,13 @@ def main() -> None:
         local_workspace.initialize(original, 'synthetic-local', 'Synthetic Local', 'local-test@example.test', 'Synthetic Admin', 'Only-Synthetic-Passphrase-2026!')
         try:
             journey(original, 'create', root / 'create.log')
-            local_workspace.backup(original, backup)
-            local_workspace.restore(backup, restored)
+            # Exercise the same interactive backup tool offered to local users, with synthetic paths.
+            for action, source, destination in (('B', original, backup), ('R', backup, restored)):
+                subprocess.run(
+                    [sys.executable, str(ROOT / 'scripts' / 'local_backup.py')],
+                    input=f'{action}\n{source}\n{destination}\nYES\n', text=True,
+                    cwd=ROOT, check=True, timeout=60,
+                )
             # Keep the original in a different location; the next process can only read the restored path.
             original.rename(root / 'original-kept-away')
             journey(restored, 'verify', root / 'restore.log')
