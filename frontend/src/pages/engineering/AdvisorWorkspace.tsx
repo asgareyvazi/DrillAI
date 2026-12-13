@@ -392,6 +392,43 @@ export function AnswerView({
   )
 }
 
+function EvidenceSearch({ wellId }: { wellId: string }) {
+  const { locale } = useI18n()
+  const fa = locale === 'fa'
+  const [query, setQuery] = useState('')
+  const search = useMutation({ mutationFn: (text: string) => drillingApi.searchWellEvidence(wellId, text) })
+  return (
+    <Card title={fa ? 'جست‌وجو در منابع چاه' : 'Search well sources'}>
+      <p className="mb-2 text-xs text-graphite-600 dark:text-graphite-300">
+        {fa ? 'جست‌وجوی واژگانی فقط بخش‌های منبع را نشان می‌دهد؛ پاسخ هوش مصنوعی یا تأیید صحت نیست.' :
+          'Lexical search returns source excerpts, not an AI answer or verification. Inspect the original source.'}
+      </p>
+      <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); if (query.trim()) search.mutate(query.trim()) }}>
+        <label className="flex-1 min-w-[200px]">
+          <span className="sr-only">{fa ? 'عبارت جست‌وجو' : 'Search terms'}</span>
+          <input className="w-full rounded border border-graphite-300 bg-white px-2 py-1.5 text-sm dark:border-graphite-700 dark:bg-graphite-900" value={query} maxLength={1000} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        <Button variant="primary" type="submit" disabled={search.isPending || !query.trim()}>{fa ? 'جست‌وجو' : 'Search'}</Button>
+      </form>
+      {search.isPending && <Loading label={fa ? 'در حال جست‌وجو…' : 'Searching…'} />}
+      {search.error && <ErrorState error={search.error} onRetry={() => search.mutate(query.trim())} />}
+      {search.data && (search.data.hits.length ? (
+        <ul className="mt-3 space-y-2">
+          {search.data.hits.map((hit) => (
+            <li key={hit.chunk_id} className="rounded border border-graphite-100 p-2 text-sm dark:border-graphite-800">
+              <p className="whitespace-pre-wrap">{hit.text}</p>
+              <p className="mt-2 text-xs"><Link className="underline" to={`/wells/${wellId}/documents?document=${encodeURIComponent(hit.document_id)}`}>
+                {fa ? 'مشاهده منبع' : 'Inspect source'} · {hit.document_id}{hit.page_number != null ? ` · ${fa ? 'صفحه' : 'page'} ${hit.page_number}` : ''}
+              </Link></p>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="mt-3 text-sm">{fa ? 'منبعی یافت نشد.' : 'No matching sources found.'}</p>)}
+      {search.data?.notes.map((note) => <p key={note} className="mt-1 text-xs text-graphite-500">{note}</p>)}
+    </Card>
+  )
+}
+
 export default function AdvisorWorkspace() {
   const { t } = useI18n()
   const { wellId } = useParams<{ wellId: string }>()
@@ -432,6 +469,8 @@ export default function AdvisorWorkspace() {
           ) : undefined
         }
       />
+
+      <EvidenceSearch wellId={id} />
 
       <Card title={t('advisor.question')}>
         <Async query={questions}>

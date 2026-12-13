@@ -819,6 +819,14 @@ export const drillingApi = {
       { signal },
     ),
 
+  searchWellEvidence: (wellId: string, query: string) =>
+    api.post<{
+      hits: { chunk_id: string; document_id: string; text: string; page_number: number | null; score: number }[]
+      mode_used: string
+      notes: string[]
+      limitations: string[]
+    }>(`/wells/${enc(wellId)}/evidence-search`, { query }),
+
   // ------------------------------------------------------------------ advisor & reports
   advisorQuestions: (signal?: AbortSignal) => api.get<AdvisorQuestionCatalogue>('/advisor/questions', { signal }),
   askAdvisor: (wellId: string, body: { question: string; use_llm?: boolean }) =>

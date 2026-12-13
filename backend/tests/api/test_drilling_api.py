@@ -16,7 +16,16 @@ import pytest
 from sqlalchemy import select
 from tests.api.conftest import headers
 
-from drillai.db.models import Document, ExtractedRecord, Operation, WellSection
+from drillai.db.models import (
+    Document,
+    ExtractedRecord,
+    Operation,
+    Organization,
+    Project,
+    RawArtifact,
+    Well,
+    WellSection,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -1102,3 +1111,70 @@ async def test_optimisation_rejects_unmapped_and_unscoped_decision_variables(cli
                                      json={**common, "parameters": [parameter]}, headers=headers())
         assert response.status_code == 422, response.text
         assert expected in response.json()["error"]["message"]
+
+
+async def test_well_evidence_search_returns_scoped_source_excerpts(client, db):
+    ids = await _well_with_report(client, process=False)
+    other = await _well_with_report(client, process=False)
+    response = await client.post(
+        f"/api/v1/wells/{ids['well_id']}/evidence-search",
+        json={"query": "stuck pipe"}, headers=headers("viewer"),
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["mode_used"] == "lexical"
+    assert result["hits"]
+    assert all(hit["document_id"] == ids["document_id"] for hit in result["hits"])
+    assert all(hit["document_id"] != other["document_id"] for hit in result["hits"])
+    assert all(hit["chunk_id"] and hit["text"] for hit in result["hits"])
+    assert "not answers" in result["limitations"][0]
+    none = await client.post(
+        f"/api/v1/wells/{ids['well_id']}/evidence-search",
+        json={"query": "xylophonicallyunmatched"}, headers=headers("viewer"),
+    )
+    assert none.status_code == 200 and none.json()["hits"] == []
+    # Quarantining a source removes it from search, even if the document remains in the index.
+    async with db.session_factory() as session:
+        document = await session.get(Document, ids["document_id"])
+        artifact = await session.get(RawArtifact, document.raw_artifact_id)
+        artifact.is_quarantined = True
+        await session.commit()
+    quarantined = await client.post(
+        f"/api/v1/wells/{ids['well_id']}/evidence-search",
+        json={"query": "stuck pipe"}, headers=headers("viewer"),
+    )
+    assert quarantined.status_code == 200 and quarantined.json()["hits"] == []
+    # A well belonging to another organization is indistinguishable from a missing well.
+    async with db.session_factory() as session:
+        foreign = Organization(slug="foreign-search", name="Foreign search org")
+        session.add(foreign)
+        await session.flush()
+        project = Project(org_id=foreign.id, name="Foreign project")
+        session.add(project)
+        await session.flush()
+        well = Well(org_id=foreign.id, project_id=project.id, name="Foreign well")
+        session.add(well)
+        await session.flush()
+        foreign_well_id = well.id
+        await session.commit()
+    foreign_scope = await client.post(
+        f"/api/v1/wells/{foreign_well_id}/evidence-search",
+        json={"query": "stuck pipe"}, headers=headers("viewer"),
+    )
+    assert foreign_scope.status_code == 404
+
+
+async def test_well_evidence_search_fails_closed_on_invalid_scope_or_query(client):
+    ids = await _well_with_report(client, process=False)
+    url = f"/api/v1/wells/{ids['well_id']}/evidence-search"
+    for query in ("  ", "the and what", "!!!"):
+        result = await client.post(url, json={"query": query}, headers=headers("viewer"))
+        assert result.status_code == 422, result.text
+    missing = await client.post(
+        "/api/v1/wells/missing/evidence-search", json={"query": "stuck pipe"}, headers=headers("viewer"),
+    )
+    assert missing.status_code == 404
+    invalid = await client.post(url, json={"query": "stuck pipe", "limit": 100}, headers=headers("viewer"))
+    assert invalid.status_code == 422
+    forbidden = await client.post(url, json={"query": "stuck pipe"}, headers=headers("no_such_role"))
+    assert forbidden.status_code in (401, 403)

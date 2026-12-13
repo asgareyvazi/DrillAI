@@ -13,6 +13,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from drillai.ai.providers import registry_for_session
@@ -20,7 +21,8 @@ from drillai.ai.router import LlmRouter
 from drillai.api.deps import AuthContext, OptionalFilter, get_db, require
 from drillai.core.audit import record_audit
 from drillai.core.clock import ensure_utc
-from drillai.core.errors import ValidationFailed
+from drillai.core.errors import NotFound, ValidationFailed
+from drillai.db.models import Well
 from drillai.drilling.advisor import ADVISOR_QUESTIONS, OperationsAdvisor
 from drillai.drilling.ddr import DdrProcessor
 from drillai.drilling.dependencies import DependencyGraphService
@@ -39,6 +41,7 @@ from drillai.drilling.timeline import (
     encode_cursor,
     parse_cursor,
 )
+from drillai.rag.retriever import RetrievalQuery, RetrieveMode, _tokens, retrieve
 from drillai.security.actions import authorize
 
 router = APIRouter(tags=["drilling"])
@@ -90,6 +93,49 @@ class AdvisorRequest(BaseModel):
             "or calculations and receives no numeric task"
         ),
     )
+
+
+class EvidenceSearchRequest(BaseModel):
+    """A bounded, read-only search; this is not a generated answer."""
+
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=1000)
+    limit: int = Field(default=5, ge=1, le=10)
+
+
+@router.post("/wells/{well_id}/evidence-search", summary="Search indexed well documents")
+async def search_well_evidence(
+    well_id: str,
+    payload: EvidenceSearchRequest,
+    session: Annotated[AsyncSession, Depends(get_db)],
+    auth: Annotated[AuthContext, Depends(require("well.read"))],
+) -> dict[str, Any]:
+    """Return scoped lexical excerpts, never an inferred answer or a model call.
+
+    Reject queries without searchable terms: the generic retriever deliberately falls back to
+    newest-first metadata in that case, which must not masquerade as relevant evidence here.
+    """
+    authorize(auth.principal, "rag.search", context={"well_id": well_id})
+    if not _tokens(payload.query):
+        raise ValidationFailed("query must contain searchable terms")
+    well = (await session.execute(
+        select(Well.id).where(Well.id == well_id, Well.org_id == auth.org_id)
+    )).scalar_one_or_none()
+    if well is None:
+        raise NotFound("well not found")
+    result = await retrieve(
+        session, auth.org_id,
+        RetrievalQuery(text=payload.query, mode=RetrieveMode.LEXICAL, well_id=well_id, limit=payload.limit),
+    )
+    return {
+        "hits": [hit.model_dump() for hit in result.hits],
+        "mode_used": result.mode_used,
+        "notes": result.notes,
+        "limitations": [
+            "Lexical matches are source excerpts, not answers or verified claims.",
+            "Inspect the source and its version; search does not establish correctness or approval.",
+        ],
+    }
 
 
 # --------------------------------------------------------------------------- cockpit
