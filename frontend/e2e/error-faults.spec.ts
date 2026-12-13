@@ -104,15 +104,18 @@ test.describe('failures the server must be asked to produce', () => {
       const url = new URL(failure.url)
       return url.pathname === wellsPath && url.search === '?limit=200'
     })
-    expect(deadlineFailures.length, 'the timed-out wells reads must be observed at the transport').toBe(4)
+    // React StrictMode remounts effects in the development build only. The production bundle
+    // sends three deadline attempts, without the additional dev-only superseded fetch.
+    const production = process.env.DRILLAI_E2E_PRODUCTION === 'true'
+    expect(deadlineFailures.length, 'all timed-out and superseded reads must be observed').toBe(production ? 3 : 4)
     expect(
       deadlineFailures.filter((failure) => failure.signalReason === 'TimeoutError'),
       'the three retry attempts must carry the exact client-deadline signal reason',
     ).toHaveLength(3)
     expect(
       deadlineFailures.filter((failure) => failure.disposition === 'caller_abort'),
-      'the superseded duplicate request must be joined to its caller AbortError signal',
-    ).toHaveLength(1)
+      'only the development remount may add a superseded caller-aborted fetch',
+    ).toHaveLength(production ? 0 : 1)
 
     // Retrying a deadline is reasonable; retrying it for ever is not.
     const attemptsWhenSettled = requests.count()
