@@ -1,5 +1,6 @@
 #Requires -Version 5.1
 # Isolated CI quickstart verification. Uses synthetic empty temporary data only.
+param([switch]$Authenticated)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $backend = Join-Path $root 'backend'
@@ -8,7 +9,7 @@ $python = Join-Path $backend '.venv\Scripts\python.exe'
 $work = Join-Path ([IO.Path]::GetTempPath()) ("drillai-quickstart-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $work | Out-Null
 $env:DRILLAI_ENVIRONMENT = 'development'
-$env:DRILLAI_AUTH_ENABLED = 'false'
+$env:DRILLAI_AUTH_ENABLED = if ($Authenticated) { 'true' } else { 'false' }
 $env:DRILLAI_OCR_ENABLED = 'false'
 $env:DRILLAI_DATABASE_URL = 'sqlite+aiosqlite:///' + (Join-Path $work 'smoke.db').Replace('\', '/')
 $env:DRILLAI_BLOB_ROOT = Join-Path $work 'blobs'
@@ -27,9 +28,16 @@ try {
         & $python -m alembic check
         if ($LASTEXITCODE -ne 0) { throw 'Migration drift check failed' }
     } finally { Pop-Location }
+    if ($Authenticated) {
+        Push-Location $frontend
+        try { & npm.cmd run build; if ($LASTEXITCODE -ne 0) { throw 'Frontend production build failed' } } finally { Pop-Location }
+    }
     $api = Start-Process -FilePath $python -ArgumentList '-m','uvicorn','drillai.api.app:create_app','--factory','--host','127.0.0.1','--port','18299' -WorkingDirectory $backend -PassThru -RedirectStandardOutput (Join-Path $work 'api-out.log') -RedirectStandardError (Join-Path $work 'api-err.log')
     $node = (Get-Command node.exe).Source
-    $web = Start-Process -FilePath $node -ArgumentList 'node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','15173','--strictPort' -WorkingDirectory $frontend -PassThru -RedirectStandardOutput (Join-Path $work 'web-out.log') -RedirectStandardError (Join-Path $work 'web-err.log')
+    $viteArgs = @('node_modules/vite/bin/vite.js')
+    if ($Authenticated) { $viteArgs += 'preview' }
+    $viteArgs += @('--host','127.0.0.1','--port','15173','--strictPort')
+    $web = Start-Process -FilePath $node -ArgumentList $viteArgs -WorkingDirectory $frontend -PassThru -RedirectStandardOutput (Join-Path $work 'web-out.log') -RedirectStandardError (Join-Path $work 'web-err.log')
     # Startup polling is only readiness waiting: a failed browser/assertion is never retried.
     $ready = $false
     for ($i = 0; $i -lt 60; $i++) {
@@ -43,7 +51,8 @@ try {
     if (-not $ready) { throw 'Quickstart services did not become ready within 60 seconds' }
     Push-Location $frontend
     try {
-        & $node 'scripts/windows-quickstart-browser.mjs'
+        $probe = if ($Authenticated) { 'scripts/windows-auth-first-well.mjs' } else { 'scripts/windows-quickstart-browser.mjs' }
+        & $node $probe
         if ($LASTEXITCODE -ne 0) { throw 'Browser/proxy verification failed' }
     } finally { Pop-Location }
 } catch {

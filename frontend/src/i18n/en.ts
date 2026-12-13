@@ -342,6 +342,9 @@ export const en = {
     clearSearch: 'Clear',
   },
   master: {
+    firstProjectHint: 'Create a project before adding your first well.',
+    projectName: 'Project name',
+    createProject: 'Create project',
     title: 'Master Data',
     description:
       'Projects, fields, wells, wellbores and sections — the asset spine every other workspace reads.',
