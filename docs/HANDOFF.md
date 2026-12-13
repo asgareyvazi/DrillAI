@@ -1,0 +1,10 @@
+# Full-capability sprint handoff
+
+Phase A is open. No phase has been certified by this sprint. The production-bundle E2E change is a hypothesis test, not an established fix for Windows ERR_NO_BUFFER_SPACE. PR #11 targets `arena/9d8f5568-drillai`.
+
+1. Inspect Actions run 49083874742 and the latest run for the current commit: compare Linux and native Windows gates, including the survey-station test and supply-chain gate; download Compose diagnostics and OCR artifacts. Do not infer success from another SHA.
+2. Correct any failures using their logs. Trigger two sequential runs of the same final SHA (`gh workflow run ci.yml --ref arena/9a9e1e3d-drillai`, then wait for completion before the next because the workflow cancels concurrent runs). Record both run IDs, exact SHA and all gate outcomes. Compare against prior dev-server failures; don't claim root cause without evidence.
+3. Keep the OCR thresholds unchanged. Investigate the synthetic renderer and image preprocessing, and request real anonymized DDR samples from the owner. No field-accuracy claim is justified without them. Live vendor tests require owner policy authorization and vendor evidence.
+4. Only after Phase A's exit criteria, audit the actual code, history and register for Phase B; then deliver the requested C–F vertical slices and their independent-oracle, security, accessibility and operations evidence. Do not infer UI completeness from engine coverage. Rewrite the English and Persian capability reports only after that audit.
+
+Local on the Phase A experiment: both client variants built; typecheck and E2E inventory (130) passed. Browser tests and native Windows were not run locally. The parent SHA's run 49072503606 failed OCR and passed the Windows job; it does not certify this branch.
