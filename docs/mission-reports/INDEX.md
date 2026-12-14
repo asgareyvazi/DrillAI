@@ -403,3 +403,4 @@ Historical records, not certification of the current checkout. See each report f
 - [WINDOWS-PHASE1-PACKAGE9-FA.md](WINDOWS-PHASE1-PACKAGE9-FA.md) — authenticated accessibility migration and exact-SHA evidence.
 - [WINDOWS-PHASE1-PACKAGE10-FA.md](WINDOWS-PHASE1-PACKAGE10-FA.md) — authenticated event streams, inventory reconciliation and partial CI results.
 - [WINDOWS-PHASE1-PACKAGE11-FA.md](WINDOWS-PHASE1-PACKAGE11-FA.md) — authenticated run-monitor journeys and exact-SHA CI outcomes.
+- [WINDOWS-PHASE1-PACKAGE12-FA.md](WINDOWS-PHASE1-PACKAGE12-FA.md) — authenticated deep links and exact-SHA CI evidence.

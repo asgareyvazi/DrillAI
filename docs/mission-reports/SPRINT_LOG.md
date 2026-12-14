@@ -33,3 +33,7 @@
 
 ## Package 11 — authenticated run monitor
 - Six existing run-monitor cases moved to authenticated stack with real supervisor and interactive manager login; local auth project 21/21, dev monitor 6/6, CP16/security guards 155, collection/typecheck/lint passed. Exact-SHA native Windows smoke 49284059440 passed `057021739f5335b312f4186c531a07ebbf93f986`; full CI 49284059420 failed Linux OCR and browser both OS, backend and supply-chain passed. Two explicitly scoped shell 401 allowances cover asserted signed-out state; initial failed runs and accidental unchanged repetition are disclosed in package 11.
+
+## Package 12 — authenticated context and deep links
+- Six existing deep-link journeys now run with same-stack authenticated identities; 131 total browser cases remain (100 main / 4 faults / 27 auth). Local 27/27 production auth and focused 6/6 both modes passed; CP16/security 155 passed. Vite proxy logged an unexplained EPIPE despite test success.
+- Native Windows quickstart 49299814131 passed `500a4c409e8c9db7b0e1238a3109f6a192a5714b`; full CI 49299813877 failed Linux OCR and browsers both OS; backend and supply-chain passed both, Linux CP150 and Windows independent reliability passed. See package 12.
