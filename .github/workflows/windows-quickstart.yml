@@ -41,7 +41,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'local-workspace-tests.log'
-          .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_local_workspace scripts.tests.test_local_backup -v 2>&1 | Tee-Object -FilePath $log
+          .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_local_workspace scripts.tests.test_local_backup scripts.tests.test_local_launch -v 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
             $details = (Get-Content $log -Tail 50) -join "`n"

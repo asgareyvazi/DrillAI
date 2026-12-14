@@ -15,7 +15,10 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from local_workspace import _validate_schema, _validate_workspace, initialize
+if __package__:
+    from .local_workspace import _validate_schema, _validate_workspace, initialize
+else:
+    from local_workspace import _validate_schema, _validate_workspace, initialize
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / 'backend'
