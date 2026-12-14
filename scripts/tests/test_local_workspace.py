@@ -6,6 +6,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from contextlib import closing
 from pathlib import Path
@@ -31,6 +32,25 @@ class LocalWorkspaceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'in use'):
                     workspace.backup(original, root / 'busy-backup')
                 self.assertFalse((root / 'busy-backup').exists())
+            marker = root / 'lock-holder-ready'
+            child_code = (
+                'import sys,time; from pathlib import Path; from scripts.local_workspace import workspace_lock\n'
+                'with workspace_lock(Path(sys.argv[1])):\n'
+                ' Path(sys.argv[2]).write_text("ready"); time.sleep(60)\n'
+            )
+            holder = subprocess.Popen([sys.executable, '-c', child_code, str(original), str(marker)], cwd=workspace.ROOT)
+            try:
+                deadline = time.monotonic() + 30
+                while not marker.exists() and holder.poll() is None and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                self.assertTrue(marker.exists(), 'lock holder must be ready')
+                with self.assertRaisesRegex(ValueError, 'in use'):
+                    workspace.backup(original, root / 'busy-child-backup')
+                self.assertFalse((root / 'busy-child-backup').exists())
+            finally:
+                holder.terminate()
+                holder.wait(timeout=15)
+            # Process death releases the OS lock even though the lock file remains.
             workspace.backup(original, backup)
             self.assertFalse((backup / '.drillai.lock').exists())
             workspace.restore(backup, restored)
