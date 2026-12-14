@@ -16,3 +16,7 @@ This run finished **failure**. Linux/Windows supply-chain gates passed. Linux an
 ## Exact-SHA repeats on 99ff7e0
 
 Runs 49088053295 and 49090717722 both finished with Linux and Windows backend and supply-chain steps passing, Linux OCR failing and both production-bundle E2E gates failing. Windows survey-station coverage is included in the passing Windows backend suite. Both runs have Compose, OCR and browser artifacts. They repeat the failure; they do not establish a Windows transport fix. This handoff update has a different SHA.
+
+## Current continuation — package 8
+
+See `mission-reports/WINDOWS-PHASE1-PACKAGE8-FA.md` and `WINDOWS-ENGINEERING-OWNER-VALIDATION-FA.md`. Exact SHA `92b3b2f7f69d43a0baefb76faa8b6fcfaa9def3f` passed native Windows quickstart run 49246822453, including cooperative live-server/backup lock and process-exit regression; full CI 49246822493 was still running with Linux OCR already failed when recorded. Prior full CI 49240132252 failed OCR and main browser both OS, with 33 annotated browser locations each. Continue migrating main production-bundle E2E journeys to actual seeded sessions, not dev impersonation; preserve assertions and investigate remaining failures individually. Lock excludes non-cooperating writers. Do not interpret successful smoke tests or 258 engine tests as field or production acceptance. Obtain authorized anonymized DDR and independent engineering evidence via the owner; both safety-critical engines remain NEEDS_FIELD_VALIDATION.
