@@ -400,3 +400,4 @@ Historical records, not certification of the current checkout. See each report f
 - [REMAINING-GAPS-ROADMAP.md](REMAINING-GAPS-ROADMAP.md)
 - [SPRINT_LOG.md](SPRINT_LOG.md)
 - [WINDOWS-PHASE1-PACKAGE8-FA.md](WINDOWS-PHASE1-PACKAGE8-FA.md) — local lock, Windows evidence, OCR and outstanding limits.
+- [WINDOWS-PHASE1-PACKAGE9-FA.md](WINDOWS-PHASE1-PACKAGE9-FA.md) — authenticated accessibility migration and exact-SHA evidence.
