@@ -15,7 +15,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from local_workspace import _validate_workspace, initialize
+from local_workspace import _validate_schema, _validate_workspace, initialize
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / 'backend'
@@ -85,6 +85,7 @@ def _wait_ready(processes: list[subprocess.Popen], timeout: float = 60) -> None:
 def run(workspace: Path, *, open_browser: bool = True) -> None:
     node = preflight()
     _validate_workspace(workspace)
+    _validate_schema(workspace)
     env = os.environ.copy()
     env['DRILLAI_API_URL'] = 'http://127.0.0.1:8099'
     env['DRILLAI_LOCAL_ONLY'] = 'true'

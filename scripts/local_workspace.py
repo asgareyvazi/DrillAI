@@ -23,6 +23,7 @@ from pathlib import Path
 import httpx
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 
 from drillai.api.app import create_app
 from drillai.core.config import Settings
@@ -73,6 +74,23 @@ def _validate_workspace(root: Path, *, allow_manifest: bool = False) -> None:
     if {p.name for p in root.iterdir()} - allowed:
         raise ValueError('Unexpected files in workspace; refusing an incomplete backup')
     _database_ok(root / 'drillai.db')
+
+
+def _validate_schema(root: Path) -> None:
+    """Fail closed before serving a workspace from an incompatible software revision.
+
+    Backups/restores remain available for older or newer revisions; no migration is performed here.
+    """
+    cfg = Config(str(ROOT / 'backend' / 'alembic.ini'))
+    cfg.set_main_option('script_location', str(ROOT / 'backend' / 'alembic'))
+    expected = set(ScriptDirectory.from_config(cfg).get_heads())
+    try:
+        with closing(sqlite3.connect(f'{(root / "drillai.db").resolve().as_uri()}?mode=ro', uri=True)) as conn:
+            actual = {row[0] for row in conn.execute('SELECT version_num FROM alembic_version')}
+    except sqlite3.Error as exc:
+        raise ValueError('Workspace schema version cannot be read; do not reset the data') from exc
+    if not expected or actual != expected:
+        raise ValueError('Workspace schema does not match this software version; back up data and consult the guide; no migration was performed')
 
 
 def create_local_app(root: Path):
@@ -218,6 +236,7 @@ def main() -> None:
         elif args.action == 'serve':
             import uvicorn
             _validate_workspace(args.workspace)
+            _validate_schema(args.workspace)
             print('Backend is local-only at http://127.0.0.1:8099; press Ctrl+C to stop.')
             uvicorn.run(create_local_app(args.workspace), host='127.0.0.1', port=8099, log_level='info')
             return

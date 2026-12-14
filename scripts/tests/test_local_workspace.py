@@ -3,6 +3,8 @@ import asyncio
 import json
 import os
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import closing
@@ -73,6 +75,31 @@ class LocalWorkspaceTests(unittest.TestCase):
             self.assertFalse((target / 'workspace.json').exists())
             with self.assertRaises(ValueError):
                 workspace._validate_workspace(target)
+
+    def test_schema_mismatch_refuses_serving_but_allows_backup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / 'source'
+            workspace.initialize(source, 'local-test', 'Synthetic', 'user@example.test', 'Admin', 'Only-Synthetic-Passphrase-2026!')
+            workspace._validate_schema(source)
+            with closing(sqlite3.connect(source / 'drillai.db')) as db:
+                db.execute("UPDATE alembic_version SET version_num = 'synthetic-mismatch'")
+                db.commit()
+            with self.assertRaisesRegex(ValueError, 'schema'):
+                workspace._validate_schema(source)
+            serve = subprocess.run(
+                [sys.executable, str(workspace.ROOT / 'scripts' / 'local_workspace.py'), 'serve', str(source)],
+                text=True, capture_output=True, timeout=30,
+            )
+            self.assertNotEqual(serve.returncode, 0)
+            self.assertIn('schema', serve.stderr)
+            # Preserve recovery access even when this software cannot safely serve the database.
+            workspace.backup(source, root / 'backup')
+            workspace.restore(root / 'backup', root / 'restored')
+            with self.assertRaisesRegex(ValueError, 'schema'):
+                workspace._validate_schema(root / 'restored')
+            with closing(sqlite3.connect(source / 'drillai.db')) as db:
+                self.assertEqual(db.execute('SELECT version_num FROM alembic_version').fetchone()[0], 'synthetic-mismatch')
 
     def test_rejects_unrelated_or_corrupt_database(self):
         with tempfile.TemporaryDirectory() as temp:
