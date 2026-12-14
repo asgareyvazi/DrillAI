@@ -45,6 +45,18 @@ def journey(workspace: Path, mode: str, log: Path) -> None:
         )
         try:
             wait_ready(launcher)
+            # A second process must not back up this live workspace, even if it bypasses the
+            # interactive port probe. No target is created when the OS-held lock is busy.
+            blocked_target = log.parent / f'{mode}-busy-backup'
+            probe = subprocess.run(
+                [sys.executable, '-c',
+                 'from pathlib import Path; from scripts.local_workspace import backup; '
+                 'import sys; backup(Path(sys.argv[1]), Path(sys.argv[2]))',
+                 str(workspace), str(blocked_target)],
+                cwd=ROOT, text=True, capture_output=True, timeout=30,
+            )
+            if probe.returncode == 0 or 'in use' not in probe.stderr or blocked_target.exists():
+                raise RuntimeError('Live workspace backup was not safely refused')
             # The preview proxy must not turn an untrusted Host into a loopback API request.
             for path in ('/', '/api/v1/health'):
                 connection = http.client.HTTPConnection('127.0.0.1', 5173, timeout=5)

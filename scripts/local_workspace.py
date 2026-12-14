@@ -17,7 +17,7 @@ import shutil
 import sqlite3
 import stat
 import sys
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 import httpx
@@ -47,6 +47,45 @@ def _check_tree(root: Path) -> None:
                 raise ValueError('Links, junctions and special files are not supported')
 
 
+@contextmanager
+def workspace_lock(root: Path):
+    """Non-blocking OS lock shared by our local server and backup, not other writers.
+
+    The persistent zero-data lock file is never removed while another process could own it;
+    OS locks are released on process exit. Operators must still stop non-cooperating writers.
+    """
+    _check_tree(root)
+    path = root / '.drillai.lock'
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError('Workspace lock must be a regular non-linked file')
+        if info.st_size == 0:
+            os.write(fd, b'\0')
+        os.lseek(fd, 0, os.SEEK_SET)
+        try:
+            if os.name == 'nt':
+                import msvcrt
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise ValueError('Workspace is in use by a local server or backup; stop it before continuing') from exc
+        try:
+            yield
+        finally:
+            if os.name == 'nt':
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
+
+
 def _database_ok(path: Path) -> None:
     if not path.is_file():
         raise ValueError('Workspace database is missing')
@@ -71,6 +110,8 @@ def _validate_workspace(root: Path, *, allow_manifest: bool = False) -> None:
     allowed = {'workspace.json', 'csrf.key', 'drillai.db', 'drillai.db-wal', 'drillai.db-shm', 'drillai.db-journal', 'blobs'}
     if allow_manifest:
         allowed.add('manifest.json')
+    else:
+        allowed.add('.drillai.lock')
     if {p.name for p in root.iterdir()} - allowed:
         raise ValueError('Unexpected files in workspace; refusing an incomplete backup')
     _database_ok(root / 'drillai.db')
@@ -162,6 +203,13 @@ def _require_separate(source: Path, dest: Path) -> None:
 def backup(source: Path, dest: Path) -> None:
     _require_separate(source, dest)
     _validate_workspace(source)
+    with workspace_lock(source):
+        # Revalidate after locking in case the workspace changed before acquisition.
+        _validate_workspace(source)
+        _backup_locked(source, dest)
+
+
+def _backup_locked(source: Path, dest: Path) -> None:
     dest.mkdir(mode=0o700, parents=False, exist_ok=False)
     # SQLite online backup preserves a valid snapshot (including any WAL). Blob consistency still
     # requires all application writers to be stopped, as explicitly stated by the CLI.
@@ -236,9 +284,11 @@ def main() -> None:
         elif args.action == 'serve':
             import uvicorn
             _validate_workspace(args.workspace)
-            _validate_schema(args.workspace)
-            print('Backend is local-only at http://127.0.0.1:8099; press Ctrl+C to stop.')
-            uvicorn.run(create_local_app(args.workspace), host='127.0.0.1', port=8099, log_level='info')
+            with workspace_lock(args.workspace):
+                _validate_workspace(args.workspace)
+                _validate_schema(args.workspace)
+                print('Backend is local-only at http://127.0.0.1:8099; press Ctrl+C to stop.')
+                uvicorn.run(create_local_app(args.workspace), host='127.0.0.1', port=8099, log_level='info')
             return
         elif args.action == 'backup':
             backup(args.source, args.destination)

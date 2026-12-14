@@ -26,7 +26,13 @@ class LocalWorkspaceTests(unittest.TestCase):
             (original / 'blobs' / 'manifest.json').write_text('synthetic attachment', encoding='utf-8')
             with self.assertRaises(FileExistsError):
                 workspace.initialize(original, 'local-test', 'Synthetic', 'user@example.test', 'Admin', 'Only-Synthetic-Passphrase-2026!')
+            # The application and backup cooperate on an OS-held lock; a second writer is refused.
+            with workspace.workspace_lock(original):
+                with self.assertRaisesRegex(ValueError, 'in use'):
+                    workspace.backup(original, root / 'busy-backup')
+                self.assertFalse((root / 'busy-backup').exists())
             workspace.backup(original, backup)
+            self.assertFalse((backup / '.drillai.lock').exists())
             workspace.restore(backup, restored)
             self.assertEqual((restored / 'blobs' / 'test.txt').read_text(encoding='utf-8'), 'synthetic document')
             self.assertEqual((restored / 'blobs' / 'manifest.json').read_text(encoding='utf-8'), 'synthetic attachment')
