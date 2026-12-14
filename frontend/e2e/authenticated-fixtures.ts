@@ -19,7 +19,7 @@ async function login(request: APIRequestContext, email: string): Promise<string>
   return data.csrf_token
 }
 
-export const test = sharedTest.extend<{ workflowId: string }>({
+export const test = sharedTest.extend<{ workflowId: string; failingWorkflowId: string }>({
   wellId: async ({ context, request }, use) => {
     const supervisorCsrf = await login(context.request, 'supervisor@demo.drillai.local')
     const managerCsrf = await login(request, 'manager@demo.drillai.local')
@@ -49,6 +49,15 @@ export const test = sharedTest.extend<{ workflowId: string }>({
     expect(workflow, 'auth stack must contain its own synthetic workflow').toBeTruthy()
     await use(workflow!.id)
   },
+  failingWorkflowId: async ({ wellId, context }, use) => {
+    void wellId
+    const response = await context.request.get('/api/v1/workflows')
+    expect(response.ok()).toBeTruthy()
+    const data = await response.json() as { items: Array<{ id: string; name: string }> }
+    const workflow = data.items.find((item) => item.name === 'Failing node (demo)')
+    expect(workflow, 'auth stack must contain the synthetic failing workflow').toBeTruthy()
+    await use(workflow!.id)
+  },
 })
 
 function session(request: APIRequestContext) {
@@ -57,8 +66,10 @@ function session(request: APIRequestContext) {
   return active
 }
 
-export async function apiGet<T>(request: APIRequestContext, path: string, _role: 'supervisor'): Promise<T> {
-  const response = await session(request).supervisor.get(`/api/v1${path}`)
+export async function apiGet<T>(request: APIRequestContext, path: string, role: 'supervisor' | 'wellManager' = 'supervisor'): Promise<T> {
+  const active = session(request)
+  const principal = role === 'wellManager' ? request : active.supervisor
+  const response = await principal.get(`/api/v1${path}`)
   expect(response.ok(), `GET ${path} returned ${response.status()}`).toBeTruthy()
   return await response.json() as T
 }
