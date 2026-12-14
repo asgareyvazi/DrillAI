@@ -24,16 +24,8 @@
  * comparison is against what the API returns for the same identifier.
  */
 
-import {
-  apiGet,
-  clearPendingApproval,
-  expect,
-  expectNoFailures,
-  fixtures,
-  startRunFromStudio,
-  test,
-  waitForLoaded,
-} from './fixtures'
+import { expect, expectNoFailures, waitForLoaded } from './fixtures'
+import { apiGet, clearPendingApproval, startRunFromStudio, test } from './authenticated-fixtures'
 
 interface RunEnvelope {
   run: { id: string; well_id: string | null; status: string; workflow_id: string }
@@ -44,11 +36,10 @@ test.describe('context, deep links and reloads', () => {
   test('a deep link to a run opens it, and a reload reproduces the same screen', async ({
     page,
     request,
-    wellId,
+    wellId, workflowId,
     consoleErrors,
     failedResponses,
   }) => {
-    const workflowId = fixtures().workflow_id
     const runId = await startRunFromStudio(page, workflowId, wellId)
 
     // Away from the run entirely, then back to the list — the selection must come from the URL, not
@@ -67,7 +58,7 @@ test.describe('context, deep links and reloads', () => {
     await expect(page.getByText(new RegExp(`Run ${runId}`))).toBeVisible()
 
     // And it is the run the server has, not a plausible reconstruction of it.
-    const envelope = await apiGet<RunEnvelope>(request, `/runs/${runId}`, 'engineer')
+    const envelope = await apiGet<RunEnvelope>(request, `/runs/${runId}`, 'supervisor')
     await expect(page.getByTestId('run-scope')).toContainText(envelope.run.well_id ?? '')
     expectNoFailures(consoleErrors, failedResponses)
 
@@ -79,9 +70,8 @@ test.describe('context, deep links and reloads', () => {
   test('switching the run in the address re-reads that run, live', async ({
     page,
     request,
-    wellId,
+    wellId, workflowId,
   }) => {
-    const workflowId = fixtures().workflow_id
     const first = await startRunFromStudio(page, workflowId, wellId)
     const second = await startRunFromStudio(page, workflowId, wellId)
 
@@ -105,7 +95,7 @@ test.describe('context, deep links and reloads', () => {
       })
       .toBeGreaterThan(0)
 
-    const envelope = await apiGet<RunEnvelope>(request, `/runs/${first}`, 'engineer')
+    const envelope = await apiGet<RunEnvelope>(request, `/runs/${first}`, 'supervisor')
     expect(envelope.events.length, 'the seeded workflow produces events for a run').toBeGreaterThan(0)
     // The log is one of the run's tabs, so the tab is opened first: reading `data-seq` off the rows is
     // reading what the operator sees, and a tab that was never opened is not on screen.
@@ -129,19 +119,20 @@ test.describe('context, deep links and reloads', () => {
 
   test('a document that belongs to another well is not shown as this well’s', async ({
     page,
-    request,
+    request, wellId,
     consoleErrors,
     failedResponses,
   }) => {
-    const documentId = fixtures().document_ids[0]
+    const documents = await apiGet<{ items: Array<{ id: string }> }>(request, `/documents?well_id=${wellId}`)
+    const documentId = documents.items[0]?.id
     if (!documentId) throw new Error('the seed must provide a document for the cross-well journey')
     const document = await apiGet<{ document: { id: string; well_id: string; title: string } }>(
       request,
       `/documents/${documentId}`,
-      'engineer',
+      'supervisor',
     )
     expect(document.document.well_id, 'the seeded document belongs to the seeded well').toBe(
-      fixtures().well_id,
+      wellId,
     )
 
     // The address says one well; the record belongs to another. Nothing about the document may be
@@ -203,7 +194,7 @@ test.describe('context, deep links and reloads', () => {
   })
 
   test('a workflow id that is not in the list is reported, and a workflow is not bound to a well', async ({
-    page,
+    page, workflowId,
     consoleErrors,
     failedResponses,
   }) => {
@@ -218,7 +209,7 @@ test.describe('context, deep links and reloads', () => {
     // With the real workflow, and with no well anywhere in the URL: the studio opens, because a
     // workflow definition is not scoped to a well. The well a run executes against is chosen here,
     // explicitly, at the moment of running.
-    await page.goto(`/workflows?workflow=${fixtures().workflow_id}`)
+    await page.goto(`/workflows?workflow=${workflowId}`)
     await waitForLoaded(page)
     expect(new URL(page.url()).pathname).toBe('/workflows')
     await expect(page.getByLabel('Run context')).toBeVisible()
@@ -227,11 +218,12 @@ test.describe('context, deep links and reloads', () => {
   })
 
   test('a run that does not exist reads as not found, and offers no false retry', async ({
-    page,
+    page, wellId,
     consoleErrors,
     failedResponses,
   }) => {
-    // The identity is the session's development default; the read is refused by nobody, the row simply
+    void wellId // initialize the isolated authenticated session
+    // The identity is the authenticated supervisor; the read is refused by nobody, the row simply
     // is not there — which is the state this journey is about.
     await page.goto('/runs?run=run_does_not_exist')
     await waitForLoaded(page)

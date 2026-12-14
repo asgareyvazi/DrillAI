@@ -68,9 +68,9 @@
       "workflow-studio.spec.ts"
     ],
     "projects": {
-      "chromium": 106,
+      "chromium": 100,
       "chromium-faults": 4,
-      "chromium-auth": 21
+      "chromium-auth": 27
     }
   }
 }
