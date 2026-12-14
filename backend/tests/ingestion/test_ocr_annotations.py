@@ -94,11 +94,21 @@ def test_synthetic_label_diagnostics_are_count_only_and_reject_untrusted_values(
         "eng": {"combined_only": 32, "fas_rerun": 0, "unknown": 0},
         "fas": {"combined_only": 0, "fas_rerun": 32, "unknown": 0},
     }
+    fields = ("evaluated_cases", "sample_id", "report_date", "measured_depth_m", "rop_m_per_h", "mud_weight_ppg", "npt_h")
+    layouts = ("compact", "single_column", "table", "two_column")
+    report["runtime"]["synthetic_field_matches"] = {
+        lang: {layout: dict.fromkeys(fields, 8) for layout in layouts} for lang in ("eng", "fas")
+    }
     notices = ocr_annotations.annotations(report)
     assert len(notices) <= ocr_annotations.MAX_NOTICES
     assert all(len(item.encode("utf-8")) <= ocr_annotations.MAX_ANNOTATION_BYTES + 200 for item in notices)
     output = "\n".join(notices)
     assert "synthetic_label_diagnostics" in output
+    assert "synthetic_field_matches" in output
+    assert "SECRET-123" not in output
+    report["runtime"]["synthetic_field_matches"]["fas"]["table"]["sample_id"] = "SECRET-123"
+    output = "\n".join(ocr_annotations.annotations(report))
+    assert "synthetic_field_matches" not in output
     assert "SECRET-123" not in output
     report["runtime"]["synthetic_label_diagnostics"]["fas"]["labels_prefix"] = "SECRET-123"
     output = "\n".join(ocr_annotations.annotations(report))

@@ -248,6 +248,13 @@ def test_64_case_quality_harness_exercises_bilingual_strata_without_emitting_tra
         "eng": {"combined_only": 0, "fas_rerun": 0, "unknown": 32},
         "fas": {"combined_only": 0, "fas_rerun": 0, "unknown": 32},
     }
+    field_counts = report["runtime"]["synthetic_field_matches"]
+    assert set(field_counts) == {"eng", "fas"}
+    for language, layouts in field_counts.items():
+        assert set(layouts) == quality._SUPPORTED_LAYOUTS
+        for counts in layouts.values():
+            assert set(counts) == set(quality._FIELD_LABELS[language]) | {"evaluated_cases"}
+            assert all(value == 8 for value in counts.values())
     assert all(
         row["thresholds_passed"]
         for rows in report["metrics"]["stratified_metrics"].values()
