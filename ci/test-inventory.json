@@ -43,7 +43,7 @@
   },
   "e2e": {
     "total": 131,
-    "files": 20,
+    "files": 21,
     "spec_files": [
       "a11y.spec.ts",
       "checkpoint5.spec.ts",
@@ -60,6 +60,7 @@
       "master-data.spec.ts",
       "operations-workspace.spec.ts",
       "rtl.spec.ts",
+      "run-events-auth.spec.ts",
       "run-events.spec.ts",
       "run-monitor.spec.ts",
       "surveys-workspace.spec.ts",
@@ -67,9 +68,9 @@
       "workflow-studio.spec.ts"
     ],
     "projects": {
-      "chromium": 116,
+      "chromium": 112,
       "chromium-faults": 4,
-      "chromium-auth": 11
+      "chromium-auth": 15
     }
   }
 }

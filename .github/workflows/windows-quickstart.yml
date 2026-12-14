@@ -81,6 +81,22 @@ jobs:
             Write-Output "::error title=Authenticated accessibility journeys failed::$details"
             throw "Authenticated accessibility journeys failed with exit $result"
           }
+      - name: Verify authenticated production event-stream journeys
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-event-streams.log'
+          npm run e2e -- --project=chromium-auth e2e/run-events-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated event-stream journeys failed::$details"
+            throw "Authenticated event-stream journeys failed with exit $result"
+          }
       - name: Verify authenticated production-bundle fault journeys
         working-directory: frontend
         shell: powershell
