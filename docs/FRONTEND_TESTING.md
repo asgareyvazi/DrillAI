@@ -1,5 +1,8 @@
 # Frontend testing
 
+> **Current inventory, not a pass claim:** `ci/test-inventory.json` records 131 browser tests across 21 standard spec files (112 main, 4 fault and 15 authenticated), plus the separately configured CP150 spec. Splitting the event-stream file added six parametrized backend guard cases: current expected backend totals are 2,068 Linux; 2,050 passed / 18 skipped for default SQLite; and 2,049 passed / 1 POSIX-only skip / 18 deselected on Windows. Older counts and run outcomes below are historical; see the latest package report and exact-SHA Actions for current evidence.
+
+
 Four layers, each with one job. The layer that decides acceptance is the end-to-end one: it runs the
 real backend, a real SQLite database seeded by the backend's own seeder, and a real browser. Mocking
 is confined to unit and component tests, where it isolates a boundary rather than a feature.
