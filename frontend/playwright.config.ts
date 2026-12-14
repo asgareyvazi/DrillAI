@@ -151,6 +151,8 @@ export default defineConfig({
         DRILLAI_E2E_API_PORT: String(FAULT_API_PORT),
         DRILLAI_E2E_DATA_DIR: process.env.DRILLAI_E2E_FAULT_DATA_DIR ?? '.e2e-faults',
         DRILLAI_E2E_FAULTS: 'true',
+        // Production-bundle fault journeys use real seeded sessions, never a dev role switch.
+        DRILLAI_E2E_AUTH: production ? 'true' : 'false',
       },
     },
     {
