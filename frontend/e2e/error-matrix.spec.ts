@@ -15,17 +15,8 @@
  * that is running perfectly well.
  */
 
-import {
-  apiGet,
-  clearPendingApproval,
-  expect,
-  expectNoFailures,
-  fixtures,
-  selectRole,
-  startRunFromStudio,
-  test,
-  waitForLoaded,
-} from './fixtures'
+import { expect, expectNoFailures, waitForLoaded } from './fixtures'
+import { apiGet, clearPendingApproval, startRunFromStudio, test } from './authenticated-fixtures'
 import type { Page } from '@playwright/test'
 
 type ApprovalEnvelope = {
@@ -35,17 +26,28 @@ type ApprovalEnvelope = {
 
 const errorState = (page: Page) => page.getByTestId('error-state')
 
-const well = () => fixtures().well_id
+async function signInAs(page: Page, role: 'viewer' | 'manager', runId: string): Promise<void> {
+  await page.goto(`/login?next=${encodeURIComponent(`/runs?run=${runId}`)}`)
+  await page.getByTestId('shell-logout-button').click()
+  await expect(page.getByTestId('shell-unauthenticated')).toBeVisible()
+  await page.getByTestId('login-email-input').fill(`${role}@demo.drillai.local`)
+  await page.getByTestId('login-password-input').fill('DrillAI-Dev-Only-Pass!2026')
+  await page.getByTestId('login-submit-button').click()
+  await expect(page.getByTestId('shell-auth-principal')).toContainText(role === 'viewer' ? 'Demo Viewer' : 'Demo Well Manager')
+  await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+  await expect(page).toHaveURL(new RegExp(`/runs\\?run=${runId}`))
+}
 
 test.describe('the error matrix: what the interface says when a request fails', () => {
   test('a deep link to a run that does not exist is "not found", not an outage', async ({
-    page,
+    page, wellId,
     request,
     consoleErrors,
     failedResponses,
   }) => {
+    void wellId // activate the same-stack authenticated session
     const missing = 'run_e2e_does_not_exist'
-    const answer = await request.get(`/api/v1/runs/${missing}`, { headers: { 'X-Dev-Roles': 'engineer' } })
+    const answer = await request.get(`/api/v1/runs/${missing}`, {})
     expect(answer.status(), 'the server must really answer 404 for this journey to mean anything').toBe(404)
 
     await page.goto(`/runs?run=${missing}`)
@@ -84,20 +86,19 @@ test.describe('the error matrix: what the interface says when a request fails', 
   })
 
   test('an identity that may not decide an approval is told so, with the resource still on screen', async ({
-    page,
+    page, wellId, workflowId,
     request,
     consoleErrors,
     failedResponses,
   }) => {
     // A run parked at its gate, started the way an operator starts one.
-    const runId = await startRunFromStudio(page, fixtures().workflow_id, well())
+    const runId = await startRunFromStudio(page, workflowId, wellId)
     const envelope = await apiGet<{ run: { status: string } }>(request, `/runs/${runId}`, 'supervisor')
     expect(envelope.run.status).toBe('waiting_approval')
 
-    await page.goto(`/runs?run=${runId}`)
     // The viewer may read everything and decide nothing: an identity that is understood and still
     // not permitted, which must read differently from "not signed in".
-    await selectRole(page, 'viewer')
+    await signInAs(page, 'viewer', runId)
 
     const decide = page.getByTestId('approval-approve')
     await expect(decide).toBeVisible()
@@ -122,6 +123,14 @@ test.describe('the error matrix: what the interface says when a request fails', 
     expectNoFailures(consoleErrors, failedResponses, {
       allowed: [
         {
+          kind: 'http', method: 'GET', pathname: '/api/v1/platform/identity', query: '', status: 401,
+          maxMatches: 2, reason: 'shell identity refresh after real logout before interactive login',
+        },
+        {
+          kind: 'http', method: 'GET', pathname: '/api/v1/health/ready', query: '', status: 401,
+          maxMatches: 2, reason: 'shell readiness refresh after real logout before interactive login',
+        },
+        {
           kind: 'http',
           method: 'POST',
           pathname: '/api/v1/approvals/:approvalId/decide',
@@ -136,12 +145,15 @@ test.describe('the error matrix: what the interface says when a request fails', 
   })
 
   test('an upload the server rejects says what was wrong with it, not that the backend is down', async ({
-    page,
+    page, wellId,
     consoleErrors,
     failedResponses,
   }) => {
-    await page.goto(`/wells/${well()}/documents`)
+    await page.goto(`/wells/${wellId}/documents`)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+    // The cookie was installed by the fixture; wait for the real identity response to populate the
+    // browser client's CSRF token before submitting. A heading alone can render before that response.
+    await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Supervisor')
 
     // A genuinely invalid payload through the interface's own form: an empty file. The server answers
     // 422 with the reason ("the uploaded file is empty"), and that reason is what the screen shows.
@@ -175,14 +187,14 @@ test.describe('the error matrix: what the interface says when a request fails', 
     })
   })
 
-  test('a decision somebody else already took reads as a conflict and reconciles to the record', async ({
-    page,
+  test('a decision taken in another tab reads as a conflict and reconciles to the record', async ({
+    page, wellId, workflowId,
     context,
     request,
     consoleErrors,
     failedResponses,
   }) => {
-    const runId = await startRunFromStudio(page, fixtures().workflow_id, well())
+    const runId = await startRunFromStudio(page, workflowId, wellId)
     const envelope = await apiGet<{ run: { status: string }; pending_approval?: { id: string } | null }>(
       request,
       `/runs/${runId}`,
@@ -192,22 +204,20 @@ test.describe('the error matrix: what the interface says when a request fails', 
     const approvalId = envelope.pending_approval?.id
     if (!approvalId) throw new Error('the waiting-approval run must expose its pending approval id')
 
-    // Two operators, one run, the same approval open on both screens. The second screen has to stay on
+    // Two tabs of the same manager session see the same approval. The second tab has to stay on
     // the snapshot it read *before* the decision — a stale screen is the state under test — so the one
     // thing that would reconcile it within a frame is cut: its live stream. This is `routeWebSocket`,
     // the same mechanism the checkpoint-3 journeys use to state exactly when a transport failed; the
     // server is not stood in for, and no HTTP response is mocked.
+    await signInAs(page, 'manager', runId)
     const other = await context.newPage()
     await other.routeWebSocket(/\/runs\/[^/]+\/events\/stream/, (socket) => {
       socket.onMessage(() => {})
     })
-    await page.goto(`/runs?run=${runId}`)
-    await selectRole(page, 'wellManager')
     await other.goto(`/runs?run=${runId}`)
-    await selectRole(other, 'wellManager')
     await expect(other.getByTestId('approval-approve')).toBeVisible()
 
-    // The first operator decides it, and the decision is confirmed against the server rather than
+    // The first tab decides it, and the decision is confirmed against the server rather than
     // against a redraw of the first screen. This used to wait for that redraw, which a slow run made
     // long enough for the second screen's five-second inbox refresh to drop the button first — the
     // journey passed only while it won that race.
@@ -221,7 +231,7 @@ test.describe('the error matrix: what the interface says when a request fails', 
       )
       .toBe('approved')
 
-    // The second operator's screen is now stale, and its decision is refused by the server.
+    // The second tab is now stale, and its decision is refused by the server.
     await other.getByTestId('approval-approve').click()
     const state = errorState(other)
     await expect(state).toBeVisible()
@@ -241,17 +251,25 @@ test.describe('the error matrix: what the interface says when a request fails', 
     await expect(other.getByTestId('approval-record')).toBeVisible({ timeout: 20_000 })
     await expect(other.getByText(/approved/i).first()).toBeVisible()
     await expect(other.getByTestId('approval-approve')).toHaveCount(0)
-    // The first operator's screen settled on the decision too, which is asserted here rather than
-    // before the second operator acted: it is evidence about this screen, not a gate on that click.
+    // The first tab settled on the decision too, which is asserted here rather than
+    // before the second tab acted: it is evidence about this screen, not a gate on that click.
     await expect(page.getByTestId('approval-approve')).toHaveCount(0, { timeout: 20_000 })
 
-    // The decision that stands is the first one, and nothing the second operator sent changed it.
+    // The decision that stands is the first one, and nothing the second tab sent changed it.
     const decided = await apiGet<ApprovalEnvelope>(request, `/approvals/${approvalId}`, 'wellManager')
     expect(decided.approval.status).toBe('approved')
 
     await other.close()
     expectNoFailures(consoleErrors, failedResponses, {
       allowed: [
+        {
+          kind: 'http', method: 'GET', pathname: '/api/v1/platform/identity', query: '', status: 401,
+          maxMatches: 2, reason: 'shell identity refresh after real logout before interactive login',
+        },
+        {
+          kind: 'http', method: 'GET', pathname: '/api/v1/health/ready', query: '', status: 401,
+          maxMatches: 2, reason: 'shell readiness refresh after real logout before interactive login',
+        },
         {
           kind: 'http',
           method: 'POST',
@@ -260,18 +278,19 @@ test.describe('the error matrix: what the interface says when a request fails', 
           status: 409,
           maxMatches: 1,
           reason:
-            'the second operator submits a stale approval decision and asserts the server rejects it as a conflict',
+            'the second tab submits a stale approval decision and asserts the server rejects it as a conflict',
         },
       ],
     })
   })
 
   test('a network that goes away is a connection problem, and it recovers when the network returns', async ({
-    page,
+    page, wellId,
     context,
     consoleErrors,
     failedResponses,
   }) => {
+    void wellId // activate the same-stack authenticated session
     // Both screens are visited while the network is up, so the failure under test is a data read and
     // not a module the browser could not fetch.
     await page.goto('/runs')
