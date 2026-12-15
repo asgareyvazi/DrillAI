@@ -1043,19 +1043,19 @@ def test_cp16_10_documentation_and_contract_consistency_guard():
     assert PROTOCOL_PROFILE_SPECS["etp.1.2.binary_ws"].production_supported is True
     assert PROTOCOL_PROFILE_SPECS["witsml.1.4.1.1.soap_http"].production_supported is True
 
-    # 4. The standard E2E inventory is the 20-spec suite. CP150 is deliberately isolated behind
-    # its own Playwright config, so count and validate it separately instead of silently treating
-    # it as part of the 128-case default suite.
+    # 4. The reviewed standard E2E inventory has 22 spec files. CP150 is deliberately isolated
+    # behind its own Playwright config and counted separately. Splitting authenticated journeys
+    # adds spec files, not browser test cases.
     e2e_dir = REPO_ROOT / "frontend" / "e2e"
     e2e_spec_files = sorted(e2e_dir.glob("*.spec.ts"))
     cp150_spec_name = "cp150-two-well-pilot.spec.ts"
     cp150_spec = e2e_dir / cp150_spec_name
     standard_spec_names = [path.name for path in e2e_spec_files if path.name != cp150_spec_name]
     e2e_inventory = json.loads((REPO_ROOT / "ci" / "test-inventory.json").read_text(encoding="utf-8"))["e2e"]
-    assert len(e2e_spec_files) == 21
+    assert len(e2e_spec_files) == 23
     assert cp150_spec.is_file()
     assert standard_spec_names == e2e_inventory["spec_files"]
-    assert len(standard_spec_names) == e2e_inventory["files"] == 20
+    assert len(standard_spec_names) == e2e_inventory["files"] == 22
     standard_playwright = (REPO_ROOT / "frontend" / "playwright.config.ts").read_text(encoding="utf-8")
     cp150_playwright = (REPO_ROOT / "frontend" / "playwright.cp150.config.ts").read_text(encoding="utf-8")
     assert re.search(r"testIgnore\s*:\s*/[^/\n]*cp150-two-well-pilot[^/\n]*/", standard_playwright)

@@ -223,8 +223,11 @@ jobs:
       - name: Verify generated engine roadmap declarations
         if: ${{ !cancelled() && steps.linux_backend_install.outcome == 'success' }}
         run: |
+          set -e
           backend/.venv/bin/python scripts/verify_engine_roadmap.py
           backend/.venv/bin/python scripts/verify_engineering_catalogue.py
+          backend/.venv/bin/python scripts/verify_capability_register.py
+          backend/.venv/bin/python -m unittest scripts.tests.test_capability_register_check
 
       - name: Backend lint
         if: ${{ !cancelled() && steps.linux_backend_install.outcome == 'success' }}
@@ -357,6 +360,25 @@ jobs:
             echo 'The deployment-image OCR check is a software quality gate; synthetic metrics do not establish field/vendor accuracy.'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Capture Compose diagnostics before cleanup
+        if: always()
+        env:
+          POSTGRES_PASSWORD: ci_ephemeral_pg_password_9f8e7d
+          DRILLAI_AUTH_ENABLED: 'false'
+        run: |
+          mkdir -p "$RUNNER_TEMP/compose-evidence"
+          docker compose ps -a --format json > "$RUNNER_TEMP/compose-evidence/containers.jsonl" 2>&1 || true
+          docker compose logs --no-color --timestamps > "$RUNNER_TEMP/compose-evidence/logs.txt" 2>&1 || true
+          docker compose ps -aq | xargs -r docker inspect --format '{{json .State}}' > "$RUNNER_TEMP/compose-evidence/states-and-health.jsonl" 2>&1 || true
+      - name: Upload Compose diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compose-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/compose-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Compose cleanup
         if: always()
         env:
@@ -384,7 +406,14 @@ jobs:
         working-directory: frontend
         run: npm run e2e:verify-shape
 
+      - name: Build production E2E client variants
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/build-e2e.mjs
+
       - name: Run and verify real-browser E2E suite (main, faults and auth stacks)
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
         if: ${{ !cancelled() }}
         working-directory: frontend
         run: |
@@ -643,6 +672,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "engine roadmap declarations differ from the runtime registry" }
           .\backend\.venv\Scripts\python.exe scripts/verify_engineering_catalogue.py
           if ($LASTEXITCODE -ne 0) { throw "engineering catalogue differs from the runtime registry" }
+          .\backend\.venv\Scripts\python.exe scripts/verify_capability_register.py
+          if ($LASTEXITCODE -ne 0) { throw "legacy register differs from the engineering catalogue" }
+          .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_capability_register_check
+          if ($LASTEXITCODE -ne 0) { throw "capability register checks failed" }
 
       - name: Backend lint (Windows)
         if: ${{ !cancelled() && steps.windows_bootstrap.outcome == 'success' }}
@@ -763,7 +796,14 @@ jobs:
           npm run e2e:verify-shape
           if ($LASTEXITCODE -ne 0) { throw "Playwright collection differs from ci/test-inventory.json" }
 
+      - name: Build production E2E client variants
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: node scripts/build-e2e.mjs
+
       - name: Run and verify real-browser Playwright suite (main, faults, and auth) (Windows)
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
         if: ${{ !cancelled() }}
         working-directory: frontend
         shell: pwsh

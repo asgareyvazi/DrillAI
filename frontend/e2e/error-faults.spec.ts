@@ -21,7 +21,6 @@
  */
 
 import {
-  apiPost,
   clearPendingApproval,
   expect,
   expectNoFailures,
@@ -34,14 +33,70 @@ import type { APIRequestContext, Page } from '@playwright/test'
 type FaultRule = { method: string; path: string; mode: string; delay_ms?: number }
 
 const errorState = (page: Page) => page.getByTestId('error-state')
+const production = process.env.DRILLAI_E2E_PRODUCTION === 'true'
+const managerCsrf = new WeakMap<APIRequestContext, string>()
+
+async function logIn(request: APIRequestContext, email: string): Promise<string> {
+  const response = await request.post('/api/v1/auth/login', {
+    data: { email, password: 'DrillAI-Dev-Only-Pass!2026' },
+  })
+  expect(response.ok(), `synthetic session login: ${response.status()}`).toBeTruthy()
+  const session = await response.json() as { csrf_token: string }
+  expect(session.csrf_token).toBeTruthy()
+  return session.csrf_token
+}
+
+async function finishFaultRun(request: APIRequestContext, runId: string, note: string): Promise<void> {
+  if (!production) return clearPendingApproval(request, runId, note)
+  const csrf = managerCsrf.get(request)
+  if (!csrf) throw new Error('the isolated fault stack has no manager session')
+  const result = await request.get(`/api/v1/runs/${runId}`)
+  expect(result.ok()).toBeTruthy()
+  const envelope = await result.json() as { run: { status: string }; pending_approval?: { id: string } | null }
+  if (envelope.run.status !== 'waiting_approval' || !envelope.pending_approval) return
+  const decision = await request.post(`/api/v1/approvals/${envelope.pending_approval.id}/decide`, {
+    headers: { 'X-CSRF-Token': csrf }, data: { decision: 'approved', note, resume: true },
+  })
+  expect(decision.ok(), `real manager approval: ${decision.status()}`).toBeTruthy()
+}
+
+async function startFaultRun(page: Page, workflowId: string, wellId: string): Promise<string> {
+  if (!production) return startRunFromStudio(page, workflowId, wellId)
+  await page.goto(`/workflows?workflow=${workflowId}`)
+  await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Supervisor')
+  await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+  await page.getByLabel('Run context').selectOption(wellId)
+  await page.getByRole('button', { name: 'Start run' }).click()
+  await expect(page).toHaveURL(/\/runs\?run=/)
+  const runId = new URL(page.url()).searchParams.get('run')
+  expect(runId).toBeTruthy()
+  return runId as string
+}
+
+async function faultSeededIds(request: APIRequestContext): Promise<{ workflowId: string; wellId: string }> {
+  if (!production) return seededIds(request)
+  const workflows = await request.get('/api/v1/workflows')
+  const wells = await request.get('/api/v1/wells')
+  expect(workflows.ok()).toBeTruthy()
+  expect(wells.ok()).toBeTruthy()
+  const workflowRows = await workflows.json() as { items: Array<{ id: string; name: string }> }
+  const wellRows = await wells.json() as { items: Array<{ id: string; name: string }> }
+  const workflow = workflowRows.items.find((item) => item.name === 'Daily Drilling Intelligence')
+  const well = wellRows.items.find((item) => item.name.startsWith('SYNTH-DEMO-01'))
+  if (!workflow || !well) throw new Error('the fault stack must contain its synthetic workflow and well')
+  return { workflowId: workflow.id, wellId: well.id }
+}
 
 async function arm(request: APIRequestContext, rule: FaultRule): Promise<void> {
-  const response = await apiPost<{ armed: FaultRule[] }>(request, '/__faults/arm', rule)
-  expect(response.armed.some((entry) => entry.path === rule.path && entry.mode === rule.mode)).toBeTruthy()
+  const response = await request.post('/api/v1/__faults/arm', { data: rule })
+  expect(response.ok()).toBeTruthy()
+  const payload = await response.json() as { armed: FaultRule[] }
+  expect(payload.armed.some((entry) => entry.path === rule.path && entry.mode === rule.mode)).toBeTruthy()
 }
 
 async function disarm(request: APIRequestContext): Promise<void> {
-  await apiPost(request, '/__faults/disarm', {})
+  const response = await request.post('/api/v1/__faults/disarm', { data: {} })
+  expect(response.ok()).toBeTruthy()
 }
 
 /**
@@ -64,6 +119,12 @@ function countRequests(page: Page, path: string): { count: () => number } {
 test.describe.configure({ timeout: 180_000 })
 
 test.describe('failures the server must be asked to produce', () => {
+  test.beforeEach(async ({ context, request }) => {
+    if (production) {
+      await logIn(context.request, 'supervisor@demo.drillai.local')
+      managerCsrf.set(request, await logIn(request, 'manager@demo.drillai.local'))
+    }
+  })
   test.afterEach(async ({ request }) => {
     await disarm(request)
   })
@@ -104,15 +165,18 @@ test.describe('failures the server must be asked to produce', () => {
       const url = new URL(failure.url)
       return url.pathname === wellsPath && url.search === '?limit=200'
     })
-    expect(deadlineFailures.length, 'the timed-out wells reads must be observed at the transport').toBe(4)
+    // React StrictMode remounts effects in the development build only. The production bundle
+    // sends three deadline attempts, without the additional dev-only superseded fetch.
+    const production = process.env.DRILLAI_E2E_PRODUCTION === 'true'
+    expect(deadlineFailures.length, 'all timed-out and superseded reads must be observed').toBe(production ? 3 : 4)
     expect(
       deadlineFailures.filter((failure) => failure.signalReason === 'TimeoutError'),
       'the three retry attempts must carry the exact client-deadline signal reason',
     ).toHaveLength(3)
     expect(
       deadlineFailures.filter((failure) => failure.disposition === 'caller_abort'),
-      'the superseded duplicate request must be joined to its caller AbortError signal',
-    ).toHaveLength(1)
+      'only the development remount may add a superseded caller-aborted fetch',
+    ).toHaveLength(production ? 0 : 1)
 
     // Retrying a deadline is reasonable; retrying it for ever is not.
     const attemptsWhenSettled = requests.count()
@@ -248,11 +312,11 @@ test.describe('failures the server must be asked to produce', () => {
     networkFailures,
   }) => {
     // Two real runs, started the way an operator starts them, so there is something to switch between.
-    const { workflowId, wellId } = await seededIds(request)
-    const first = await startRunFromStudio(page, workflowId, wellId)
-    await clearPendingApproval(request, first, 'Finished so the second run can start.')
-    const second = await startRunFromStudio(page, workflowId, wellId)
-    await clearPendingApproval(request, second, 'Cleanup after the cancellation journey.')
+    const { workflowId, wellId } = await faultSeededIds(request)
+    const first = await startFaultRun(page, workflowId, wellId)
+    await finishFaultRun(request, first, 'Finished so the second run can start.')
+    const second = await startFaultRun(page, workflowId, wellId)
+    await finishFaultRun(request, second, 'Cleanup after the cancellation journey.')
 
     // What the browser's network stack says about the request the page gave up on. This is the
     // evidence that the abandonment reached the connection rather than being merely ignored: a client
@@ -333,7 +397,10 @@ test.describe('failures the server must be asked to produce', () => {
     await arm(request, { method: 'GET', path: `/api/v1/runs/${second}`, mode: 'slow', delay_ms: 6_000 })
     await page.goto(`/runs?run=${second}`)
     await page.waitForTimeout(500)
-    await page.goto('/workflows')
+    // Use the actual in-app navigation: a hard document navigation destroys the JS context
+    // instead of exercising the query observer's caller-owned AbortController cleanup.
+    await page.getByRole('navigation').getByRole('link', { name: 'Workflow Studio' }).click()
+    await expect(page).toHaveURL(/\/workflows$/)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
     await page.waitForTimeout(7_000)
     await expect(errorState(page)).toHaveCount(0)

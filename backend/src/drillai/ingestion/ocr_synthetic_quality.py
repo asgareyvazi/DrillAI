@@ -653,6 +653,15 @@ def run_synthetic_quality_benchmark(settings: Settings | None = None) -> dict[st
                    "labels_reversed": 0, "pages_with_bidi_controls": 0}
         for language in sorted(required_languages)
     }
+    # Synthetic-only count matrix: no expected or recognized values are retained. This is
+    # diagnostic evidence, not an additional scoring rule or a claim about field documents.
+    field_diagnostics = {
+        language: {
+            layout: {**dict.fromkeys(_FIELD_LABELS[language], 0), "evaluated_cases": 0}
+            for layout in sorted(_SUPPORTED_LAYOUTS)
+        }
+        for language in sorted(required_languages)
+    }
     sample_exact = 0
     for case in corpus["cases"]:
         case_started = time.perf_counter()
@@ -697,6 +706,10 @@ def run_synthetic_quality_benchmark(settings: Settings | None = None) -> dict[st
             matched_fields = _critical_field_matches(
                 actual_text, critical_fields, language=case["language"]
             )
+            field_matches = {
+                field["key"]: _critical_field_matches(actual_text, [field], language=case["language"])
+                for field in critical_fields
+            }
             critical_expected += len(critical_fields)
             critical_matched += matched_fields
             total_expected_characters += int(metrics["expected_characters"])
@@ -721,6 +734,9 @@ def run_synthetic_quality_benchmark(settings: Settings | None = None) -> dict[st
                     else None,
                 }
             )
+            for key, matched in field_matches.items():
+                field_diagnostics[case["language"]][case["layout"]][key] += matched
+            field_diagnostics[case["language"]][case["layout"]]["evaluated_cases"] += 1
             measured.append(item)
         except OcrUnavailable:
             # Runtime exceptions may contain local paths or child-process output.
@@ -753,6 +769,7 @@ def run_synthetic_quality_benchmark(settings: Settings | None = None) -> dict[st
         routing[item["language"]][route] += 1
     report["runtime"]["synthetic_routing"] = routing
     report["runtime"]["synthetic_label_diagnostics"] = label_diagnostics
+    report["runtime"]["synthetic_field_matches"] = field_diagnostics
 
     total_ms = (time.perf_counter() - started_all) * 1000.0
     evaluated = [item for item in measured if item["status"] == "evaluated"]

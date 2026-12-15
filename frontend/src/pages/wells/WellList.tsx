@@ -1,3 +1,4 @@
+import { ProjectCreateForm } from '../master-data/ProjectCreateForm'
 /**
  * Well selection: the entry point of the acceptance chain (create/select Well → Cockpit).
  *
@@ -96,6 +97,10 @@ export default function WellList() {
           </Button>
         }
       />
+
+      {projects.isSuccess && projects.data.total === 0 && (
+        <Card title={t('master.createProject')}><ProjectCreateForm /></Card>
+      )}
 
       <Card title={t('master.scope')} dense>
         <div className="grid gap-3 p-2 sm:grid-cols-3">

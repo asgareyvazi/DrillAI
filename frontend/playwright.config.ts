@@ -46,6 +46,12 @@ const AUTH_WEB_PORT = Number(process.env.DRILLAI_E2E_AUTH_WEB_PORT ?? 5197)
 const AUTH_API_URL = `http://127.0.0.1:${AUTH_API_PORT}`
 const AUTH_WEB_URL = `http://127.0.0.1:${AUTH_WEB_PORT}`
 
+// CI can compare the bundled application with the development module server.
+const production = process.env.DRILLAI_E2E_PRODUCTION === 'true'
+const webCommand = (port: number, fault = false) => production
+  ? `node ./node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${port} --strictPort --outDir ${fault ? 'dist-e2e-fault' : 'dist-e2e'}`
+  : `node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${port} --strictPort`
+
 const chromiumPath = process.env.DRILLAI_CHROMIUM_PATH
 const chromiumLibs = process.env.DRILLAI_CHROMIUM_LIBS
 
@@ -86,7 +92,7 @@ export default defineConfig({
     {
       // The product's own journeys, against the development-identity service.
       name: 'chromium',
-      testIgnore: /(?:error-(?:faults|auth)|cp150-two-well-pilot)\.spec\.ts/,
+      testIgnore: /(?:a11y|circulation-auth|context-deeplinks|run-events-auth|run-monitor|error-matrix|error-(?:faults|auth)|cp150-two-well-pilot)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: WEB_URL },
     },
     {
@@ -99,7 +105,7 @@ export default defineConfig({
     {
       // Authentication enabled: the deployment where "you are not signed in" is a real state.
       name: 'chromium-auth',
-      testMatch: /error-auth\.spec\.ts/,
+      testMatch: /(?:error-auth|error-matrix|a11y|circulation-auth|context-deeplinks|run-events-auth|run-monitor)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: AUTH_WEB_URL },
     },
   ],
@@ -120,7 +126,7 @@ export default defineConfig({
       },
     },
     {
-      command: `node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
+      command: webCommand(WEB_PORT),
       url: `${WEB_URL}/`,
       // Same reason as the API: a dev server left running serves the previous revision's modules.
       reuseExistingServer: false,
@@ -145,10 +151,12 @@ export default defineConfig({
         DRILLAI_E2E_API_PORT: String(FAULT_API_PORT),
         DRILLAI_E2E_DATA_DIR: process.env.DRILLAI_E2E_FAULT_DATA_DIR ?? '.e2e-faults',
         DRILLAI_E2E_FAULTS: 'true',
+        // Production-bundle fault journeys use real seeded sessions, never a dev role switch.
+        DRILLAI_E2E_AUTH: production ? 'true' : 'false',
       },
     },
     {
-      command: `node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${FAULT_WEB_PORT} --strictPort`,
+      command: webCommand(FAULT_WEB_PORT, true),
       url: `${FAULT_WEB_URL}/`,
       reuseExistingServer: false,
       timeout: 120_000,
@@ -177,7 +185,7 @@ export default defineConfig({
       },
     },
     {
-      command: `node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${AUTH_WEB_PORT} --strictPort`,
+      command: webCommand(AUTH_WEB_PORT),
       url: `${AUTH_WEB_URL}/`,
       reuseExistingServer: false,
       timeout: 120_000,

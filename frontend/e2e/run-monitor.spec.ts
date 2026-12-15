@@ -18,18 +18,8 @@
  *     node failure rather than a mocked error.
  */
 
-import {
-  apiGet,
-  apiPost,
-  expect,
-  expectNoFailures,
-  fixtures,
-  selectRole,
-  test,
-  waitForLoaded,
-  type ApiRequest,
-} from './fixtures'
-import type { Page } from '@playwright/test'
+import { expect, expectNoFailures, waitForLoaded, type ApiRequest, type FailureAllowance, type Page } from './fixtures'
+import { test, apiGet, apiPost, startRunFromStudio } from './authenticated-fixtures'
 
 type RunRow = {
   id: string
@@ -94,21 +84,33 @@ type RunEnvelope = {
   resumable: boolean
 }
 
-function runEnvelope(request: ApiRequest, runId: string, role: Parameters<typeof apiGet>[2] = 'engineer') {
+function runEnvelope(request: ApiRequest, runId: string, role: Parameters<typeof apiGet>[2] = 'supervisor') {
   return apiGet<RunEnvelope>(request, `/runs/${runId}`, role)
 }
 
-async function startRunFromStudio(page: Page, workflowId: string, wellId: string): Promise<string> {
-  await page.goto(`/workflows?workflow=${workflowId}`)
-  await waitForLoaded(page)
-  // The identity selector is part of the shell, so the page has to be open before it can be used.
-  await selectRole(page, 'supervisor')
-  await page.getByLabel('Run context').selectOption(wellId)
-  await page.getByRole('button', { name: 'Start run' }).click()
-  await expect(page).toHaveURL(/\/runs\?run=/)
-  const runId = new URL(page.url()).searchParams.get('run')
-  expect(runId, 'the studio must navigate to the run it started').toBeTruthy()
-  return runId as string
+const signedOutShellReads: FailureAllowance[] = [
+  {
+    kind: 'http', method: 'GET', pathname: '/api/v1/platform/identity', query: '', status: 401,
+    maxMatches: 2, reason: 'the shell refreshes identity after real logout, before manager login',
+  },
+  {
+    kind: 'http', method: 'GET', pathname: '/api/v1/health/ready', query: '', status: 401,
+    maxMatches: 2, reason: 'the shell refreshes readiness after real logout, before manager login',
+  },
+]
+
+/** Switch through actual logout and interactive manager login, not the development role control. */
+async function signInManager(page: Page, runId: string): Promise<void> {
+  // Leave the active monitor first; resetting its queries anonymously would produce unrelated 401s.
+  await page.goto(`/login?next=${encodeURIComponent(`/runs?run=${runId}`)}`)
+  await page.getByTestId('shell-logout-button').click()
+  await expect(page.getByTestId('shell-unauthenticated')).toBeVisible()
+  await page.getByTestId('login-email-input').fill('manager@demo.drillai.local')
+  await page.getByTestId('login-password-input').fill('DrillAI-Dev-Only-Pass!2026')
+  await page.getByTestId('login-submit-button').click()
+  await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Well Manager')
+  await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+  await expect(page).toHaveURL(new RegExp(`/runs\\?run=${runId}`))
 }
 
 test.describe('run monitor: a run that stops for a human decision', () => {
@@ -116,10 +118,9 @@ test.describe('run monitor: a run that stops for a human decision', () => {
     page,
     request,
     consoleErrors, failedResponses,
-    wellId,
+    wellId, workflowId,
   }) => {
-    const { workflow_id } = fixtures()
-    const runId = await startRunFromStudio(page, workflow_id, wellId)
+    const runId = await startRunFromStudio(page, workflowId, wellId)
 
     // The server ran the graph inline and parked at the gate; the monitor must show that state, not a
     // spinner and not a success.
@@ -166,14 +167,12 @@ test.describe('run monitor: a run that stops for a human decision', () => {
     page,
     request,
     consoleErrors, failedResponses,
-    wellId,
+    wellId, workflowId,
   }) => {
-    const { workflow_id } = fixtures()
-    const runId = await startRunFromStudio(page, workflow_id, wellId)
+    const runId = await startRunFromStudio(page, workflowId, wellId)
 
-    // The requester is the supervisor; the decider must be someone else. Switching identity in the
-    // app is a real switch: the requests after this carry the new roles.
-    await selectRole(page, 'wellManager')
+    // The supervisor requests the decision; a separately authenticated manager decides it.
+    await signInManager(page, runId)
     await page.reload()
     await waitForLoaded(page)
     await expect(page.getByTestId('approval-card')).toBeVisible()
@@ -232,14 +231,13 @@ test.describe('run monitor: a run that stops for a human decision', () => {
     // A decided approval is not offered for a second decision.
     await expect(recordPanel.getByTestId('approval-approve')).toHaveCount(0)
 
-    expectNoFailures(consoleErrors, failedResponses)
+    expectNoFailures(consoleErrors, failedResponses, { allowed: signedOutShellReads })
   })
 
-  test('a rejection cancels the run instead of resuming it', async ({ page, request, consoleErrors, failedResponses, wellId }) => {
-    const { workflow_id } = fixtures()
-    const runId = await startRunFromStudio(page, workflow_id, wellId)
+  test('a rejection cancels the run instead of resuming it', async ({ page, request, consoleErrors, failedResponses, wellId, workflowId }) => {
+    const runId = await startRunFromStudio(page, workflowId, wellId)
 
-    await selectRole(page, 'wellManager')
+    await signInManager(page, runId)
     await page.reload()
     await waitForLoaded(page)
     await page.getByTestId('approval-note').fill('The plan does not match the morning report.')
@@ -254,7 +252,7 @@ test.describe('run monitor: a run that stops for a human decision', () => {
     const byId = new Map(envelope.node_runs.map((row) => [row.node_id, row]))
     expect(byId.get('daily_report')?.status ?? 'skipped').toBe('skipped')
 
-    expectNoFailures(consoleErrors, failedResponses)
+    expectNoFailures(consoleErrors, failedResponses, { allowed: signedOutShellReads })
   })
 })
 
@@ -262,8 +260,9 @@ test.describe('run monitor: the approval inbox', () => {
   test('lists what is waiting and can be widened to the decisions already taken', async ({
     page,
     request,
-    consoleErrors, failedResponses,
+    consoleErrors, failedResponses, wellId,
   }) => {
+    void wellId // initialize authenticated sessions for this read-only journey
     const waiting = await apiGet<{ items: Array<{ id: string; title: string }>; total: number }>(
       request,
       '/approvals?status=pending',
@@ -307,8 +306,9 @@ test.describe('run monitor: the run list and a real failure', () => {
   test('the list shows the runs the API returns, with their own scope and status', async ({
     page,
     request,
-    consoleErrors, failedResponses,
+    consoleErrors, failedResponses, wellId,
   }) => {
+    void wellId // initialize authenticated sessions for this read-only journey
     const listed = await apiGet<{ items: RunRow[]; total: number }>(request, '/runs?limit=50', 'supervisor')
     expect(listed.total).toBeGreaterThan(0)
 
@@ -325,11 +325,10 @@ test.describe('run monitor: the run list and a real failure', () => {
     expectNoFailures(consoleErrors, failedResponses)
   })
 
-  test('a run that fails says which node failed and why', async ({ page, request, consoleErrors, failedResponses, wellId }) => {
-    const { failing_workflow_id } = fixtures()
+  test('a run that fails says which node failed and why', async ({ page, request, consoleErrors, failedResponses, wellId, failingWorkflowId }) => {
     const started = await apiPost<RunRow>(
       request,
-      `/workflows/${failing_workflow_id}/runs`,
+      `/workflows/${failingWorkflowId}/runs`,
       { well_id: wellId, trigger_type: 'manual' },
       'supervisor',
     )

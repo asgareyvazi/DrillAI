@@ -19,17 +19,8 @@
  *    name a screen reader would actually read — not through a hand-rolled attribute check.
  */
 
-import {
-  apiGet,
-  apiPost,
-  clearPendingApproval,
-  expect,
-  fixtures,
-  startRunFromStudio,
-  test,
-  waitForLoaded,
-  type Page,
-} from './fixtures'
+import { expect, expectNoFailures, waitForLoaded, type Page } from './fixtures'
+import { test, apiGet, apiPost, clearPendingApproval, startRunFromStudio } from './authenticated-fixtures'
 
 /**
  * Interactive nodes in the accessibility tree that carry no accessible name.
@@ -151,10 +142,10 @@ test.describe('keyboard and assistive-technology behaviour', () => {
     page,
     request,
     wellId,
+    workflowId,
   }) => {
     // Two real runs, because the journey is about *choosing* a record: the row pressed must be the
     // record opened. The runs are started through the studio, so the rows come from the database.
-    const workflowId = fixtures().workflow_id
     const firstRun = await startRunFromStudio(page, workflowId, wellId)
     const secondRun = await startRunFromStudio(page, workflowId, wellId)
     // `startRunFromStudio` approves only where a gate exists; the inbox is a shared resource, so a
@@ -247,8 +238,9 @@ test.describe('keyboard and assistive-technology behaviour', () => {
     page,
     request,
     wellId,
+    workflowId,
   }) => {
-    const runId = await startRunFromStudio(page, fixtures().workflow_id, wellId)
+    const runId = await startRunFromStudio(page, workflowId, wellId)
     try {
       // The run this workflow starts stops at its human gate, which is what makes the announcement
       // testable: the events that are *news* are the ones produced after the gate is opened while the
@@ -363,6 +355,7 @@ test.describe('keyboard and assistive-technology behaviour', () => {
     page,
     request,
     wellId,
+    workflowId,
   }) => {
     /*
      * The run list refreshes on its own every five seconds. A refresh that re-renders is fine; a
@@ -372,7 +365,6 @@ test.describe('keyboard and assistive-technology behaviour', () => {
      * Two real runs are started so there are rows to focus, and the comparison is about the *identity*
      * of the focused element (it is tagged before the wait), not about where focus happens to be.
      */
-    const workflowId = fixtures().workflow_id
     const runs = [
       await startRunFromStudio(page, workflowId, wellId),
       await startRunFromStudio(page, workflowId, wellId),
@@ -434,7 +426,7 @@ test.describe('keyboard and assistive-technology behaviour', () => {
     }
   })
 
-  test('no interactive control on the critical screens is nameless', async ({ page, wellId }) => {
+  test('no interactive control on the critical screens is nameless', async ({ page, wellId, consoleErrors, failedResponses }) => {
     for (const path of [
       `/wells/${wellId}/cockpit`,
       `/wells/${wellId}/engineering`,
@@ -448,7 +440,21 @@ test.describe('keyboard and assistive-technology behaviour', () => {
     ]) {
       await page.goto(path)
       await waitForLoaded(page)
+      if (path === '/platform') {
+        // Supervisor does not have integration.read: assert the actual refusal rather than treating
+        // the restricted outbox as an empty successful list. Other platform panels remain visible.
+        const refusal = page.getByTestId('error-state')
+        await expect(refusal).toHaveAttribute('data-http-status', '403')
+        await expect(refusal).toContainText(/integration\.read/i)
+      }
       expect(await unnamedInteractiveNodes(page), `nameless controls on ${path}`).toEqual([])
     }
+    expectNoFailures(consoleErrors, failedResponses, {
+      allowed: [{
+        kind: 'http', method: 'GET', pathname: '/api/v1/platform/notifications', query: '',
+        status: 403, maxMatches: 1,
+        reason: 'supervisor lacks integration.read and the outbox renders the server refusal',
+      }],
+    })
   })
 })

@@ -86,11 +86,14 @@ function collectReportDiagnostics(suites) {
   }
 }
 collectReportDiagnostics(report.suites)
+// CI artifacts may be unavailable; retain more reviewed, basename-only locations in the bounded
+// annotation, while leaving room for assertion context. Never include test titles or absolute paths.
+const MAX_FAILURE_LOCATIONS = 40
 const locationContext = [...failedTestLocations]
-  .slice(0, 12)
+  .slice(0, MAX_FAILURE_LOCATIONS)
   .map((location) => `failed test location: ${location}`)
-if (failedTestLocations.size > 12) {
-  locationContext.push(`and ${failedTestLocations.size - 12} more failed test location(s)`)
+if (failedTestLocations.size > MAX_FAILURE_LOCATIONS) {
+  locationContext.push(`and ${failedTestLocations.size - MAX_FAILURE_LOCATIONS} more failed test location(s)`)
 }
 const assertionContext = oracleLines.length
   ? oracleLines

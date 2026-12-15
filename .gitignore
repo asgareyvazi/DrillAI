@@ -56,3 +56,5 @@ frontend/.e2e-*/
 frontend/test-results/
 frontend/playwright-report/
 frontend/playwright/.cache/
+frontend/dist-e2e/
+frontend/dist-e2e-fault/

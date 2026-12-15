@@ -8,7 +8,9 @@ This guide provides exact, copy-pasteable instructions for running, testing, and
 
 ---
 
-## 1. Compatibility Matrix (Source-Audited & CI-Certified)
+## 1. Historical compatibility matrix (not current-SHA certification)
+
+**Warning:** This matrix is historical and its PASS entries do not establish that the current checkout, Windows 10, or your PC passed. Current evidence: [run 49090717722](https://github.com/asgareyvazi/DrillAI/actions/runs/49090717722) passed the Windows backend and supply-chain steps, but failed Windows production-bundle E2E. OCR also failed on Linux. GitHub-hosted `windows-latest` is not a test of your Windows 10 PC. The commands below are a local, unsecured development trial only, not an operational deployment. Never use real sensitive data in it. See [the Persian product plan](DRILLAI-PRODUCT-PLAN-FA.md).
 
 | Capability / Verification Gate | Native Windows PowerShell | Windows + WSL2 (Ubuntu) | Windows + Docker Desktop | Linux / GitHub Actions CI |
 | :--- | :--- | :--- | :--- | :--- |
@@ -76,20 +78,18 @@ The preflight validates the executable, selected language data, and PDFium impor
 ## 4. Environment Configuration & Database Initialization (PowerShell)
 
 ```powershell
-# Optional: copy .env.example to .env at the repository root
-Copy-Item .env.example .env -Force
+# Do not copy the Compose .env into this native SQLite setup.
+# Its PostgreSQL host is intended for Docker; do not overwrite an existing .env.
 
 # Run Alembic migrations against the default local SQLite database (backend\.data\drillai.db)
 Push-Location backend
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m alembic check
 
-# Seed the local development database with the labelled synthetic demo well & workflows
-.\.venv\Scripts\python.exe ..\scripts\seed_demo.py --reset
 Pop-Location
 ```
 
-> **Note on relative paths**: When inside `backend\`, the scripts directory is one level up (`..\scripts\seed_demo.py`). From the repository root, run `.\backend\.venv\Scripts\python.exe .\scripts\seed_demo.py --reset --database-url sqlite+aiosqlite:///./backend/.data/drillai.db`.
+> **Data safety:** Do not run `seed_demo.py --reset` against a database containing anything you want to keep. The first-run steps above create an empty local database and do not seed or reset it. Back up existing data before migrations; backup/restore on your own computer has not yet been verified.
 
 ---
 
@@ -116,10 +116,11 @@ Invoke-RestMethod http://127.0.0.1:8099/api/v1/health/ready -Headers @{ "X-Dev-R
 
 ```powershell
 cd frontend
-npm run dev
+$env:DRILLAI_API_URL = "http://127.0.0.1:8099"
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-`frontend/vite.config.ts` automatically proxies `/api` to `http://127.0.0.1:8099` (configurable via `$env:DRILLAI_API_URL`).
+The command above explicitly proxies `/api` to port 8099. Without `DRILLAI_API_URL`, the Vite default is port 8080, not 8099. Open `http://127.0.0.1:5173`; keep both terminals running and stop them with Ctrl+C. The auth-disabled backend and dev server are bound to loopback for a local synthetic-data trial only; do not expose them on a network.
 
 ### Terminal 3 (Optional) — Standalone Telemetry Connector Worker
 
@@ -203,7 +204,8 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/health/ready
 Invoke-RestMethod http://127.0.0.1:8080/api/v1/health/ready
 
 # Tear down cleanly
-docker compose down -v --remove-orphans
+docker compose down --remove-orphans
+# Do not add -v unless you explicitly intend to permanently delete named volumes.
 ```
 
 ---
@@ -214,8 +216,8 @@ docker compose down -v --remove-orphans
    Find and stop the process holding the port in PowerShell:
    ```powershell
    Get-NetTCPConnection -LocalPort 8099 -ErrorAction SilentlyContinue |
-     Select-Object -ExpandProperty OwningProcess -Unique |
-     ForEach-Object { Stop-Process -Id $_ -Force }
+     Select-Object LocalAddress, LocalPort, State, OwningProcess
+   # Inspect the PID yourself; do not stop an unknown process automatically.
    ```
 2. **Windows Defender / Antivirus file locking on temporary SQLite databases**:
    `backend/tests/conftest.py` disposes all active SQLAlchemy `Database` engines (`await dispose_all_databases()`) after every test, and `scripts/verify_stack.py` terminates child processes before cleaning temporary directories with `ignore_cleanup_errors=True`.

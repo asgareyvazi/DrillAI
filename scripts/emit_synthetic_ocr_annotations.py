@@ -102,6 +102,31 @@ def _safe_synthetic_label_diagnostics(runtime: dict[str, Any]) -> dict[str, dict
     return result
 
 
+def _safe_synthetic_field_matches(runtime: dict[str, Any]) -> dict[str, dict[str, dict[str, int]]] | None:
+    """Allow only pinned synthetic labels/layouts and bounded counts; never echo arbitrary input."""
+    raw = runtime.get("synthetic_field_matches")
+    layouts = ("compact", "single_column", "table", "two_column")
+    fields = ("evaluated_cases", "sample_id", "report_date", "measured_depth_m", "rop_m_per_h", "mud_weight_ppg", "npt_h")
+    if not isinstance(raw, dict) or set(raw) != {"eng", "fas"}:
+        return None
+    result: dict[str, dict[str, dict[str, int]]] = {}
+    for language in ("eng", "fas"):
+        rows = raw[language]
+        if not isinstance(rows, dict) or set(rows) != set(layouts):
+            return None
+        result[language] = {}
+        for layout in layouts:
+            counts = rows[layout]
+            if not isinstance(counts, dict) or set(counts) != set(fields):
+                return None
+            if any(type(counts[field]) is not int or not 0 <= counts[field] <= 8 for field in fields):
+                return None
+            if any(counts[field] > counts["evaluated_cases"] for field in fields if field != "evaluated_cases"):
+                return None
+            result[language][layout] = {field: counts[field] for field in fields}
+    return result
+
+
 def _summary(report: dict[str, Any]) -> dict[str, Any]:
     dataset = report.get("dataset") if isinstance(report.get("dataset"), dict) else {}
     metrics = report.get("metrics") if isinstance(report.get("metrics"), dict) else {}
@@ -185,8 +210,14 @@ def annotations(report: dict[str, Any]) -> list[str]:
     emit("CP135 OCR runtime, global and stratified metrics", _summary(report))
     runtime = report.get("runtime") if isinstance(report.get("runtime"), dict) else {}
     label_diagnostics = _safe_synthetic_label_diagnostics(runtime)
+    field_matches = _safe_synthetic_field_matches(runtime)
+    diagnostic_payload = {}
     if label_diagnostics is not None:
-        emit("CP135 OCR synthetic label diagnostics", {"synthetic_label_diagnostics": label_diagnostics})
+        diagnostic_payload["synthetic_label_diagnostics"] = label_diagnostics
+    if field_matches is not None:
+        diagnostic_payload["synthetic_field_matches"] = field_matches
+    if diagnostic_payload:
+        emit("CP135 OCR synthetic diagnostics", diagnostic_payload)
     cases = report.get("cases")
     if isinstance(cases, list):
         for first, last, rows in _case_batches(cases):

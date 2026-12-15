@@ -1,7 +1,7 @@
 {
   "version": 1,
   "backend": {
-    "collected": 2062,
+    "collected": 2074,
     "postgres_files": 15,
     "postgres": [
       "tests/api/test_circulation_design_api.py::test_postgres_competing_fluid_revisions_have_one_winner",
@@ -24,17 +24,17 @@
       "tests/workflow/test_notification_worker.py::test_competing_notification_worker_claims_skip_locked_rows_on_postgres"
     ],
     "default": {
-      "passed": 2044,
+      "passed": 2056,
       "skipped": 18,
       "deselected": 0
     },
     "linux": {
-      "passed": 2062,
+      "passed": 2074,
       "skipped": 0,
       "deselected": 0
     },
     "windows": {
-      "passed": 2043,
+      "passed": 2055,
       "skipped": 1,
       "deselected": 18,
       "expected_skip_path": "tests/ingestion/test_ocr.py",
@@ -42,11 +42,12 @@
     }
   },
   "e2e": {
-    "total": 130,
-    "files": 20,
+    "total": 131,
+    "files": 22,
     "spec_files": [
       "a11y.spec.ts",
       "checkpoint5.spec.ts",
+      "circulation-auth.spec.ts",
       "connectors-platform.spec.ts",
       "context-deeplinks.spec.ts",
       "cp131-synthetic-pilot.spec.ts",
@@ -60,6 +61,7 @@
       "master-data.spec.ts",
       "operations-workspace.spec.ts",
       "rtl.spec.ts",
+      "run-events-auth.spec.ts",
       "run-events.spec.ts",
       "run-monitor.spec.ts",
       "surveys-workspace.spec.ts",
@@ -67,9 +69,9 @@
       "workflow-studio.spec.ts"
     ],
     "projects": {
-      "chromium": 123,
+      "chromium": 92,
       "chromium-faults": 4,
-      "chromium-auth": 3
+      "chromium-auth": 35
     }
   }
 }
