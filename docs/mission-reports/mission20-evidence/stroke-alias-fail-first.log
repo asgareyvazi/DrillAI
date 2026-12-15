@@ -1,0 +1,16 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_____ test_conflicting_stroke_aliases_are_rejected_not_silently_preferred ______
+
+engines = <drillai.engines.registry.EngineRegistry object at 0x7fedf46e8950>
+
+    def test_conflicting_stroke_aliases_are_rejected_not_silently_preferred(engines):
+        from drillai.core.errors import EngineInputInvalid
+    
+>       with pytest.raises(EngineInputInvalid):
+E       Failed: DID NOT RAISE EngineInputInvalid
+
+tests/engines/test_safety_engines.py:393: Failed
+=========================== short test summary info ============================
+FAILED tests/engines/test_safety_engines.py::test_conflicting_stroke_aliases_are_rejected_not_silently_preferred
+1 failed, 1 passed, 37 deselected in 0.18s

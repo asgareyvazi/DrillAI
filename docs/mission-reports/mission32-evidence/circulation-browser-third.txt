@@ -1,0 +1,11 @@
+[WebServer] {"ts": "2026-12-06T07:32:47.777741+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 18, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer] 
+[WebServer]   VITE v6.4.5  ready in 273 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://127.0.0.1:5199/
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium-cp150] › e2e/mission32-circulation.pilot.ts:5:1 › persists exact circulation sources, result and stale history in one well (8.3s)
+
+  1 passed (19.0s)

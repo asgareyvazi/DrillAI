@@ -1,0 +1,1262 @@
+[
+  {
+    "path": "backend/.pytest_cache/.gitignore",
+    "size": 37,
+    "mode": "0o644",
+    "sha256": "3ed731b65d06150c138e2dadb0be0697550888a6b47eb8c45ecc9adba8b8e9bd",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/.pytest_cache/CACHEDIR.TAG",
+    "size": 191,
+    "mode": "0o644",
+    "sha256": "37dc88ef9a0abeddbe81053a6dd8fdfb13afb613045ea1eb4a5c815a74a3bde4",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/.pytest_cache/README.md",
+    "size": 302,
+    "mode": "0o644",
+    "sha256": "73fd6fccdd802c419a6b2d983d6c3173b7da97558ac4b589edec2dfe443db9ad",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/.pytest_cache/v/cache/lastfailed",
+    "size": 2,
+    "mode": "0o644",
+    "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/.pytest_cache/v/cache/nodeids",
+    "size": 4136,
+    "mode": "0o644",
+    "sha256": "32b9841167644fe95aabdd3e73dd2edf4f2937761a3b30fccfc0b4419f1b7721",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/__pycache__/__init__.cpython-311.pyc",
+    "size": 159,
+    "mode": "0o644",
+    "sha256": "bfd19dc6d32c3764e0015aedbbfd243903cb702a915e725c30a6e7d9dc7d0015",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ai/__pycache__/__init__.cpython-311.pyc",
+    "size": 2044,
+    "mode": "0o644",
+    "sha256": "b5394375584d09e45e28d4b741a358cb9423df17b19bf79e9fca96f7af56c68c",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ai/__pycache__/agents.cpython-311.pyc",
+    "size": 17527,
+    "mode": "0o644",
+    "sha256": "9a69ce0665515a6a8c55d6681a48d425840dc2b4f4cd07dea3e951950ea286b0",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ai/__pycache__/guardrails.cpython-311.pyc",
+    "size": 27852,
+    "mode": "0o644",
+    "sha256": "2d34f90a58315d87b5f60a2773389c7ed85d5bb8ca0ef5e33c97cf3f2c12ff54",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ai/__pycache__/providers.cpython-311.pyc",
+    "size": 45876,
+    "mode": "0o644",
+    "sha256": "e74a69a3ffa3b862380a94f3d50d62673d25daa5f34c1cc6884995d756e47cae",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ai/__pycache__/router.cpython-311.pyc",
+    "size": 21146,
+    "mode": "0o644",
+    "sha256": "2671bd94ee1c530801bbc5424313eed10b60ac46df0913240b6f0b320d399b03",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ai/__pycache__/tools.cpython-311.pyc",
+    "size": 22084,
+    "mode": "0o644",
+    "sha256": "c2e600c21ad23655a699998ccb70d0afbd69e15c13a7d36e1b48e8815c752a85",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/__pycache__/__init__.cpython-311.pyc",
+    "size": 664,
+    "mode": "0o644",
+    "sha256": "187784f2a5edede28d3bc9a227a0d33ef6092e6352c8dded35f42e4926849b18",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/__pycache__/app.cpython-311.pyc",
+    "size": 27847,
+    "mode": "0o644",
+    "sha256": "310435602d1b2db86570815369db7b3f41289727c072a27f0586ed3fbcf06204",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/__pycache__/deps.cpython-311.pyc",
+    "size": 23402,
+    "mode": "0o644",
+    "sha256": "afec6dce2a8f3c9fa41324ca51b79cc89cb5de2e3d4ff4fd592a8e57098f63d3",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/__pycache__/serializers.cpython-311.pyc",
+    "size": 50891,
+    "mode": "0o644",
+    "sha256": "af3e72d6867a425f18ce9fa39e07147fbb5753b18d225e68c26dd4fd15718c5a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/__pycache__/version.cpython-311.pyc",
+    "size": 477,
+    "mode": "0o644",
+    "sha256": "7b4e17334df5f8fa7a8457a8b60fbbb6689145556689e23888da051699e91be1",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/__init__.cpython-311.pyc",
+    "size": 791,
+    "mode": "0o644",
+    "sha256": "38ad1b03ac249bbb37a4f1f3f487bd13fe9b71fbda76f831c184400fbd587c4b",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/alerts.cpython-311.pyc",
+    "size": 20398,
+    "mode": "0o644",
+    "sha256": "e906b9efeea3f866b90d4aaac335aede55a5262b0e8d1154da9d126a0ce5149a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/assets.cpython-311.pyc",
+    "size": 60974,
+    "mode": "0o644",
+    "sha256": "9da2c4a2aec7e93c495820abf2567c40233afd30ef656e3ec9d03df3b99877c2",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/auth.cpython-311.pyc",
+    "size": 69720,
+    "mode": "0o644",
+    "sha256": "1c2923449eb0b77e48b103573b0cfc66df87b1002ae23adc665443a9af377ec4",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/circulation_design.cpython-311.pyc",
+    "size": 73326,
+    "mode": "0o644",
+    "sha256": "43c70589274fd3f0760d5797b53214a9be7024e33a6ad5ca51ddb27bd056f7af",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/connectors.cpython-311.pyc",
+    "size": 30822,
+    "mode": "0o644",
+    "sha256": "90a1ffec9ded8a08294976715d77ecae5771fec92d2d1fcffbad18f9f67e38b8",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/context.cpython-311.pyc",
+    "size": 9786,
+    "mode": "0o644",
+    "sha256": "930f636078d4fd83ffb037a6b313d00dc4ad658cc934208f88f4270233601029",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/daily_reports.cpython-311.pyc",
+    "size": 39762,
+    "mode": "0o644",
+    "sha256": "a3eaf73dee85b32c212f7e8c42f9205340ac8a17a6e4368679358ded56bdb97c",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/documents.cpython-311.pyc",
+    "size": 68693,
+    "mode": "0o644",
+    "sha256": "c22e9acf84f50fba26521256b019f77244b1593047c367dd4027afde6407a683",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/drilling.cpython-311.pyc",
+    "size": 26879,
+    "mode": "0o644",
+    "sha256": "7862830fcade13e523e5d9a8e53f83a6ed84e1a80546e278b38d3f2501799840",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/engineering_products.cpython-311.pyc",
+    "size": 82133,
+    "mode": "0o644",
+    "sha256": "031f6a1ae0b68ced64b94cd489168dda9e7c663cbf3ea2641f14fe4c8f1531aa",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/evidence.cpython-311.pyc",
+    "size": 17664,
+    "mode": "0o644",
+    "sha256": "c28e1f425de2af58b678f0d71d1b7afc9c451aa906d0ed17c2ebb1cb61d653e0",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/health.cpython-311.pyc",
+    "size": 6097,
+    "mode": "0o644",
+    "sha256": "47b3fad4d16d26a48dae7873d0eb707364d63a84a066a359ee0ab7cf1eb9f64c",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/live.cpython-311.pyc",
+    "size": 26433,
+    "mode": "0o644",
+    "sha256": "89c381e83a08ffd67a757d0c7a4eed8185e200dd3cdb8ebd71aa3ed5c0f2e08c",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/operations.cpython-311.pyc",
+    "size": 35044,
+    "mode": "0o644",
+    "sha256": "6b1fb7864f3a0f5ea8b40984845579d623e698920445d5c8d97b05ac324868e4",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/platform.cpython-311.pyc",
+    "size": 35448,
+    "mode": "0o644",
+    "sha256": "582739e12917ab25b4c5f7b07f94e07eb9718d043b12e898a014e6503bf27075",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/registry.cpython-311.pyc",
+    "size": 11807,
+    "mode": "0o644",
+    "sha256": "f088e1d77d016641aba8c4a8b237186e0644e38344d391932a83108fc1c68f7a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/runs.cpython-311.pyc",
+    "size": 44866,
+    "mode": "0o644",
+    "sha256": "0a4d7b1d04216f368a8378bb0ac112ff807270b4a41a225558ea3803d2350394",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/surveys.cpython-311.pyc",
+    "size": 9473,
+    "mode": "0o644",
+    "sha256": "8a3097c9a38456df8ff33a0017725ccecd9d9252d292b1e68a05ac867df15a37",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/timeseries.cpython-311.pyc",
+    "size": 22482,
+    "mode": "0o644",
+    "sha256": "a038ab018699a5177306ea69c8ab0ab0d677e481722cfff07514c7623892667e",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/twin.cpython-311.pyc",
+    "size": 26792,
+    "mode": "0o644",
+    "sha256": "1c6c50a2dc36dfacfa318b0f259d1bd7586bfae22a786927e4e1289b414a200c",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/well_architecture.cpython-311.pyc",
+    "size": 23519,
+    "mode": "0o644",
+    "sha256": "368389001ab404f00d7e563103f2392d7f4c2a220b861425fe54b8db38e8b96a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/api/routers/__pycache__/workflows.cpython-311.pyc",
+    "size": 21932,
+    "mode": "0o644",
+    "sha256": "77712b08473c2283be939491463dae842e787e5c039bbcaab209ebbe720883f8",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/assets/__pycache__/__init__.cpython-311.pyc",
+    "size": 1747,
+    "mode": "0o644",
+    "sha256": "98c922e35c4e9c285bb8a2207ff493c51989a7ae4385517c3a03c5de07688a98",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/assets/__pycache__/identity.cpython-311.pyc",
+    "size": 7686,
+    "mode": "0o644",
+    "sha256": "e9dffff02865fb0ab6d33a75d3f08119d3d69560a004b50e41a6b756494b8cab",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/assets/__pycache__/lifecycle.cpython-311.pyc",
+    "size": 7244,
+    "mode": "0o644",
+    "sha256": "a2132f57214becf17eed15fd69778e46e033ce06dc2d70ea736f8843dbf18659",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/assets/__pycache__/service.cpython-311.pyc",
+    "size": 83235,
+    "mode": "0o644",
+    "sha256": "36f715dbd5ae8e12d18f768840f4dcdc717ac10de02d92d88b050c73378fde04",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/assets/__pycache__/vocabulary.cpython-311.pyc",
+    "size": 5009,
+    "mode": "0o644",
+    "sha256": "8db0f3501f0aee3d98fe19bc0034b0e7a4c5197c104df7db7100e07326148beb",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/context/__pycache__/__init__.cpython-311.pyc",
+    "size": 1100,
+    "mode": "0o644",
+    "sha256": "0bfb2ac746ba048bf6bec63ec89da12aa720e2bcbabc4962bb6e592b922cf3b3",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/context/__pycache__/builder.cpython-311.pyc",
+    "size": 129382,
+    "mode": "0o644",
+    "sha256": "03be00b84c34ac42af9d14ab6f6429e09a9e572d448bc6fac483e06dd9a4f210",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/context/__pycache__/live_providers.cpython-311.pyc",
+    "size": 20586,
+    "mode": "0o644",
+    "sha256": "b3b185c3b79e195cd130f0762b631ebef6ec23b8b6cf94c73b5bc433f92d4a6a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/context/__pycache__/model.cpython-311.pyc",
+    "size": 14061,
+    "mode": "0o644",
+    "sha256": "7cb0a369083368caf618526c2d7fb148755f7b8eff68639b0164f072520abc40",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/__init__.cpython-311.pyc",
+    "size": 164,
+    "mode": "0o644",
+    "sha256": "cd8b85a6e878e96a516dd3e06052486e7d6ea61adcbab4dc7e05edaa0a9e4d55",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/audit.cpython-311.pyc",
+    "size": 7085,
+    "mode": "0o644",
+    "sha256": "f22a63255904ea7ac5509eefab735ceb7b7a3693d62fda190cf8b2c2e14c707f",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/clock.cpython-311.pyc",
+    "size": 7257,
+    "mode": "0o644",
+    "sha256": "3b1ce58f018d2bc016ffe404ac39d04ca3e55689fd1e9907171e5fda284780e7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/config.cpython-311.pyc",
+    "size": 18750,
+    "mode": "0o644",
+    "sha256": "1b156edcc01ca04f9ef2e519a549523c9b611482df8412cdceecd4c2d4d7a45a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/errors.cpython-311.pyc",
+    "size": 10446,
+    "mode": "0o644",
+    "sha256": "865b71923280e49b9020e4df4ee351436b1d4f160c38e5b86f95debadc171943",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/idempotency.cpython-311.pyc",
+    "size": 6558,
+    "mode": "0o644",
+    "sha256": "3f60b427daf4826b6ac348e7f50f8ac9ad5d9bdb252b2a0bd36572704b1a8366",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/ids.cpython-311.pyc",
+    "size": 5933,
+    "mode": "0o644",
+    "sha256": "11dee6f56a5b3fbe3599b898ea5ff16f845132d88aba7e2e6ac43bc65c1f53fd",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/logging.cpython-311.pyc",
+    "size": 10357,
+    "mode": "0o644",
+    "sha256": "a2f5ac8518d8afad95defea108974ee6f332aaf922e116e8acb76fd490d823b5",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/core/__pycache__/serialization.cpython-311.pyc",
+    "size": 4354,
+    "mode": "0o644",
+    "sha256": "f757b9868249634f3779cc7cd4487c7aaa96a140715caf511db4e3492eb398de",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/__pycache__/__init__.cpython-311.pyc",
+    "size": 162,
+    "mode": "0o644",
+    "sha256": "7292bd5231fa134501f2c6821e27f3f85493f5bf99cd237a7b89053b5f435f01",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/__pycache__/base.cpython-311.pyc",
+    "size": 9880,
+    "mode": "0o644",
+    "sha256": "35b3fc73e34fccc8ed70f0baf761bf14de86f1aced9482497517ec15fd38d812",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/__pycache__/session.cpython-311.pyc",
+    "size": 12604,
+    "mode": "0o644",
+    "sha256": "96e93c574ba8e479eee888b12f8f4bb5bf94f333701b771208c42b575ebc591d",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/__init__.cpython-311.pyc",
+    "size": 10108,
+    "mode": "0o644",
+    "sha256": "e93a460a63d22ee27a0e80f0c65f238ab239d707f8d569d5217a288f021ca7a7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/ai.cpython-311.pyc",
+    "size": 23678,
+    "mode": "0o644",
+    "sha256": "7c8107df480a077ebca09b53604283b881a467716e8818eeb8ab47efcd53c1cb",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/asset.cpython-311.pyc",
+    "size": 30762,
+    "mode": "0o644",
+    "sha256": "92f9468ff9042ab14f41d9b03f33327f1475de97195feb3ae4617043152cee47",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/daily_reports.cpython-311.pyc",
+    "size": 37784,
+    "mode": "0o644",
+    "sha256": "27864af2c725d3d0dd762e06fbd06e59f69d23e2faef8b5eefdfb6d52d704212",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/design.cpython-311.pyc",
+    "size": 19844,
+    "mode": "0o644",
+    "sha256": "67f35d303b7d0516e3371ad418d8a247839c536fabaad716ca32d6ec91085bd7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/documents.cpython-311.pyc",
+    "size": 30234,
+    "mode": "0o644",
+    "sha256": "7e46c21cb7ba42bf375ff7bb2a8910b095019c5bfed93c2d6f3fa5511ee362bf",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/engines.cpython-311.pyc",
+    "size": 15416,
+    "mode": "0o644",
+    "sha256": "2db8865f855d0a7b043289b793797f04e81edb29a3baec40e2289727f45fbbf1",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/equipment.cpython-311.pyc",
+    "size": 23138,
+    "mode": "0o644",
+    "sha256": "cbfb7a6b3f0b3df96f75aad15bb8401ae50d54a2286a8e976d0b4baa0e9d0de8",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/identity.cpython-311.pyc",
+    "size": 13640,
+    "mode": "0o644",
+    "sha256": "7ff48282a129d5b8dca548e61c0f9e85cda163b1110411767081f9fe9c247e45",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/operations.cpython-311.pyc",
+    "size": 41880,
+    "mode": "0o644",
+    "sha256": "1c7b739f6e8d060b8d235f987a553b4b73f94a1a76e3f3474c7b78e626927eb6",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/optimization.cpython-311.pyc",
+    "size": 17145,
+    "mode": "0o644",
+    "sha256": "6e16ef2ad0a5a8872fa8d439d7671c4c268d2df679f1ffa819f2f98fd92929af",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/platform.cpython-311.pyc",
+    "size": 43349,
+    "mode": "0o644",
+    "sha256": "d6a598ad6f68b15f423cabdb59eb85b6cf423b74f26e24ca4c6b999668412ba8",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/twin.cpython-311.pyc",
+    "size": 10136,
+    "mode": "0o644",
+    "sha256": "3e57bed4b1b6225d18aeeb083a3a5c43ffce8e4e3c713c93ef91ef746b5ba5e8",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/db/models/__pycache__/workflow.cpython-311.pyc",
+    "size": 21517,
+    "mode": "0o644",
+    "sha256": "c3ebfb25412fb043a8ef00f8d6cd8cb80bab7278d2028e5ea4916204c4119fdd",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/documents/__pycache__/__init__.cpython-311.pyc",
+    "size": 2665,
+    "mode": "0o644",
+    "sha256": "0ecc7e681df22614d6302cdae4600fca8c19a816f2fa782b9b668575c360a667",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/documents/__pycache__/access.cpython-311.pyc",
+    "size": 34883,
+    "mode": "0o644",
+    "sha256": "68eed026e19c999d04b71a3d9ea3a5d509b912b016382a722aee104e50e3220b",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/documents/__pycache__/identity.cpython-311.pyc",
+    "size": 8215,
+    "mode": "0o644",
+    "sha256": "20ae1ccccfeacfc21b7080befef8df1789f26ac09ceb8662ec19b4975da2f69b",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/documents/__pycache__/lifecycle.cpython-311.pyc",
+    "size": 6055,
+    "mode": "0o644",
+    "sha256": "cddb7825af2bcb1eca785b575f27ddcf34fdaf3cfa004422fc916e73ab3c8175",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/documents/__pycache__/quotes.cpython-311.pyc",
+    "size": 5702,
+    "mode": "0o644",
+    "sha256": "b1cb40ab6249a13d912bd1626148eab872778d543874fbc02e96087c5a82ae13",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/documents/__pycache__/scope.cpython-311.pyc",
+    "size": 19380,
+    "mode": "0o644",
+    "sha256": "56770cb2f00391a46809e536b3c8420d695cf2f61bf7998635bc551ff554eec7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/documents/__pycache__/unit_review.cpython-311.pyc",
+    "size": 2573,
+    "mode": "0o644",
+    "sha256": "69b6b542d2743be79801d0c14afc9d127ced92d8ff689dc1a5f5fddf7395d118",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/__init__.cpython-311.pyc",
+    "size": 1471,
+    "mode": "0o644",
+    "sha256": "d0af3b83733e4270219a3c206278af0bd82c5bb5e749de00c5f79a4aee5da5dd",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/advisor.cpython-311.pyc",
+    "size": 86830,
+    "mode": "0o644",
+    "sha256": "21679b8f9afea4b21f73ff111a7d1daad76ede444193a8cefc88159546280894",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/classifiers.cpython-311.pyc",
+    "size": 17801,
+    "mode": "0o644",
+    "sha256": "a23c1f4cc2c3808fd3fe5c8543b2ffe648570a2799049424ae971db56c506b58",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/daily_report_exports.cpython-311.pyc",
+    "size": 74932,
+    "mode": "0o644",
+    "sha256": "4726e3f50e11602a61ea049144cc8c269a00c71e7066c1e365f1866cc8e036b6",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/daily_reports.cpython-311.pyc",
+    "size": 186444,
+    "mode": "0o644",
+    "sha256": "998904fcdc7a4db835c25e6d77235458cce5c08651607af2dacccf42c4c0c7eb",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/ddr.cpython-311.pyc",
+    "size": 133974,
+    "mode": "0o644",
+    "sha256": "ae297402313afce90857df842fdb19f7e39e93deba9008f8bf8a270310039973",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/dependencies.cpython-311.pyc",
+    "size": 14316,
+    "mode": "0o644",
+    "sha256": "c58323c9eff0a65f7ffd99ccd664e590195321567612c638dbb39009b06ec71b",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/npt.cpython-311.pyc",
+    "size": 50685,
+    "mode": "0o644",
+    "sha256": "c750605a57e1aba45ddd82b223da8081b087dda95d7c178d647bfe6b01b0fa13",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/npt_intervals.cpython-311.pyc",
+    "size": 10796,
+    "mode": "0o644",
+    "sha256": "4046932f7e0b402f610e39a36f8659f512a05a693460a843ef90177140160098",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/optimisation.cpython-311.pyc",
+    "size": 74311,
+    "mode": "0o644",
+    "sha256": "2f1a9a59ed2974aa62031a9cbe04467a4c61d283841a90f33e551b7f86b6043a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/reporting.cpython-311.pyc",
+    "size": 22046,
+    "mode": "0o644",
+    "sha256": "4c4887e64b9f445d6747e1788ba0fd8799f15d7e75404eb6031185bc9b9bb9d8",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/state.cpython-311.pyc",
+    "size": 54569,
+    "mode": "0o644",
+    "sha256": "15255a357fbf233190b00d3b63a6ea6261d074d3253ba8c2c2081fa6092e556f",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/structured_report_exports.cpython-311.pyc",
+    "size": 38561,
+    "mode": "0o644",
+    "sha256": "649d106c08fede9cfbce1fe27eaeb48d8bce2ed3b76265f0cee03ec9295e2c4a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/surveys.cpython-311.pyc",
+    "size": 100986,
+    "mode": "0o644",
+    "sha256": "bb954b8a853f765e02dad6b88d1689f587dcbe96584ce3a176f75bd9b8d0e030",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/drilling/__pycache__/timeline.cpython-311.pyc",
+    "size": 24908,
+    "mode": "0o644",
+    "sha256": "0a8202459aee695ebcce59b416200d3744404a57db07c2dfbdf01400992f69e0",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/__init__.cpython-311.pyc",
+    "size": 597,
+    "mode": "0o644",
+    "sha256": "92b432e0ee233b3c982e81f2bf85101cf1d6e5257c0a9b6adfe64cd2104d4015",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/architecture.cpython-311.pyc",
+    "size": 13615,
+    "mode": "0o644",
+    "sha256": "a12149827f2b0b640257bcdea79a9f5755504d19acd39bf78f5ab27fb6b882f7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/bha.cpython-311.pyc",
+    "size": 6521,
+    "mode": "0o644",
+    "sha256": "204944c24af2706381131c01f21f8b36c4167679a9ee19213754d6ecd1346cb5",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/capacity_scenario.cpython-311.pyc",
+    "size": 6910,
+    "mode": "0o644",
+    "sha256": "8d7204beabddd7026827721ff555f0310a4a6fa125455b5b352f383cc44a7c69",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/exports.cpython-311.pyc",
+    "size": 22177,
+    "mode": "0o644",
+    "sha256": "08afd3740774d61054c8f20eca87c90ca5de85001f612580f0a13e9aa3f8819a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/flow_topology.cpython-311.pyc",
+    "size": 15685,
+    "mode": "0o644",
+    "sha256": "48c6f5610e11101f3aa4b09f2a0017fcc24c6c308d571c2b35cc11187e581143",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/products.cpython-311.pyc",
+    "size": 53575,
+    "mode": "0o644",
+    "sha256": "b9979dd35e40bccd3efb657e3f625b309dd862289c672c08108571e03874f6f6",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/service.cpython-311.pyc",
+    "size": 103052,
+    "mode": "0o644",
+    "sha256": "a4e53f0a89d77b279c9f1bb88b64076145ca1a0afbcc77e0dee3a3b5cb9ca597",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engineering/__pycache__/well_design.cpython-311.pyc",
+    "size": 14173,
+    "mode": "0o644",
+    "sha256": "4bd76d06910468834c9bf289e56858ec827b60c6a52f2b43c819574004b6d301",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/__init__.cpython-311.pyc",
+    "size": 167,
+    "mode": "0o644",
+    "sha256": "becce175660de5d17cec84966f12d9e2a52ea1e406bad070112af7594dd2a7d2",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/circulation_path.cpython-311.pyc",
+    "size": 19740,
+    "mode": "0o644",
+    "sha256": "e8aaf8720e9b9c1e97034a4f562c660ef3fc42ed65f68a572cd1dceaf5a2f4fd",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/contract.cpython-311.pyc",
+    "size": 14352,
+    "mode": "0o644",
+    "sha256": "dfa6ec12a308f92c7db034f8cf165a3b0abc6dca7b072fdb6d44f7332f1e9f3e",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/fluids.cpython-311.pyc",
+    "size": 65374,
+    "mode": "0o644",
+    "sha256": "512c332e2684ef23b475c5e07bf897fce430c0fb3d0be6af46a9b3a2a363d37f",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/integrity.cpython-311.pyc",
+    "size": 17930,
+    "mode": "0o644",
+    "sha256": "dd61bbc2ed3e5a50827062e1f22195e055693a51547d1dd3382a19ed9941e879",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/mechanics.cpython-311.pyc",
+    "size": 30924,
+    "mode": "0o644",
+    "sha256": "d049bceeebdc75e9b37d2ecd744be281cb529ac412baf810372e3be5ccdaddbf",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/multi_annulus.cpython-311.pyc",
+    "size": 23578,
+    "mode": "0o644",
+    "sha256": "00029b584a48e5c420475dc72380426cf93e6238a7fb47357ed07416793e68e8",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/offsets.cpython-311.pyc",
+    "size": 30546,
+    "mode": "0o644",
+    "sha256": "86e0a8e57661b36344f842781be0681fc28ae1bf5a7235425c8e1a675aa83035",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/optimization.cpython-311.pyc",
+    "size": 40715,
+    "mode": "0o644",
+    "sha256": "2bc9a1d55b01464c6237b4603ee6586ed9ecfb6492cfd4ee07189c36c725ea2b",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/power_law.cpython-311.pyc",
+    "size": 8726,
+    "mode": "0o644",
+    "sha256": "ef150ba9b31391f3d31776eb81b524ee116bf2d466a7b1d9536695954f1c8934",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/proximity.cpython-311.pyc",
+    "size": 14255,
+    "mode": "0o644",
+    "sha256": "3c7be7d27d811d0caa1aa405a9ca8668a10df12844db5c107f258294be768ce7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/readiness.cpython-311.pyc",
+    "size": 14688,
+    "mode": "0o644",
+    "sha256": "6ac1e135ba3e6c6132cfed3862aed08eb3eda2fd36de1bec125ccbcb33e65a81",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/registry.cpython-311.pyc",
+    "size": 12221,
+    "mode": "0o644",
+    "sha256": "d6df5c9034ffa820bfc012427e2613ec20d2cd5f24ca6fbce95708826bf533cc",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/schematic.cpython-311.pyc",
+    "size": 25831,
+    "mode": "0o644",
+    "sha256": "f35c41826c69cfde83823c9f942064d7a5a3b20646c9c44f0c25141d9b14c2fb",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/service.cpython-311.pyc",
+    "size": 8915,
+    "mode": "0o644",
+    "sha256": "2ab5f44878f71ec5a79cd322f322e4e94ea5e6feae258151ef69ec35a3f4950b",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/trajectory.cpython-311.pyc",
+    "size": 38288,
+    "mode": "0o644",
+    "sha256": "356c5802c0d8b4efd0c8fef9822b46fe1a75e0b2876d0efacba6c151c8103d15",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/tubulars.cpython-311.pyc",
+    "size": 25118,
+    "mode": "0o644",
+    "sha256": "4e639e79c69ad43d826526778912b95e795cc58241dcd7c147bef1885209782e",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/twin.cpython-311.pyc",
+    "size": 24956,
+    "mode": "0o644",
+    "sha256": "0c4f2e7cd9bb75d22bf7d242c4fd91936673ef118cb4157ce2fc879716fa6e3a",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/unit_contract.cpython-311.pyc",
+    "size": 48429,
+    "mode": "0o644",
+    "sha256": "56cfbecb3f010d1d37f41a13b87324f430fe23ddc7a5f79d379bb305660cd3fe",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/engines/__pycache__/wellcontrol.cpython-311.pyc",
+    "size": 23245,
+    "mode": "0o644",
+    "sha256": "095f6b2c21fe325acba1440515e60055161b9329ddf5e4a96742651310281171",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ingestion/__pycache__/__init__.cpython-311.pyc",
+    "size": 169,
+    "mode": "0o644",
+    "sha256": "44ca946b3e5ab0e0027c698d37fcdf215208617d2caf77d5b2598b7482ee25cd",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ingestion/__pycache__/extractors.cpython-311.pyc",
+    "size": 95595,
+    "mode": "0o644",
+    "sha256": "4eb10b88c0cf7e35ab96fec4a22f66158240531111146cd001fd38c3146f05d7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ingestion/__pycache__/ocr.cpython-311.pyc",
+    "size": 58311,
+    "mode": "0o644",
+    "sha256": "abe17d87fe181809c54dee5baebaaa9523d247bd7f6fa3114c58976280eba65c",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ingestion/__pycache__/parsers.cpython-311.pyc",
+    "size": 80684,
+    "mode": "0o644",
+    "sha256": "31065635f6e42af2e2f2d328013835932e22af2fdcaec20520035eac42fea8b2",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/ingestion/__pycache__/storage.cpython-311.pyc",
+    "size": 11782,
+    "mode": "0o644",
+    "sha256": "5f4f1852a874fb2a6ce958e3844f3433091eb97688d2aaf0f1d76cc6fc69a413",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/observability/__pycache__/__init__.cpython-311.pyc",
+    "size": 867,
+    "mode": "0o644",
+    "sha256": "92cb5e84a86312aafbacd20f6639dd4f70138b0140329940df2dcaf6dc542696",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/observability/__pycache__/tracing.cpython-311.pyc",
+    "size": 26451,
+    "mode": "0o644",
+    "sha256": "e7dbe8b398cda8281a3b8dd57cce51b7c7bce18130d118e9734be5de7401e76f",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/operations/__pycache__/events.cpython-311.pyc",
+    "size": 45163,
+    "mode": "0o644",
+    "sha256": "2e145111fc35ad1a16a2b06a7bbb7ac5100e968d2ba36ece96b4c7914200ad7d",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/operations/__pycache__/service.cpython-311.pyc",
+    "size": 51892,
+    "mode": "0o644",
+    "sha256": "99b8202c5d91f919614a17a2add47b853b918d2707e9db31f9e41b824358846b",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/operations/__pycache__/time_windows.cpython-311.pyc",
+    "size": 5514,
+    "mode": "0o644",
+    "sha256": "e63ac6182a22374245ab0f28b7a9d62b4779df69c86f022b81ba1be10ed002fb",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/security/__pycache__/__init__.cpython-311.pyc",
+    "size": 1367,
+    "mode": "0o644",
+    "sha256": "7c10b12040d65e42cd40687853c67877579fac687500cb0500a5208e6d5074ce",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/security/__pycache__/actions.cpython-311.pyc",
+    "size": 15354,
+    "mode": "0o644",
+    "sha256": "3251f7ba918a324322f7a32c72e08f22d5863b10fb8a314d1d92a9168318f07c",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/security/__pycache__/catalog.cpython-311.pyc",
+    "size": 14160,
+    "mode": "0o644",
+    "sha256": "165f53072ef1f156b185ab926d11e333cae6f2e656847c0bede87ed92162ab81",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/security/__pycache__/passwords.cpython-311.pyc",
+    "size": 20926,
+    "mode": "0o644",
+    "sha256": "df9cc70116dc68f8eb2deffee423562e0b2fa70faf4a3b2d3bb83a219732ff26",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/security/__pycache__/rbac.cpython-311.pyc",
+    "size": 11299,
+    "mode": "0o644",
+    "sha256": "89f07eceeb04e81632d85142b099337d869877f51c81d65c12dfa0973194fa13",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/security/__pycache__/secrets.cpython-311.pyc",
+    "size": 17519,
+    "mode": "0o644",
+    "sha256": "e6cc30658f0d419ad88ca5266020d7082d5c985eaa6d6ea552edbd911da3af54",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/__init__.cpython-311.pyc",
+    "size": 2175,
+    "mode": "0o644",
+    "sha256": "cd3998c2731005c75aeb9d3e4f38c994f53a0a9326d026ba3fca4bf075d565c8",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/adapters.cpython-311.pyc",
+    "size": 59274,
+    "mode": "0o644",
+    "sha256": "d2d7b6e3abf8e45ee071f80b368cc883d162fb62c70281b1369a26f99fda4102",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/alerts.cpython-311.pyc",
+    "size": 67885,
+    "mode": "0o644",
+    "sha256": "a3171becc393c4cbb3f7a30522e52cc632e27debbfe4409e731f899ea17ddc74",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/connectors.cpython-311.pyc",
+    "size": 215625,
+    "mode": "0o644",
+    "sha256": "e1067cde1fae99e66971f3d9c9005e307bf724c0805e4743a912623af1ee8e5e",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/identity.cpython-311.pyc",
+    "size": 11714,
+    "mode": "0o644",
+    "sha256": "970d210ff8e24a11d4fa2d95f905dfc37a620cc8f24514a53d0d45ce12770977",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/outbox.cpython-311.pyc",
+    "size": 23071,
+    "mode": "0o644",
+    "sha256": "38ad4ce40e98ba8d6da3bbdc46d083e002c7f7c51ba31c5cc9f3d1abfcf9ebba",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/rules.cpython-311.pyc",
+    "size": 19732,
+    "mode": "0o644",
+    "sha256": "a00b888996ab55021f230d8005ab50ca9028f85b61eb7444139aebb107a4182c",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/service.cpython-311.pyc",
+    "size": 71448,
+    "mode": "0o644",
+    "sha256": "8a1f27e41af3965950f43e4b393d3ef38e3946e41dce6b4ecf7398d08a463101",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/sql.cpython-311.pyc",
+    "size": 2966,
+    "mode": "0o644",
+    "sha256": "9a2089a25c06192fcecd8504949b06b876dc57bb3be757e86420a53c4194a308",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/units.cpython-311.pyc",
+    "size": 12706,
+    "mode": "0o644",
+    "sha256": "0dae3abb3784cfc5d77a8bb49830f5985243aae105406f6d5ca986e8520259e6",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/vocabulary.cpython-311.pyc",
+    "size": 4403,
+    "mode": "0o644",
+    "sha256": "a3169a39046a4ec2d344beec78a95b7d9752ca2de9a4e2f5e4a55028cc2e86bf",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/__pycache__/worker.cpython-311.pyc",
+    "size": 65334,
+    "mode": "0o644",
+    "sha256": "7d5d537f0682821a215942827197ff6df357d4cada00d74541a1dea2b4f98ebc",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/protocols/__pycache__/__init__.cpython-311.pyc",
+    "size": 2037,
+    "mode": "0o644",
+    "sha256": "47af367e468c922ea806cfa6b37bf9d90f137847cde033ea03df496ed1bbf4a6",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/protocols/__pycache__/etp.cpython-311.pyc",
+    "size": 78551,
+    "mode": "0o644",
+    "sha256": "4f5664a9904eee97eed52ca94bcfef99b6afa1a8b24a349750baa0fc1a1eef75",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/protocols/__pycache__/etp_binary.cpython-311.pyc",
+    "size": 129133,
+    "mode": "0o644",
+    "sha256": "96649906b88c0e5803998fb7f6f5a2bddf62d6d238f4772161b0e6741abfd6cd",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/protocols/__pycache__/harness.cpython-311.pyc",
+    "size": 11582,
+    "mode": "0o644",
+    "sha256": "1301ace148365a7cc2b9e3e5fedd95a203fd5573b4f30a51f0882e42403d829e",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/telemetry/protocols/__pycache__/witsml.cpython-311.pyc",
+    "size": 70300,
+    "mode": "0o644",
+    "sha256": "1437460e2d2dbad8b49be4ff05d185f98fe309f703bf9e1395c8be62e24a652d",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/twin/__pycache__/__init__.cpython-311.pyc",
+    "size": 164,
+    "mode": "0o644",
+    "sha256": "5c3dab77cd8650ff37495879981e3ebac0b023493485a9f439156d9259b46ff0",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/twin/__pycache__/aspects.cpython-311.pyc",
+    "size": 7995,
+    "mode": "0o644",
+    "sha256": "0e161c8d5ab18447a32851c71f653be70f7f023569bfb73d2092b2d47e272bcf",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/twin/__pycache__/service.cpython-311.pyc",
+    "size": 30393,
+    "mode": "0o644",
+    "sha256": "4c8d96c971906d51b51b5b251a25b8ce6cce33f01b9865ba9ddc07f3b7c1f493",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/units/__pycache__/__init__.cpython-311.pyc",
+    "size": 165,
+    "mode": "0o644",
+    "sha256": "459637a7dcb6337162850e134c7aa216d9d0fb392f160807e1e471df76a361e0",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/units/__pycache__/registry.cpython-311.pyc",
+    "size": 42622,
+    "mode": "0o644",
+    "sha256": "f2efa481e40b39e9b6a0cb6f000e28e74da14bad45887ef83b2e664c483d1fe0",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/workflow/__pycache__/__init__.cpython-311.pyc",
+    "size": 1496,
+    "mode": "0o644",
+    "sha256": "74c4609351a81f232d1677a3bf49c7ed97ec5f726a85392c8094b2d6a798d223",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/workflow/__pycache__/expressions.cpython-311.pyc",
+    "size": 24612,
+    "mode": "0o644",
+    "sha256": "271416de8990db6266ad7333533e65ed3dca4db2498f4e80b394c841c54d01c1",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/workflow/__pycache__/graph.cpython-311.pyc",
+    "size": 26007,
+    "mode": "0o644",
+    "sha256": "1acd4915c263918a2d8c5b84ba8f441a1019932273997275e23637f4ad20e88d",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/workflow/__pycache__/nodes.cpython-311.pyc",
+    "size": 68797,
+    "mode": "0o644",
+    "sha256": "865ecc2fa24ba038deced5e4c25cec2d2a5bc98dc8e775f59ae787b081209e0e",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/workflow/__pycache__/notification_worker.cpython-311.pyc",
+    "size": 9003,
+    "mode": "0o644",
+    "sha256": "375a7dc3cfb75c7060b336eea5c0b914a20da60fca2551e6d13ba97c78ef93f7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/workflow/__pycache__/notifications.cpython-311.pyc",
+    "size": 48339,
+    "mode": "0o644",
+    "sha256": "73373bce6d8b4498c2eea9a1a0e4395eff238cf4b4170686b600391f19195612",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/workflow/__pycache__/runtime.cpython-311.pyc",
+    "size": 60947,
+    "mode": "0o644",
+    "sha256": "e70ae54af4ba2b951daf76a73c9b23df3af4fe87cb3824e24a174d17959526f7",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/src/drillai/workflow/__pycache__/service.cpython-311.pyc",
+    "size": 22236,
+    "mode": "0o644",
+    "sha256": "77a4ef6f8c13f0213d07f09689539ae9d10c643d3307f39038d5b6324cad43e3",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/tests/__pycache__/conftest.cpython-311-pytest-9.2.0.pyc",
+    "size": 10454,
+    "mode": "0o644",
+    "sha256": "754be2340f3969f6e943e0c159c6d528ae8c0d1d6f8a9632741c345c766a7fce",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/tests/api/__pycache__/conftest.cpython-311-pytest-9.2.0.pyc",
+    "size": 7189,
+    "mode": "0o644",
+    "sha256": "7f7084498d5b2aae71294c1324450270a470ab0d8ec5f910543856cc38350369",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/tests/api/__pycache__/test_circulation_design_api.cpython-311-pytest-9.2.0.pyc",
+    "size": 98550,
+    "mode": "0o644",
+    "sha256": "9bb224f15dcd29b114b19d67f1a30bf61864ce50d82d56e9ee0635f42f398bb0",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/tests/api/__pycache__/test_engineering_products_api.cpython-311-pytest-9.2.0.pyc",
+    "size": 363425,
+    "mode": "0o644",
+    "sha256": "f5e362840641e9ee132985ec7f957680ee6b9f19f1488c0ce459890976dac672",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/tests/engines/__pycache__/test_multi_annulus.cpython-311-pytest-9.2.0.pyc",
+    "size": 33153,
+    "mode": "0o644",
+    "sha256": "4a28d5baa86735ecf9c9f2e27082a62ff05600292640dad3f55509e2c594b844",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/tests/fixtures/__pycache__/fabric.cpython-311.pyc",
+    "size": 16680,
+    "mode": "0o644",
+    "sha256": "2e4dcfec69b787efe7e82d8ec11ce8bb83e5c59edce03b8448d9bf83b58a63b2",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "backend/tests/security/__pycache__/test_cp24_deployment_and_supply_chain.cpython-311-pytest-9.2.0.pyc",
+    "size": 34042,
+    "mode": "0o644",
+    "sha256": "5ff30e11b8f81ad27134a1df8419a2bcd13feb53a73d8b6d4f069f9c6541b103",
+    "classification": "mission-generated python cache"
+  },
+  {
+    "path": "scripts/__pycache__/verify_supply_chain_and_secrets.cpython-311.pyc",
+    "size": 10720,
+    "mode": "0o644",
+    "sha256": "2c92a3c418ce71b8ef1334aa38426f199dac012e9203fca1f73c68f651cf9c96",
+    "classification": "mission-generated python cache"
+  }
+]

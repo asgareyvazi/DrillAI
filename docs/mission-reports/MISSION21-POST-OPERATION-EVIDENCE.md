@@ -1,0 +1,15 @@
+# Mission 21 post-push observation
+
+Overall verdict: **PARTIAL**. This file, the two `final-*-post-push.json` evidence files, and `MISSION21-WORKSPACE-END-MANIFEST.jsonl` were created *after* the final commit/push and are intentionally uncommitted: committing them would change the SHA and invalidate the exact-SHA observation. They remain in the workspace. The committed bilingual reports and previous evidence are in `f2cdee41350d9fbf8273a769680656895c211985`.
+
+[Exact-SHA CI 46242210301](https://github.com/asgareyvazi/DrillAI/actions/runs/46242210301) on `f2cdee41350d9fbf8273a769680656895c211985` completed **failure**. Native Windows certification and independent frontend reliability jobs passed. Linux backend SQLite plus PostgreSQL, standard real-browser E2E and the isolated CP150 pilot steps passed; deployment-image CP135 OCR failed. The Windows browser succeeded on this SHA, but the root cause of the previous `ERR_NO_BUFFER_SPACE` failure remains unknown. No later CI result is implied.
+
+Exact-SHA deployment OCR: 308/384 critical (80.208%); English 190/192, Persian 118/192; compact 88/96, single-column 88/96, table 50/96, two-column 82/96; CER 0.108395949, WER 0.155068729. Persian, table, two-column and every scan condition failed one or more unchanged thresholds; the two-column CER also exceeded 0.15. Corpus SHA-256 `31aca80b4323fe470d34705e36038296ef620adb7525373f5196c9f5616735d`. No independent holdout or field evidence was established.
+
+Candidate local full PostgreSQL 2,017 passed; SQLite 2,001 passed/16 skipped; frontend 425 passed; typecheck passed; opt-in Linux PID namespace escaped-child test passed on this host; synthetic two-well browser/API/database pilot 1 passed/zero retries. These candidate local results are not exact-SHA source-tree certification. The exact-SHA CI steps above are stronger for their own tested environments; neither provides field, customer or vendor qualification. Raw fail-first and candidate logs are committed in `mission21-evidence/`.
+
+The end manifest is generated after the workspace-modifying operations and includes all workspace files except itself and `.git`, which were excluded to avoid recursive hashing and because Git internals are separately inventoried. It verifies each of the 24 inherited untracked files against the corrected start manifest by type, normalized mode, size, hash and symlink target. Its metadata includes errors, mismatches and Git porcelain; check those rather than treating a clean tracked tree as proof that the workspace contains no inherited or new artifacts. Post-operation report and evidence are intentionally untracked; no inherited artifacts were removed.
+
+## خلاصه فارسی
+
+نتیجه کلی `PARTIAL` است. اجرای CI روی SHA نهایی به علت OCR تصویر استقرار مردود شد؛ آزمون مرورگر ویندوز، آزمون‌های سمت سرور و پایلوت مصنوعی دوچاهی موفق بودند. OCR فقط ۳۰۸ از ۳۸۴ فیلد بحرانی را بازیابی کرد و بخش فارسی و جدول زیر حد لازم بودند. اعتبارسنجی مستقل، میدانی، مشتری و سازنده اثبات نشده است. فایل‌های گزارش پس از push و فهرست نهایی عمداً بدون commit هستند تا SHA آزموده‌شده تغییر نکند.

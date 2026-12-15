@@ -1,0 +1,223 @@
+name: Windows quickstart smoke
+on:
+  push:
+    branches: ['arena/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quickstart:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.11'
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Prepare local software through Windows setup entry point
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'local-setup.log'
+          cmd.exe /d /c 'Setup-DrillAI.cmd --no-pause' 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 50) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Local setup failed::$details"
+            throw "Local setup failed with exit $result"
+          }
+      - name: Verify isolated local account and backup restore
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'local-workspace-tests.log'
+          .\backend\.venv\Scripts\python.exe -m unittest scripts.tests.test_local_workspace scripts.tests.test_local_backup scripts.tests.test_local_launch -v 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 50) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Local workspace tests failed::$details"
+            throw "Local workspace tests failed with exit $result"
+          }
+      - name: Migrate isolated database and verify browser-to-API quickstart
+        shell: powershell
+        run: .\scripts\windows-quickstart-smoke.ps1
+      - name: Verify authenticated first project and well on production frontend
+        shell: powershell
+        run: .\scripts\windows-quickstart-smoke.ps1 -Authenticated
+      - name: Verify production browser engineering roles with real sessions
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $buildLog = Join-Path $env:RUNNER_TEMP 'production-engineering-build.log'
+          node scripts/build-e2e.mjs 2>&1 | Tee-Object -FilePath $buildLog
+          $buildResult = $LASTEXITCODE
+          if ($buildResult -ne 0) {
+            $details = (Get-Content $buildLog -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Production E2E bundle build failed::$details"
+            throw "Production E2E bundle build failed with exit $buildResult"
+          }
+          $log = Join-Path $env:RUNNER_TEMP 'production-engineering-roles.log'
+          npm run e2e -- --project=chromium-auth e2e/error-auth.spec.ts --grep 'authenticated viewer and engineer' 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated engineering role journey failed::$details"
+            throw "Authenticated engineering role journey failed with exit $result"
+          }
+      - name: Verify authenticated production accessibility journeys
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-accessibility.log'
+          npm run e2e -- --project=chromium-auth e2e/a11y.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated accessibility journeys failed::$details"
+            throw "Authenticated accessibility journeys failed with exit $result"
+          }
+      - name: Verify authenticated production event-stream journeys
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-event-streams.log'
+          npm run e2e -- --project=chromium-auth e2e/run-events-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated event-stream journeys failed::$details"
+            throw "Authenticated event-stream journeys failed with exit $result"
+          }
+      - name: Verify authenticated production run-monitor journeys
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-run-monitor.log'
+          npm run e2e -- --project=chromium-auth e2e/run-monitor.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated run-monitor journeys failed::$details"
+            throw "Authenticated run-monitor journeys failed with exit $result"
+          }
+      - name: Verify authenticated production deep-link journeys
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-deep-links.log'
+          npm run e2e -- --project=chromium-auth e2e/context-deeplinks.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated deep-link journeys failed::$details"
+            throw "Authenticated deep-link journeys failed with exit $result"
+          }
+      - name: Verify authenticated production workflow lifecycle
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-workflow-lifecycle.log'
+          npm run e2e -- --project=chromium-auth e2e/workflow-studio-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated workflow lifecycle failed::$details"
+            throw "Authenticated workflow lifecycle failed with exit $result"
+          }
+      - name: Verify authenticated production circulation journey
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-circulation.log'
+          npm run e2e -- --project=chromium-auth e2e/circulation-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated circulation journey failed::$details"
+            throw "Authenticated circulation journey failed with exit $result"
+          }
+      - name: Verify authenticated production error-matrix journeys
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-error-matrix.log'
+          npm run e2e -- --project=chromium-auth e2e/error-matrix.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Authenticated error-matrix journeys failed::$details"
+            throw "Authenticated error-matrix journeys failed with exit $result"
+          }
+      - name: Verify authenticated production-bundle fault journeys
+        working-directory: frontend
+        shell: powershell
+        env:
+          DRILLAI_E2E_PRODUCTION: 'true'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'production-faults.log'
+          npm run e2e -- --project=chromium-faults e2e/error-faults.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Production fault journeys failed::$details"
+            throw "Production fault journeys failed with exit $result"
+          }
+      - name: Test Windows launcher through backup and restore
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $env:RUNNER_TEMP 'local-journey.log'
+          .\backend\.venv\Scripts\python.exe scripts/tests/windows_local_journey.py 2>&1 | Tee-Object -FilePath $log
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            $details = (Get-Content $log -Tail 60) -join "`n"
+            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Local launcher and recovery failed::$details"
+            throw "Local launcher and recovery failed with exit $result"
+          }

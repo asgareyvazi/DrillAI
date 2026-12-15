@@ -1,0 +1,317 @@
+{
+  "baseline_head": "fa4661a51c38c6403500f50c476f5fd18c8ef866",
+  "protected_main": "bfa066b28e0071880cb9191a4f1d47fdaa143e04",
+  "scope": "Inherited extras and protected files, captured before Mission 37 edits; no cleanup performed.",
+  "files": {
+    "docs/mission-reports/MISSION21-POST-OPERATION-EVIDENCE.md": {
+      "sha256": "fea19c23dbd23e2d426aeb7e0f1bef970d1e1abb4530b5f22c430b5fc409f9f0",
+      "blob": "f6cab9878d0d6cdeedbde53eb38ae90b8f15b7b4",
+      "mode": "0644",
+      "size": 3369,
+      "type": "file"
+    },
+    "docs/mission-reports/MISSION21-WORKSPACE-END-MANIFEST.jsonl": {
+      "sha256": "5f5aa528243cb3518ec7ab48435da2f16c1fa5149fbbe3affaf86420010acc5d",
+      "blob": "3a4dd83abb618b5f7582509ff3144aceee10a47a",
+      "mode": "0644",
+      "size": 300430,
+      "type": "file"
+    },
+    "docs/mission-reports/mission21-evidence/final-ci-post-push.json": {
+      "sha256": "d7519e10faba5fa9949ed52b0b07aa7cc3b0baf853b8710fae8dc938bae02ad4",
+      "blob": "40a9112c70b37226aaf8baf4a204f6aaa8ff82c8",
+      "mode": "0644",
+      "size": 8977,
+      "type": "file"
+    },
+    "docs/mission-reports/mission21-evidence/final-ocr-post-push.json": {
+      "sha256": "eacdb7dc76e5fda8f544d2cec79eb3ecc6b074d942260e6ba36072807be594d6",
+      "blob": "a17608d0e738cfa60fb44413a5e306f9ad61d856",
+      "mode": "0644",
+      "size": 6616,
+      "type": "file"
+    },
+    "frontend/.playwright-report-cp151-71aae4f7f3364cd8bef9f4748c4283fb/index.html": {
+      "sha256": "0bb5b83130d9869fcc36f112ca431268e1c544f4fd94f6321c28d575c12ac00f",
+      "blob": "e5359eb9ffa0d8942f4fe2499b99b68801ee3a10",
+      "mode": "0644",
+      "size": 927479,
+      "type": "file"
+    },
+    "frontend/playwright-report-master-full-7d42a1/index.html": {
+      "sha256": "08bc7c242cee30a0c8c17fb17caf8512dcc42d19aac7eeab2648e8d3fe1feddb",
+      "blob": "12a3f392ff9b1bccd0b316a03a67e29d2db51a3f",
+      "mode": "0644",
+      "size": 926911,
+      "type": "file"
+    },
+    "frontend/test-results-continue2/.last-run.json": {
+      "sha256": "1eb82cbc9991c6c4c503495ca984a11cca6b28a0e9f882d592fcc5aaca44e7fc",
+      "blob": "042bd63d61ade909b616ed9fecf5ed147c9a8650",
+      "mode": "0644",
+      "size": 96,
+      "type": "file"
+    },
+    "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/error-context.md": {
+      "sha256": "579daa1e1b5b20be5d2243b27d9f383849cd013fe1a49d582d1546dcbc97fcb4",
+      "blob": "28ec8b219e3af031816fe1d1084966687f19cbc4",
+      "mode": "0644",
+      "size": 33037,
+      "type": "file"
+    },
+    "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/test-failed-1.png": {
+      "sha256": "9bf0586cbdff9e2f63ee00ea8fc950f39da337f2382d336abae7e5e20fc6681b",
+      "blob": "9fcf597cad371c947db3c4ac71f224affe8d4c4e",
+      "mode": "0644",
+      "size": 180665,
+      "type": "file"
+    },
+    "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/trace.zip": {
+      "sha256": "92adc581b47fb81204ff82395ddc3b62cae37ab5e286ef5b35ef431b6db1bf86",
+      "blob": "86c9899ac6483419ed64a633c4540b036968a122",
+      "mode": "0644",
+      "size": 2446916,
+      "type": "file"
+    },
+    "frontend/test-results-continue2b/.last-run.json": {
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "blob": "cbcc1fbac11a74b608b2b3edc3a2ffd6ab639cb2",
+      "mode": "0644",
+      "size": 45,
+      "type": "file"
+    },
+    "frontend/test-results-continue2connector/.last-run.json": {
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "blob": "cbcc1fbac11a74b608b2b3edc3a2ffd6ab639cb2",
+      "mode": "0644",
+      "size": 45,
+      "type": "file"
+    },
+    "frontend/test-results-continue2final/.last-run.json": {
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "blob": "cbcc1fbac11a74b608b2b3edc3a2ffd6ab639cb2",
+      "mode": "0644",
+      "size": 45,
+      "type": "file"
+    },
+    "frontend/test-results-continue2full/.last-run.json": {
+      "sha256": "9068802127ea79e80117071709f6e440d358920b2add1db2ccdd09fdf6dc9469",
+      "blob": "31ea6208da18d0c4f0af56af0e4da04ffadf0773",
+      "mode": "0644",
+      "size": 145,
+      "type": "file"
+    },
+    "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/error-context.md": {
+      "sha256": "37f7b76da6617d431a2e69d984d4d90381d540432930e4c2bcc819bea43a5e64",
+      "blob": "fe5968313f1505ea701ca1a2b9da6b10054d3685",
+      "mode": "0644",
+      "size": 10010,
+      "type": "file"
+    },
+    "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/test-failed-1.png": {
+      "sha256": "fa8d9eb9530c85ff916e0c24a86bf24784942e18298775f947bfcec7c7818645",
+      "blob": "417b385377b514d3dd93b2ed9f2c9c9ffb91fe8a",
+      "mode": "0644",
+      "size": 152134,
+      "type": "file"
+    },
+    "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/trace.zip": {
+      "sha256": "3786985c49690e1a4bf8adcb1055cb3903fbcc95c6b15d816bbf7393620e9498",
+      "blob": "81ac04f3c159139ab7ee8957943795750179e42f",
+      "mode": "0644",
+      "size": 1140260,
+      "type": "file"
+    },
+    "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/error-context.md": {
+      "sha256": "1aeb86382d493471c97b1a838340255ac0d81aa28e4d12443d5450bb4af4aad0",
+      "blob": "9814eeefeac98c0380bdb9cc05ccb1a2682eff1c",
+      "mode": "0644",
+      "size": 59982,
+      "type": "file"
+    },
+    "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/trace.zip": {
+      "sha256": "ceea114d5e8cb46f6294ab385638643ad1e513cea8246944a22ed46f6012b189",
+      "blob": "d2504178f9f2001d9abb726e6f870406cbb838ed",
+      "mode": "0644",
+      "size": 1100031,
+      "type": "file"
+    },
+    "frontend/test-results-m10-cont3-full/.last-run.json": {
+      "sha256": "821f159b3fc895ef4b57f67e1df00456076b2f8adb8cfb3224f6eba1c48b4ec3",
+      "blob": "3994944b6791d4476786a8555b0f18783f387077",
+      "mode": "0644",
+      "size": 96,
+      "type": "file"
+    },
+    "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/error-context.md": {
+      "sha256": "1efacfa1fa064abeed972384691e1cc4d84af0aa04bf98e89d1457439bd8a240",
+      "blob": "6f5357279613c2dd80fe11ab69e22277b79740b9",
+      "mode": "0644",
+      "size": 48411,
+      "type": "file"
+    },
+    "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/test-failed-1.png": {
+      "sha256": "87cfc0456f90bdec862da2a2714caf0841ca4a0fd63bc35a4eaee619e878637b",
+      "blob": "2193518999554644854818f80875b68dd7f85daf",
+      "mode": "0644",
+      "size": 95691,
+      "type": "file"
+    },
+    "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/trace.zip": {
+      "sha256": "7b0b159960a2336002d132a31ddcf3b7a0f7547a3c489a183e4d19d723bd5d7b",
+      "blob": "dd10b57e608558e5e3faa46d462a3029d15c73bf",
+      "mode": "0644",
+      "size": 12023093,
+      "type": "file"
+    },
+    "frontend/test-results-m10-cont3-readback/.last-run.json": {
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "blob": "cbcc1fbac11a74b608b2b3edc3a2ffd6ab639cb2",
+      "mode": "0644",
+      "size": 45,
+      "type": "file"
+    },
+    "frontend/test-results-m10-cont3/.last-run.json": {
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "blob": "cbcc1fbac11a74b608b2b3edc3a2ffd6ab639cb2",
+      "mode": "0644",
+      "size": 45,
+      "type": "file"
+    },
+    "frontend/test-results-master-auth-c4a891de/.last-run.json": {
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "blob": "cbcc1fbac11a74b608b2b3edc3a2ffd6ab639cb2",
+      "mode": "0644",
+      "size": 45,
+      "type": "file"
+    },
+    "frontend/test-results-master-full-7d42a1/.last-run.json": {
+      "sha256": "91d1c43004802cd49950d78eb11c8fa7d05da8ffffe219a8b13b2f561bc00903",
+      "blob": "cbcc1fbac11a74b608b2b3edc3a2ffd6ab639cb2",
+      "mode": "0644",
+      "size": 45,
+      "type": "file"
+    },
+    "frontend/test-results-master-full-7d42a1/e2e-results.json": {
+      "sha256": "555a97d72d99dff75dc7d6eb551d34b5c534f40f68c44eb4924a43afa5216bf9",
+      "blob": "d7dd8e2721fd5c37d34e95d5489ed3df107ae2f4",
+      "mode": "0644",
+      "size": 169655,
+      "type": "file"
+    }
+  },
+  "protected_checks": [
+    {
+      "path": "frontend/.playwright-report-cp151-71aae4f7f3364cd8bef9f4748c4283fb/index.html",
+      "match": true
+    },
+    {
+      "path": "frontend/playwright-report-master-full-7d42a1/index.html",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/error-context.md",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/test-failed-1.png",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/trace.zip",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2b/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2connector/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2final/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/error-context.md",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/test-failed-1.png",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/trace.zip",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/error-context.md",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/trace.zip",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/error-context.md",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/test-failed-1.png",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/trace.zip",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3-readback/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-m10-cont3/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-master-auth-c4a891de/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-master-full-7d42a1/.last-run.json",
+      "match": true
+    },
+    {
+      "path": "frontend/test-results-master-full-7d42a1/e2e-results.json",
+      "match": true
+    },
+    {
+      "path": "docs/mission-reports/MISSION21-POST-OPERATION-EVIDENCE.md",
+      "match": true
+    },
+    {
+      "path": "docs/mission-reports/MISSION21-WORKSPACE-END-MANIFEST.jsonl",
+      "match": true
+    },
+    {
+      "path": "docs/mission-reports/mission21-evidence/final-ci-post-push.json",
+      "match": true
+    },
+    {
+      "path": "docs/mission-reports/mission21-evidence/final-ocr-post-push.json",
+      "match": true
+    }
+  ]
+}

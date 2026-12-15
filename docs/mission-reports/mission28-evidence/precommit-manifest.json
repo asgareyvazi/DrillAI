@@ -1,0 +1,194 @@
+{
+  "scope": "Precommit mission-staged files; this manifest excludes itself and postcommit/push/CI operations. Not a complete final filesystem manifest. Port and worktree text listings have trailing whitespace normalized.",
+  "parent": "97b2cc0701c9165060491a89e032f2999c3f7772",
+  "files": [
+    {
+      "path": "README.md",
+      "mode": "0644",
+      "size": 58500,
+      "sha256": "23dc762f2ecce2fb57d5391b68a27879b32aa2edf2aefb6057caad729cf701f9"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/engineering_products.py",
+      "mode": "0644",
+      "size": 52522,
+      "sha256": "62f7fc2a9992a4be92b9585d269d67f5f9539f5452785c8e8564549dcb2e718a"
+    },
+    {
+      "path": "backend/src/drillai/engineering/exports.py",
+      "mode": "0644",
+      "size": 13283,
+      "sha256": "5b26a7e51ec823d2ae4675d439701e60d4f24d27075955833a2f9d923e181cb0"
+    },
+    {
+      "path": "backend/src/drillai/engineering/service.py",
+      "mode": "0644",
+      "size": 76701,
+      "sha256": "c773e1bba270cf3e9c33ccf5661c0780323426ee5007d0b573468faead823922"
+    },
+    {
+      "path": "backend/tests/api/test_engineering_products_api.py",
+      "mode": "0644",
+      "size": 83907,
+      "sha256": "807332fa9f141735092116001474a1e0c71c15d3229486df9147be4a8ec79329"
+    },
+    {
+      "path": "backend/tests/api/test_well_architecture_api.py",
+      "mode": "0644",
+      "size": 25087,
+      "sha256": "d10d82c6f6aedad5bed53b65c21bed77c50eea4fd5383aa6ac9c14a7334f3b97"
+    },
+    {
+      "path": "ci/test-inventory.json",
+      "mode": "0644",
+      "size": 3344,
+      "sha256": "55f938a91f59d8c57c252c35977ff830b708e0bb7642f8a7780e39f4ac8cfdd8"
+    },
+    {
+      "path": "docs/DRILLAI_MASTER_PRODUCT_ROADMAP.md",
+      "mode": "0644",
+      "size": 20387,
+      "sha256": "4c2777c77396228c6480968337c14c2f0d2e24bb2673204a387fc232073cda9d"
+    },
+    {
+      "path": "docs/ENGINEERING_CAPABILITY_CATALOGUE.en.md",
+      "mode": "0644",
+      "size": 15514,
+      "sha256": "979a59425c048037f9e971afa8fe862ecf1cbc5405e4144df7ba4838ecf39501"
+    },
+    {
+      "path": "docs/ENGINEERING_CAPABILITY_CATALOGUE.fa.md",
+      "mode": "0644",
+      "size": 6345,
+      "sha256": "5c3065eec01750d4c80ee18ff388125b862bd3121fe78079baf549f8b35dceaf"
+    },
+    {
+      "path": "docs/ENGINEERING_CAPABILITY_CATALOGUE.json",
+      "mode": "0644",
+      "size": 1012936,
+      "sha256": "5e964e0c78d83b2f707fe06e7b9d4b537aaf65d6783dfecb439eb5c904bd3630"
+    },
+    {
+      "path": "docs/mission-reports/MISSION27-POST-PUSH-VERIFICATION.md",
+      "mode": "0644",
+      "size": 1686,
+      "sha256": "53172b2aebb8ee4ebc2ebc47c42e7170a95fe9458febe41f75198b7d241e553a"
+    },
+    {
+      "path": "docs/mission-reports/MISSION28-REPORT-EN.md",
+      "mode": "0644",
+      "size": 5608,
+      "sha256": "dea2e7ff9c187c77da977d62c81d93d02947c08949833126ed82658e684c491c"
+    },
+    {
+      "path": "docs/mission-reports/MISSION28-REPORT-FA.md",
+      "mode": "0644",
+      "size": 4938,
+      "sha256": "6a68842951a171547ee44a9c4e4c422e84f598ec6fcf5948e503692e00cee092"
+    },
+    {
+      "path": "docs/mission-reports/mission27-evidence/catalogue-supplement.json",
+      "mode": "0644",
+      "size": 38739,
+      "sha256": "b413e7d639ac169b96c2d38e04fe9e82ea3fe465d869acba8fd8b1b38395b09d"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/mission27-ci.json",
+      "mode": "0644",
+      "size": 8977,
+      "sha256": "a78b5d922475591a47105cb9edf401f87702d740c6440ce8b29e81b78c68f214"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/npm-audit.json",
+      "mode": "0644",
+      "size": 3044,
+      "sha256": "ae9106c87a0fd1d14a1eed08cd7887acee726b8f80364ac2408796ec7dacc183"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/ports-before.txt",
+      "mode": "0644",
+      "size": 290,
+      "sha256": "ae189cbcd715fcf192f17b55763978aa02f025cd4b7b69a40ea3b3eed185bc61"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/processes-before.txt",
+      "mode": "0644",
+      "size": 10187,
+      "sha256": "e900363f2025f1303e534889961068d100ca8ce57fb9e10072aa12b9fd8326e3"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/protected-precommit.json",
+      "mode": "0644",
+      "size": 11827,
+      "sha256": "5630d80027b89755095c235f4a62abfe3080bb68c67654d9943d3632b3a5cf2a"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/protected-start.json",
+      "mode": "0644",
+      "size": 11827,
+      "sha256": "5630d80027b89755095c235f4a62abfe3080bb68c67654d9943d3632b3a5cf2a"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/refs-before.txt",
+      "mode": "0644",
+      "size": 348,
+      "sha256": "b1f2f18c1c8f367576400cbe51ca1c29c42ca7525187476b783df18c2b396c77"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/remote-before.txt",
+      "mode": "0644",
+      "size": 253,
+      "sha256": "bd9f48fd00551db02c98452c2bee23db335bb293f9f4846e999aa2e318492182"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/remote-tree-comparison.json",
+      "mode": "0644",
+      "size": 42,
+      "sha256": "2fd30d6cb53047bacfe8c17f0cf0dbab08838d01d62ab5031c5deaa3ebd294d9"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/start.jsonl",
+      "mode": "0644",
+      "size": 227939,
+      "sha256": "d29e97935b41eccb09a83befcc629f330a1610adb321237b3495b10f9e4998e0"
+    },
+    {
+      "path": "docs/mission-reports/mission28-evidence/worktrees-before.txt",
+      "mode": "0644",
+      "size": 115,
+      "sha256": "e43f4ad224cab2b783db5c9f120d96337db0a48440b50f48047aa8f67b83866f"
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "mode": "0644",
+      "size": 209563,
+      "sha256": "18d345562b7da41bb476dbfd7cc5b4a5cb661dedc7f5709cb27146f26eddd46b"
+    },
+    {
+      "path": "frontend/src/api/types.ts",
+      "mode": "0644",
+      "size": 102200,
+      "sha256": "58bbe62c1d8436f177dae74e2c3f75339aa10d5cba35bf2e129f12d96ccc53ef"
+    },
+    {
+      "path": "frontend/src/pages/engineering/ProgramsProceduresWorkspace.test.tsx",
+      "mode": "0644",
+      "size": 44728,
+      "sha256": "905ba84b0702f3ce7137582893b2347488e0e9c8c7a6575d79b511adce0a9f21"
+    },
+    {
+      "path": "frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx",
+      "mode": "0644",
+      "size": 114306,
+      "sha256": "47488459b66e9a7c67663982d1da8c7250a86976547761e5d62876171a203115"
+    },
+    {
+      "path": "scripts/verify_engineering_catalogue.py",
+      "mode": "0644",
+      "size": 12577,
+      "sha256": "bfdeef52ca87377c5161a6fa420d53ba413f10263b2f7c72568f468b614f62d6"
+    }
+  ],
+  "inherited_untracked": "24 files recorded in start.jsonl, untouched and intentionally not staged",
+  "ignored_and_scratch": "At start zero ignored; test venv and clone external under /tmp; runtime process state at start in processes-before.txt; full backend test still running at this observation."
+}

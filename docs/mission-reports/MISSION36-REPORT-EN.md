@@ -1,0 +1,29 @@
+# Mission 36 — partial governed rebind and declared profiles
+
+**PARTIAL / NOT_ACCEPTED.** This is not the requested complete equipment-to-Procedure product, measured multi-model rheology, physical flow network or new full-well hydraulics engine. No manufacturer, field, customer or regulatory qualification is established.
+
+## Product increments
+
+- The Program revision editor can select a refreshed physical architecture, its exact capacity run and a matching current declared topology in the same request. Existing transaction and optimistic revision controls validate the topology hash, matching architecture and BHA/product chain before persistence. For this rebind the topology row is locked before the architecture, consistent with topology revision order; failure rolls the entire revision back. Historical snapshots are not rebound. The editor offers only topology records linked to the selected exact architecture revision. Changes remain user-declared, not validated physical compatibility. Sources: `backend/src/drillai/api/routers/engineering_products.py`, `backend/src/drillai/engineering/service.py`, `frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx`.
+- Program revision detail displays bounded changed-source identifiers such as `architecture`, `bha` or `bha/product:<component>`, rather than only a stale boolean. An unavailable, corrupt or out-of-scope source is identified without exposing foreign records. This is not a general reverse-dependency graph. The previously implemented Program stale validation and export gates and linked-Procedure eligibility remain in use.
+- The existing wellbore-scoped equipment catalogue now accepts optional, user-declared internal/external cylindrical axial segments with identity, interval, diameter, basis and declared source locator. Same-side overlaps and intervals exceeding an explicitly stated nominal length are rejected. Gaps are unknown, and a locator is not proof of a document. The product revision, not an installed instance geometry, owns these declarations. They are **not consumed** by topology, flow calculations or the capacity engine, and do not establish a physical passage, loss, vendor approval or mechanical compatibility. Sources: `backend/src/drillai/api/routers/circulation_design.py`, `frontend/src/pages/engineering/EquipmentCatalogue.tsx`.
+
+## Verification and limitations
+
+Focused SQLite API tests exercise exact rebind, rejection of an obsolete topology, optimistic compare-and-swap, immutable historical readback, profile persistence and overlap rejection, source-change impact and stale export blocking: 37 passed, 3 PostgreSQL skips. Legacy circulation, capacity and fluids engine tests: 62 passed. Frontend 437 tests, typecheck, lint and build passed locally. These are synthetic software checks, not field validation. A first focused test failed because revising the architecture correctly added a second stale reason; the assertion was corrected to require both reasons. Full PostgreSQL competing writes, approved Procedure chain and browser A–F are not established. Browser pilot and full backend status are described separately in workspace evidence and post-push observation.
+
+## Prior CI and independent blocker audit
+
+Starting branch and PR #2 head were `987eefde0158fa0df9a34396893d82bba6312d66`; protected main was `bfa066b28e0071880cb9191a4f1d47fdaa143e04`. PR #2 was open, draft, without reviews. Previous [CI 47754392156](https://github.com/asgareyvazi/DrillAI/actions/runs/47754392156) failed CP135 and the Windows browser transport failure. A **later run on the same SHA**, [47763582150](https://github.com/asgareyvazi/DrillAI/actions/runs/47763582150), passed the Windows jobs but still failed deployed CP135; this does not establish the Windows root cause. [48003365470](https://github.com/asgareyvazi/DrillAI/actions/runs/48003365470) was cancelled. Previous Mission 34 cancelled attempts and failure are retained in [Mission 35 observation](https://github.com/asgareyvazi/DrillAI/issues/1#issuecomment-7472780244). Docker, Tesseract, native Windows and PostgreSQL were not available locally. No OCR or Windows gate was weakened, no deployed-image repair or holdout claimed.
+
+## Remaining dependency-ordered work
+
+1. Complete genuinely sourced category-specific equipment, source-document attachment/review/authentication, connection interfaces and installation/retrieval history.
+2. Connect revisioned multi-section internal/external geometry to actual BHA/architecture and physical flow paths; implement supported conservation and explicit unknown losses without treating them as zero.
+3. Qualify atomic rebinding with concurrent PostgreSQL transactions; implement full change-impact graph and approved Program-to-Procedure lifecycle, exports and real two-well A–E UI journeys.
+4. Implement measured sample observation provenance, four rheology model families, fitting, uncertainty, comparison and real UI; only then implement a new independently checked full-well hydraulics engine and journey F. The inherited `hydraulics.concentric_circulation v1.0.0` was not changed.
+5. Progress only when dependencies support it: hole cleaning, mechanics, well construction/integrity, DDR/NPT, anti-collision/telemetry/twin and optimization/reporting. The generated bilingual catalogue remains preliminary, not the requested complete forensic audit; unknown historical first commits are not invented.
+
+See [ledger](MISSION36-CAPABILITY-LEDGER.json), [workspace evidence](MISSION36-WORKSPACE-AND-RELEASE-EVIDENCE.md) and the independent post-push issue observation for exact final SHA and CI.
+
+Browser pilot: 1/1 passed with UI-authored declared profile and source readback; architecture and Program prerequisites seeded through API, and no complete A–F claim. See workspace evidence for the corrected TypeScript check.

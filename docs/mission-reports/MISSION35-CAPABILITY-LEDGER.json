@@ -1,0 +1,14 @@
+{
+  "mission": 35,
+  "verdict": "PARTIAL / NOT_ACCEPTED",
+  "baseline_sha": "01ce645ef4c75c23fbd11f34dd727fc4637c0459",
+  "source_linked_capabilities": [
+    {"area": "equipment, instances and bounded topology", "status": "PARTIAL", "first_verified_functional_commit": "12bcf84", "sources": ["backend/src/drillai/engineering/bha.py", "backend/src/drillai/engineering/flow_topology.py"], "limits": ["user declared", "no source authentication", "no pressure solver", "no qualified interfaces"]},
+    {"area": "governed Program and Procedure", "status": "PARTIAL", "first_verified_functional_commit": "d7526a1", "sources": ["backend/src/drillai/engineering/service.py", "backend/src/drillai/api/routers/engineering_products.py"], "limits": ["new topology binding does not establish complete governed journey", "concurrent PostgreSQL and linked Procedure chain need testing"]},
+    {"area": "declared topology pinned to Program", "status": "PARTIAL", "first_verified_functional_commit": "THIS_COMMIT", "sources": ["backend/src/drillai/engineering/service.py", "frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx", "backend/tests/api/test_circulation_design_api.py"], "limits": ["no full schedule", "no architecture and topology atomic rebind UI", "no general dependency engine", "no physical approval"]},
+    {"area": "measured Newtonian screening", "status": "PARTIAL", "first_verified_functional_commit": "9e4385b", "sources": ["backend/src/drillai/api/routers/circulation_design.py", "backend/src/drillai/engines/circulation_path.py"], "limits": ["not general rheology", "no full-well network solver", "legacy contract unchanged"]},
+    {"area": "CP135 deployment OCR", "status": "NOT_ACCEPTED", "sources": ["backend/src/drillai/ingestion/ocr.py", "backend/src/drillai/ingestion/ocr_synthetic_quality.py"], "prior_exact_sha": "01ce645ef4c75c23fbd11f34dd727fc4637c0459", "prior_ci": "https://github.com/asgareyvazi/DrillAI/actions/runs/47651234135", "limits": ["no repair", "no holdout", "thresholds unchanged"]}
+  ],
+  "next": ["authenticated category-specific equipment and lifecycle", "multisection tool geometry and physical branch connectivity", "complete governed rebinding and A–E", "measured rheology fitting and new full-well hydraulics", "hole cleaning", "mechanics", "integrity", "DDR/NPT", "anti-collision and twin", "optimization and reporting"],
+  "field_vendor_customer_validation": "NOT_ESTABLISHED"
+}

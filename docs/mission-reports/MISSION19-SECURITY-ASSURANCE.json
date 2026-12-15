@@ -1,0 +1,49 @@
+{
+  "mission": 19,
+  "status": "PARTIAL",
+  "scope": "Embedding provider selection and tenant batch boundary; not complete platform security assurance.",
+  "baseline_sha": "5519b4520e1a064fe8e7d091fa3e101e4306e833",
+  "findings": [
+    {
+      "id": "M19-EMBED-001",
+      "initial_state": "Explicit embedding providers bypassed session registry ownership, and both indexing and semantic query embedding bypassed the application privacy ceiling.",
+      "status": "PARTIAL",
+      "change": "Require an owned registered provider, a configured ceiling and one unambiguous model within the provider and model privacy limits; recheck ownership, ceiling and embedding space after the asynchronous call.",
+      "evidence": "mission19-evidence/embedding-before.txt records five fail-first cases. Focused tests verify no outbound invocation on rejection and reject changed configuration before persistence or scoring.",
+      "limitations": "The first configured registry ceiling is fixed against public setter and bootstrap elevation; arbitrary in-process private-state tampering, tenant-specific ceilings, endpoint egress, tenant authorization of each indexing invocation, atomic configuration and in-flight cancellation remain unproven."
+    },
+    {
+      "id": "M19-EMBED-002",
+      "initial_state": "A single embedding request could combine chunks belonging to different organizations.",
+      "status": "PARTIAL",
+      "change": "Reject missing or mixed organization identities before invoking the provider; PostgreSQL integration indexes separate tenant batches.",
+      "evidence": "mission19-evidence/embedding-mixed-tenant-before.txt; focused regression and PostgreSQL pgvector integration.",
+      "limitations": "Same-tenant batching does not itself authorize the caller or prove tenant-specific provider/credential isolation."
+    },
+    {
+      "id": "M19-PRIVACY-003",
+      "initial_state": "Runtime mutation, registry clearing and rebootstrap could raise the original application privacy limit; chat routing also trusted a model privacy declaration when its provider was less private.",
+      "status": "PARTIAL",
+      "change": "Preserve the first configured ceiling for the registry lifetime, reject escalations before clearing providers, fail closed after a cleared ceiling and enforce both provider and model privacy during chat selection.",
+      "evidence": "Fail-first tests in mission19-evidence/deployment-ceiling-before.txt and chat-provider-privacy-before.txt; focused and broader security regression tests.",
+      "limitations": "Not a sandbox against arbitrary Python private-state mutation; per-tenant policy, complete recovery/atomic bootstrap and layered network restrictions remain open."
+    },
+    {
+      "id": "M19-EGRESS-004",
+      "initial_state": "Async DNS lookup yielded to other tasks, allowing a restrictive snapshot to be replaced with a permissive snapshot before destination validation.",
+      "status": "PARTIAL",
+      "change": "Validate the same DNS answers against both the entry snapshot and current snapshot; fail closed if either rejects.",
+      "evidence": "mission19-evidence/egress-dns-race-before.txt, egress-broad.txt and egress-webhook-integration.txt demonstrate the deterministic race, regression and webhook no-client-created behavior.",
+      "limitations": "Process-wide snapshots still conflate application/database ownership, explicit caller overrides are not ownership enforcement, and policy changes after pinning or during network activity are not prevented. This is not complete isolation or cancellation."
+    }
+  ],
+  "open": [
+    "tenant-specific and immutable deployment-wide policies beyond application registry",
+    "layered egress and SSRF",
+    "notification and worker isolation",
+    "atomic secret rotation",
+    "tenant-scoped embedding authorization",
+    "complete concurrency and lifecycle security assurance"
+  ],
+  "field_or_vendor_qualification": "BLOCKED_BY_MISSING_AUTHORIZED_EVIDENCE"
+}

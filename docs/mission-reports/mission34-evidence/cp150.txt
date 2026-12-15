@@ -1,0 +1,25 @@
+
+> drillai-frontend@0.1.0 e2e:cp150
+> node scripts/run-e2e.mjs --config=playwright.cp150.config.ts --reporter=line
+
+[WebServer] {"ts": "2026-12-06T12:17:44.997128+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 18, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+
+[WebServer]
+[WebServer]   VITE v6.4.5  ready in 543 ms
+[WebServer]
+
+[WebServer]   ➜  Local:   http://127.0.0.1:5199/
+
+
+Running 1 test using 1 worker
+
+[1/1] [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells
+[WebServer] {"ts": "2026-12-06T12:17:59.025291+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "daily report 'ddr_01M95MM7N481MDVW4VD51P37QH' not found", "request_id": "req_01M95MM876XY3A06DJNKTS5CE5", "http_path": "/api/v1/wells/wel_01M95MKP3MMD9QJPVD5Q42MW81/daily-reports/ddr_01M95MM7N481MDVW4VD51P37QH", "http_method": "GET", "code": "platform.not_found", "path": "/api/v1/wells/wel_01M95MKP3MMD9QJPVD5Q42MW81/daily-reports/ddr_01M95MM7N481MDVW4VD51P37QH"}
+
+[WebServer] {"ts": "2026-12-06T12:18:31.219158+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program's scope does not cover the procedure scope", "request_id": "req_01M95MN7N7CV2XGWBKV2V5EGZR", "http_path": "/api/v1/wells/wel_01M95MKP3MMD9QJPVD5Q42MW81/engineering-products", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M95MKP3MMD9QJPVD5Q42MW81/engineering-products"}
+
+[WebServer] {"ts": "2026-12-06T12:18:39.352164+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a controlled procedure can link only to an approved drilling-program revision", "request_id": "req_01M95MNFKBZKJX1V1EDS9SWZDA", "http_path": "/api/v1/engineering-products/art_01M95MMMTZKQ5AQN3V0Y0NBC6D/versions", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M95MMMTZKQ5AQN3V0Y0NBC6D/versions"}
+
+[WebServer] {"ts": "2026-12-06T12:18:47.468752+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program is no longer current and approved, or its source basis is stale; export is blocked", "request_id": "req_01M95MNQH2ASE11S7X4R1QJ2QG", "http_path": "/api/v1/engineering-products/art_01M95MMMTZKQ5AQN3V0Y0NBC6D/versions/artv_01M95MMMV50ZMHSAFX0ZEW70AX/exports/json", "http_method": "GET", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M95MMMTZKQ5AQN3V0Y0NBC6D/versions/artv_01M95MMMV50ZMHSAFX0ZEW70AX/exports/json"}
+
+  1 passed (1.6m)

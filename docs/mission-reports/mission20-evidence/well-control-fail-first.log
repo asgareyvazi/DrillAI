@@ -1,0 +1,104 @@
+F.FFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+__________ test_missing_sicp_never_fabricates_shoe_pressure_or_margin __________
+
+engines = <drillai.engines.registry.EngineRegistry object at 0x7fc3c7330950>
+
+    def test_missing_sicp_never_fabricates_shoe_pressure_or_margin(engines):
+        _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input(sicp_si=None))
+        assert result.outputs.maasp_si == pytest.approx((1800.0 - 1200.0) * GRAVITY * 1500.0)
+>       assert result.outputs.shoe_pressure_at_kick_si is None
+E       AssertionError: assert 17651970.0 is None
+E        +  where 17651970.0 = KillSheetOutput(method='wait_and_weight', circulation_cycles=1, kill_mud_weight_si=1352.9574319466892, kill_mud_weight...ngine does not verify source records or signatures', 'SICP not supplied: annular pressure behaviour is not evaluated']).shoe_pressure_at_kick_si
+E        +    where KillSheetOutput(method='wait_and_weight', circulation_cycles=1, kill_mud_weight_si=1352.9574319466892, kill_mud_weight...ngine does not verify source records or signatures', 'SICP not supplied: annular pressure behaviour is not evaluated']) = EngineResult(outputs=KillSheetOutput(method='wait_and_weight', circulation_cycles=1, kill_mud_weight_si=1352.957431946...weight_margin_si is static shoe mud-weight margin (kg/m3), distinct from volumetric_kick_tolerance_si (m3)'], extra={}).outputs
+
+tests/engines/test_safety_engines.py:348: AssertionError
+__ test_missing_annulus_strokes_never_claims_total_kill_time[wait_and_weight] __
+
+engines = <drillai.engines.registry.EngineRegistry object at 0x7fc3c7330950>
+method = 'wait_and_weight'
+
+    @pytest.mark.parametrize("method", ["wait_and_weight", "drillers_method"])
+    def test_missing_annulus_strokes_never_claims_total_kill_time(engines, method):
+        _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input(method=method))
+        assert result.outputs.schedule
+>       assert result.outputs.total_kill_strokes is None
+E       AssertionError: assert 2000.0 is None
+E        +  where 2000.0 = KillSheetOutput(method='wait_and_weight', circulation_cycles=1, kill_mud_weight_si=1352.9574319466892, kill_mud_weight...', 'input provenance labels are operator declarations only; this engine does not verify source records or signatures']).total_kill_strokes
+E        +    where KillSheetOutput(method='wait_and_weight', circulation_cycles=1, kill_mud_weight_si=1352.9574319466892, kill_mud_weight...', 'input provenance labels are operator declarations only; this engine does not verify source records or signatures']) = EngineResult(outputs=KillSheetOutput(method='wait_and_weight', circulation_cycles=1, kill_mud_weight_si=1352.957431946...weight_margin_si is static shoe mud-weight margin (kg/m3), distinct from volumetric_kick_tolerance_si (m3)'], extra={}).outputs
+
+tests/engines/test_safety_engines.py:363: AssertionError
+__ test_missing_annulus_strokes_never_claims_total_kill_time[drillers_method] __
+
+engines = <drillai.engines.registry.EngineRegistry object at 0x7fc3c7330950>
+method = 'drillers_method'
+
+    @pytest.mark.parametrize("method", ["wait_and_weight", "drillers_method"])
+    def test_missing_annulus_strokes_never_claims_total_kill_time(engines, method):
+        _, result = engines.execute("well_control.kill_sheet", _kill_sheet_input(method=method))
+        assert result.outputs.schedule
+>       assert result.outputs.total_kill_strokes is None
+E       AssertionError: assert 4000.0 is None
+E        +  where 4000.0 = KillSheetOutput(method='drillers_method', circulation_cycles=2, kill_mud_weight_si=1352.9574319466892, kill_mud_weight...', 'input provenance labels are operator declarations only; this engine does not verify source records or signatures']).total_kill_strokes
+E        +    where KillSheetOutput(method='drillers_method', circulation_cycles=2, kill_mud_weight_si=1352.9574319466892, kill_mud_weight...', 'input provenance labels are operator declarations only; this engine does not verify source records or signatures']) = EngineResult(outputs=KillSheetOutput(method='drillers_method', circulation_cycles=2, kill_mud_weight_si=1352.957431946...weight_margin_si is static shoe mud-weight margin (kg/m3), distinct from volumetric_kick_tolerance_si (m3)'], extra={}).outputs
+
+tests/engines/test_safety_engines.py:363: AssertionError
+______________ test_kill_sheet_schedule_generation_is_bounded[-1] ______________
+
+engines = <drillai.engines.registry.EngineRegistry object at 0x7fc3c7330950>
+schedule_points = -1
+
+    @pytest.mark.parametrize("schedule_points", [-1, 101, True])
+    def test_kill_sheet_schedule_generation_is_bounded(engines, schedule_points):
+        from drillai.core.errors import EngineInputInvalid
+    
+>       with pytest.raises(EngineInputInvalid):
+E       Failed: DID NOT RAISE EngineInputInvalid
+
+tests/engines/test_safety_engines.py:372: Failed
+_____________ test_kill_sheet_schedule_generation_is_bounded[101] ______________
+
+engines = <drillai.engines.registry.EngineRegistry object at 0x7fc3c7330950>
+schedule_points = 101
+
+    @pytest.mark.parametrize("schedule_points", [-1, 101, True])
+    def test_kill_sheet_schedule_generation_is_bounded(engines, schedule_points):
+        from drillai.core.errors import EngineInputInvalid
+    
+>       with pytest.raises(EngineInputInvalid):
+E       Failed: DID NOT RAISE EngineInputInvalid
+
+tests/engines/test_safety_engines.py:372: Failed
+_____________ test_kill_sheet_schedule_generation_is_bounded[True] _____________
+
+engines = <drillai.engines.registry.EngineRegistry object at 0x7fc3c7330950>
+schedule_points = True
+
+    @pytest.mark.parametrize("schedule_points", [-1, 101, True])
+    def test_kill_sheet_schedule_generation_is_bounded(engines, schedule_points):
+        from drillai.core.errors import EngineInputInvalid
+    
+>       with pytest.raises(EngineInputInvalid):
+E       Failed: DID NOT RAISE EngineInputInvalid
+
+tests/engines/test_safety_engines.py:372: Failed
+_______ test_shoe_below_bit_is_not_silently_treated_as_valid_shoe_model ________
+
+engines = <drillai.engines.registry.EngineRegistry object at 0x7fc3c7330950>
+
+    def test_shoe_below_bit_is_not_silently_treated_as_valid_shoe_model(engines):
+        from drillai.core.errors import EngineInputInvalid
+    
+>       with pytest.raises(EngineInputInvalid):
+E       Failed: DID NOT RAISE EngineInputInvalid
+
+tests/engines/test_safety_engines.py:379: Failed
+=========================== short test summary info ============================
+FAILED tests/engines/test_safety_engines.py::test_missing_sicp_never_fabricates_shoe_pressure_or_margin
+FAILED tests/engines/test_safety_engines.py::test_missing_annulus_strokes_never_claims_total_kill_time[wait_and_weight]
+FAILED tests/engines/test_safety_engines.py::test_missing_annulus_strokes_never_claims_total_kill_time[drillers_method]
+FAILED tests/engines/test_safety_engines.py::test_kill_sheet_schedule_generation_is_bounded[-1]
+FAILED tests/engines/test_safety_engines.py::test_kill_sheet_schedule_generation_is_bounded[101]
+FAILED tests/engines/test_safety_engines.py::test_kill_sheet_schedule_generation_is_bounded[True]
+FAILED tests/engines/test_safety_engines.py::test_shoe_below_bit_is_not_silently_treated_as_valid_shoe_model
+7 failed, 1 passed, 29 deselected in 0.29s

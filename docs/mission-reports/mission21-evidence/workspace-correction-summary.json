@@ -1,0 +1,13 @@
+{
+  "baseline": "05905cab462c919598858c940d3cda0ff7e1db96",
+  "corrected_manifest_sha256": "b1cef38a6a5dab127c58d530cce1a1a36af24e4d271826092f314c9544ecc45d",
+  "corrected_classes": {
+    "tracked": 1024,
+    "directory": 103,
+    "untracked": 24
+  },
+  "previous_untracked_count": 24,
+  "untracked_mismatch": [],
+  "remote_blob_mode_matches": 1024,
+  "index_reconciliation": "read-tree and compare-and-swap ref only after exact tree match; original index saved externally"
+}

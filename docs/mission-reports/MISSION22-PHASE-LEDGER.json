@@ -1,0 +1,563 @@
+{
+  "overall": "PARTIAL",
+  "phases": [
+    {
+      "phase": 0,
+      "requirement": "Live repository preflight",
+      "status": "IMPLEMENTED",
+      "evidence_and_remaining_work": "Live remote and local state recorded; 1,058 blob/mode matches before index reconciliation."
+    },
+    {
+      "phase": 1,
+      "requirement": "Git and user-data protection",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "24 inherited untracked files matched and four Mission 21 post-push artifacts preserved; final reconciliation pending."
+    },
+    {
+      "phase": 2,
+      "requirement": "Recover previous obligations",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 3,
+      "requirement": "Repair Mission 21 phase accounting",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Original 86-phase prompt is absent from available handoff and repository records; no phase-number mapping invented."
+    },
+    {
+      "phase": 4,
+      "requirement": "Reconcile Mission 21 exact-SHA CI",
+      "status": "IMPLEMENTED",
+      "evidence_and_remaining_work": "Exact baseline CI 46242210301 reconciled: Windows and other Linux steps passed, deployment OCR failed."
+    },
+    {
+      "phase": 5,
+      "requirement": "Reconcile OCR evidence",
+      "status": "IMPLEMENTED",
+      "evidence_and_remaining_work": "Corrected the English report corpus hash against pinned corpus and baseline aggregate."
+    },
+    {
+      "phase": 6,
+      "requirement": "Reconcile Mission 21 workspace evidence",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Four Mission 21 post-operation evidence files available locally and staged for preservation, byte-for-byte."
+    },
+    {
+      "phase": 7,
+      "requirement": "Procedure governance audit",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing lifecycle controls remain; new source-hash and metadata fingerprint regression added. Complete 5D, cross-process and tenant matrix remains open."
+    },
+    {
+      "phase": 8,
+      "requirement": "Five-dimensional scope verification",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing lifecycle controls remain; new source-hash and metadata fingerprint regression added. Complete 5D, cross-process and tenant matrix remains open."
+    },
+    {
+      "phase": 9,
+      "requirement": "Approval and content freshness",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing lifecycle controls remain; new source-hash and metadata fingerprint regression added. Complete 5D, cross-process and tenant matrix remains open."
+    },
+    {
+      "phase": 10,
+      "requirement": "Transactional governance and concurrency",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing lifecycle controls remain; new source-hash and metadata fingerprint regression added. Complete 5D, cross-process and tenant matrix remains open."
+    },
+    {
+      "phase": 11,
+      "requirement": "Program domain model",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Limited single-section deterministic capacity-backed program draft API implemented and tested; no comprehensive generator or new integrated UI/E2E. No field authorization."
+    },
+    {
+      "phase": 12,
+      "requirement": "Design input workspace",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Limited single-section deterministic capacity-backed program draft API implemented and tested; no comprehensive generator or new integrated UI/E2E. No field authorization."
+    },
+    {
+      "phase": 13,
+      "requirement": "Integrate engines into programs",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Limited single-section deterministic capacity-backed program draft API implemented and tested; no comprehensive generator or new integrated UI/E2E. No field authorization."
+    },
+    {
+      "phase": 14,
+      "requirement": "Engineering-driven generation",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Limited single-section deterministic capacity-backed program draft API implemented and tested; no comprehensive generator or new integrated UI/E2E. No field authorization."
+    },
+    {
+      "phase": 15,
+      "requirement": "Program validation and review",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Limited single-section deterministic capacity-backed program draft API implemented and tested; no comprehensive generator or new integrated UI/E2E. No field authorization."
+    },
+    {
+      "phase": 16,
+      "requirement": "Procedure authoring model",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 17,
+      "requirement": "Procedure library",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 18,
+      "requirement": "Programs and Procedures UI",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Limited single-section deterministic capacity-backed program draft API implemented and tested; no comprehensive generator or new integrated UI/E2E. No field authorization."
+    },
+    {
+      "phase": 19,
+      "requirement": "Document production",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 20,
+      "requirement": "Integrated program acceptance",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Limited single-section deterministic capacity-backed program draft API implemented and tested; no comprehensive generator or new integrated UI/E2E. No field authorization."
+    },
+    {
+      "phase": 21,
+      "requirement": "Manual DDR lifecycle",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 22,
+      "requirement": "DDR domain validation",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 23,
+      "requirement": "DDR import and reconciliation",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 24,
+      "requirement": "Operations chronology",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 25,
+      "requirement": "NPT lifecycle and taxonomy",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 26,
+      "requirement": "NPT analytics",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 27,
+      "requirement": "DDR/NPT two-well workflow",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 28,
+      "requirement": "Survey management and QC",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 29,
+      "requirement": "Trajectory visualization",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 30,
+      "requirement": "Uncertainty-aware anti-collision",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 31,
+      "requirement": "Geometry and volume",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 32,
+      "requirement": "Rheology",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 33,
+      "requirement": "Turbulent hydraulics",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 34,
+      "requirement": "Full-well Power Law",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 35,
+      "requirement": "Herschel–Bulkley hydraulics",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 36,
+      "requirement": "Annular hydraulics",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 37,
+      "requirement": "ECD profiles",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 38,
+      "requirement": "Hole cleaning",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 39,
+      "requirement": "Cuttings transport",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 40,
+      "requirement": "Torque and drag",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 41,
+      "requirement": "Drillstring buckling",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 42,
+      "requirement": "Casing and tubular design",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 43,
+      "requirement": "Connection capacity",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 44,
+      "requirement": "Well control",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 45,
+      "requirement": "Kick tolerance and MAASP",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 46,
+      "requirement": "Surge and swab",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 47,
+      "requirement": "MPD and pressure management",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 48,
+      "requirement": "Cementing",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 49,
+      "requirement": "Wellbore stability",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 50,
+      "requirement": "Casing-seat planning",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 51,
+      "requirement": "Well integrity",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 52,
+      "requirement": "MSE and performance",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 53,
+      "requirement": "Offsets and economics",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 54,
+      "requirement": "OCR production-path audit",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 55,
+      "requirement": "Persian OCR",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 56,
+      "requirement": "Layout-aware extraction",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 57,
+      "requirement": "Independent OCR holdout",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "No genuinely independent adjudicated holdout was created or evaluated."
+    },
+    {
+      "phase": 58,
+      "requirement": "OCR acceptance",
+      "status": "NOT_ACCEPTED",
+      "evidence_and_remaining_work": "Frozen deployment OCR baseline 308/384 critical, below unchanged 90% and strata thresholds."
+    },
+    {
+      "phase": 59,
+      "requirement": "OCR evidence reconciliation",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 60,
+      "requirement": "Linux process containment",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Opt-in Linux PID namespace previously passed local escaped-child test; default deployment containment remains unproven."
+    },
+    {
+      "phase": 61,
+      "requirement": "Windows Job Objects",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Windows Job Object process-tree containment not implemented or verified."
+    },
+    {
+      "phase": 62,
+      "requirement": "Document absolute deadline",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "No verified whole-document absolute deadline across all stages."
+    },
+    {
+      "phase": 63,
+      "requirement": "Durable document worker",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 64,
+      "requirement": "Provider and tenant privacy",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 65,
+      "requirement": "Egress and SSRF",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 66,
+      "requirement": "In-flight revocation",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "Required complete implementation and acceptance were not established in this increment."
+    },
+    {
+      "phase": 67,
+      "requirement": "Secret lifecycle",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 68,
+      "requirement": "Notifications and connectors",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 69,
+      "requirement": "Security regression",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 70,
+      "requirement": "Unified engineering context",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 71,
+      "requirement": "WITSML and ETP",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 72,
+      "requirement": "Digital Twin",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 73,
+      "requirement": "AI Advisor and RAG",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 74,
+      "requirement": "Engineering reports",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 75,
+      "requirement": "Audit all 16 engines",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 76,
+      "requirement": "Canonical register",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing catalogue and inherited register remain separate; canonical reconciliation incomplete."
+    },
+    {
+      "phase": 77,
+      "requirement": "18-area historical audit",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Prior historical matrices are incomplete; first functional implementation by layer not re-established."
+    },
+    {
+      "phase": 78,
+      "requirement": "22-domain roadmap",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing preliminary 22-item roadmap not comprehensively implemented or independently verified."
+    },
+    {
+      "phase": 79,
+      "requirement": "Independent engineering assurance",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 80,
+      "requirement": "Cross-engine integration",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 81,
+      "requirement": "Frontend audit",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 82,
+      "requirement": "Local installation",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 83,
+      "requirement": "Competitive review",
+      "status": "NOT_IMPLEMENTED",
+      "evidence_and_remaining_work": "No current source-supported competitive review was completed."
+    },
+    {
+      "phase": 84,
+      "requirement": "Integrated scenarios",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 85,
+      "requirement": "Full regression",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Focused candidate tests pass; complete cross-platform exact-final-SHA matrix remains to be observed."
+    },
+    {
+      "phase": 86,
+      "requirement": "Windows reliability",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Mission 21 exact-SHA Windows browser passed once; root cause of prior buffer failure and repeatability remain unproven."
+    },
+    {
+      "phase": 87,
+      "requirement": "Security and deployment qualification",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 88,
+      "requirement": "Performance and resilience",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 89,
+      "requirement": "Final register and roadmap",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Existing functionality or evidence is incomplete; requested acceptance remains open."
+    },
+    {
+      "phase": 90,
+      "requirement": "Bilingual reports",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Interim bilingual reports and evidence prepared; comprehensive final capability and field reports remain incomplete."
+    },
+    {
+      "phase": 91,
+      "requirement": "Workspace and Git closure",
+      "status": "PARTIAL",
+      "evidence_and_remaining_work": "Commit, push and end-manifest reconciliation pending; inherited files must be preserved."
+    },
+    {
+      "phase": 92,
+      "requirement": "Exact-final-SHA release proof",
+      "status": "NOT_ACCEPTED",
+      "evidence_and_remaining_work": "No exact-final-SHA release proof yet; prior exact-SHA CI failed deployment OCR."
+    }
+  ]
+}

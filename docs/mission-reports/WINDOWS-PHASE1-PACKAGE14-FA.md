@@ -1,0 +1,11 @@
+# بستهٔ ۱۴: مرورگر احراز هویت‌شده و وضعیت ادغام
+
+**وضعیت: بخشی انجام شده؛ CI کامل و اعتبارسنجی میدانی برقرار نشده‌اند.**
+
+در `b9c4f068e7894345ce3bb4e294763e2054985710` دو آزمون checkpoint 5 برای پیوند اجرای فارسی و جداسازی دسترس‌پذیر سند به stack دارای نشست واقعی منتقل شدند؛ local production/dev هر دو ۲/۲ و مجموعهٔ احراز هویت production ۳۴/۳۴ موفق بود. [Windows quickstart 49476336063](https://github.com/asgareyvazi/DrillAI/actions/runs/49476336063) گذشت؛ [CI 49476336034](https://github.com/asgareyvazi/DrillAI/actions/runs/49476336034) در OCR لینوکس و مجموعه مرورگر هر دو سیستم شکست خورد.
+
+در `b9586167eed5509c468f9972a5c031cfdcd7d0e7` آزمون گردش سیال با supervisor واقعی و wellbore از همان stack اجرا شد؛ مقایسهٔ حجم مستقل، عدم ادعای افت فشار ناموجود و منشأ اعلام‌شده حفظ شدند. local production/dev متمرکز هر یک ۱/۱، کل احراز هویت production ۳۵/۳۵، محافظ‌های متمرکز ۱۶۱/۱۶۱ و backend محلی SQLite با ۲۰۵۶ موفق / ۱۸ skip مخصوص PostgreSQL گذشت. موجودی ۱۳۱ آزمون در ۲۲ فایل است: ۹۲ اصلی، ۴ fault، ۳۵ authenticated. شش مورد اضافهٔ backend به پارامتری‌شدن محافظ‌ها برای فایل اضافه مربوط است. این اعداد جایگزین نتیجهٔ CI یا اعتبارسنجی میدانی نیستند.
+
+[Windows quickstart روی push، شماره 49489066679](https://github.com/asgareyvazi/DrillAI/actions/runs/49489066679) گذشت. اما اجرای مستقل همان workflow روی رویداد PR، [49489077469](https://github.com/asgareyvazi/DrillAI/actions/runs/49489077469)، در مرحلهٔ نقش‌های مهندسی شکست خورد؛ دریافت log آن با EOF ناموفق بود و علت معلوم نیست. موفقیت یکی شکست دیگری را باطل نمی‌کند. [CI کامل 49489066570](https://github.com/asgareyvazi/DrillAI/actions/runs/49489066570) در OCR لینوکس و مرورگر هر دو سیستم شکست خورد؛ backend و supply-chain هر دو، CP150 لینوکس و آزمون مستقل پایداری frontend ویندوز موفق بودند.
+
+به درخواست صریح کاربر [PR 11](https://github.com/asgareyvazi/DrillAI/pull/11) با merge commit `04ae572466dfd6fb7efcf6a7604f49f337f80cab` ادغام شد، با وجود چک‌های شکست‌خورده؛ ادغام به معنی عبور CI یا آمادگی تولید نیست. برای خطاهای بعدی مرحلهٔ نقش‌های مهندسی، تشخیص محدود مشابه مراحل دیگر اضافه شده؛ هنوز علت شکست قبلی مشخص نشده است. OCR واقعی/holdout و امضای مهندسی مستقل همچنان لازم‌اند، `well_control.kill_sheet` و `tubulars.api_5c3` همچنان `NEEDS_FIELD_VALIDATION` هستند و بازبینی انسانی OCR اجباری است.

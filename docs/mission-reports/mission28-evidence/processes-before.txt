@@ -1,0 +1,79 @@
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  0.5  0.2 167228 11708 ?        Ss   07:16   0:00 /sbin/init
+root           2  0.0  0.0      0     0 ?        S    07:16   0:00 [kthreadd]
+root           3  0.0  0.0      0     0 ?        I<   07:16   0:00 [rcu_gp]
+root           4  0.0  0.0      0     0 ?        I<   07:16   0:00 [rcu_par_gp]
+root           5  0.0  0.0      0     0 ?        I<   07:16   0:00 [slub_flushwq]
+root           6  0.0  0.0      0     0 ?        I<   07:16   0:00 [netns]
+root           7  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/0:0-inet_frag_wq]
+root           8  0.0  0.0      0     0 ?        I<   07:16   0:00 [kworker/0:0H-events_highpri]
+root           9  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/u4:0-events_unbound]
+root          10  0.0  0.0      0     0 ?        I<   07:16   0:00 [mm_percpu_wq]
+root          11  0.0  0.0      0     0 ?        I    07:16   0:00 [rcu_tasks_kthread]
+root          12  0.0  0.0      0     0 ?        I    07:16   0:00 [rcu_tasks_trace_kthread]
+root          13  0.0  0.0      0     0 ?        S    07:16   0:00 [ksoftirqd/0]
+root          14  0.0  0.0      0     0 ?        I    07:16   0:00 [rcu_preempt]
+root          15  0.0  0.0      0     0 ?        S    07:16   0:00 [migration/0]
+root          16  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/0:1-events]
+root          17  0.0  0.0      0     0 ?        S    07:16   0:00 [cpuhp/0]
+root          18  0.0  0.0      0     0 ?        S    07:16   0:00 [cpuhp/1]
+root          19  0.1  0.0      0     0 ?        S    07:16   0:00 [migration/1]
+root          20  0.0  0.0      0     0 ?        S    07:16   0:00 [ksoftirqd/1]
+root          21  0.2  0.0      0     0 ?        I    07:16   0:00 [kworker/1:0-events]
+root          22  0.0  0.0      0     0 ?        I<   07:16   0:00 [kworker/1:0H-events_highpri]
+root          24  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/u4:1-events_unbound]
+root          25  0.0  0.0      0     0 ?        S    07:16   0:00 [kdevtmpfs]
+root          26  0.0  0.0      0     0 ?        I<   07:16   0:00 [inet_frag_wq]
+root          27  0.0  0.0      0     0 ?        S    07:16   0:00 [kauditd]
+root          28  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/1:1-events]
+root          29  0.0  0.0      0     0 ?        S    07:16   0:00 [khungtaskd]
+root          30  0.0  0.0      0     0 ?        S    07:16   0:00 [oom_reaper]
+root          31  0.0  0.0      0     0 ?        I<   07:16   0:00 [writeback]
+root          32  0.0  0.0      0     0 ?        S    07:16   0:00 [kcompactd0]
+root          33  0.0  0.0      0     0 ?        SN   07:16   0:00 [ksmd]
+root          34  0.0  0.0      0     0 ?        SN   07:16   0:00 [khugepaged]
+root          35  0.0  0.0      0     0 ?        I<   07:16   0:00 [kintegrityd]
+root          36  0.0  0.0      0     0 ?        I<   07:16   0:00 [kblockd]
+root          37  0.0  0.0      0     0 ?        I<   07:16   0:00 [blkcg_punt_bio]
+root          38  0.0  0.0      0     0 ?        S    07:16   0:00 [watchdogd]
+root          39  0.0  0.0      0     0 ?        I<   07:16   0:00 [rpciod]
+root          40  0.0  0.0      0     0 ?        I<   07:16   0:00 [kworker/1:1H-kblockd]
+root          41  0.0  0.0      0     0 ?        I<   07:16   0:00 [xprtiod]
+root          61  0.0  0.0      0     0 ?        S    07:16   0:00 [kswapd0]
+root          63  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/u4:2-flush-254:0]
+root          65  0.0  0.0      0     0 ?        I<   07:16   0:00 [nfsiod]
+root          67  0.0  0.0      0     0 ?        I<   07:16   0:00 [kworker/0:1H-kblockd]
+root          70  0.0  0.0      0     0 ?        I<   07:16   0:00 [xfsalloc]
+root          71  0.0  0.0      0     0 ?        I<   07:16   0:00 [xfs_mru_cache]
+root          73  0.0  0.0      0     0 ?        I<   07:16   0:00 [kthrotld]
+root          77  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/0:2-events]
+root          79  0.0  0.0      0     0 ?        S    07:16   0:00 [irq/24-ACPI:Ged]
+root         112  0.0  0.0      0     0 ?        S    07:16   0:00 [hwrng]
+root         144  0.0  0.0      0     0 ?        I<   07:16   0:00 [iscsi_conn_clea]
+root         159  0.0  0.0      0     0 ?        I<   07:16   0:00 [mld]
+root         160  0.0  0.0      0     0 ?        I<   07:16   0:00 [ipv6_addrconf]
+root         167  0.0  0.0   1004     4 ?        S    07:16   0:00 bpfilter_umh
+root         168  0.0  0.0      0     0 ?        I<   07:16   0:00 [kstrp]
+root         173  0.0  0.0      0     0 ?        I<   07:16   0:00 [zswap-shrink]
+root         174  0.0  0.0      0     0 ?        I<   07:16   0:00 [kworker/u5:0]
+root         231  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/1:2]
+root         252  0.0  0.0      0     0 ?        S    07:16   0:00 [jbd2/vda-8]
+root         253  0.0  0.0      0     0 ?        I<   07:16   0:00 [ext4-rsv-conver]
+root         284  0.0  0.1  26876  7952 ?        Ss   07:16   0:00 /lib/systemd/systemd-journald
+root         292  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/1:3-cgroup_free]
+root         294  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/u4:3-flush-254:0]
+_rpc         304  0.0  0.0   7888  3968 ?        Ss   07:16   0:00 /sbin/rpcbind -f -w
+systemd+     306  0.0  0.2  17916  8764 ?        Ss   07:16   0:00 /lib/systemd/systemd-networkd
+root         318  0.0  0.2  15452  8980 ?        Ss   07:16   0:00 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+_chrony      320  0.0  0.0  10700  3048 ?        S    07:16   0:00 /usr/sbin/chronyd -F 1
+root         321  0.0  0.0      0     0 ?        I    07:16   0:00 [kworker/0:3-events]
+_chrony      322  0.0  0.0  10568   544 ?        S    07:16   0:00 /usr/sbin/chronyd -F 1
+root         327  0.0  0.0   2900  1036 tty1     Ss+  07:16   0:00 /sbin/agetty -o -p -- \u --noclear - linux
+root         329  0.0  0.0   2900  1020 tty3     Ss+  07:16   0:00 /sbin/agetty -o -p -- \u --noclear - linux
+root         330  0.0  0.0   2900  1020 tty4     Ss+  07:16   0:00 /sbin/agetty -o -p -- \u --noclear - linux
+root         331  0.0  0.0   2900  1024 tty5     Ss+  07:16   0:00 /sbin/agetty -o -p -- \u --noclear - linux
+root         332  0.0  0.0   2900  1012 tty6     Ss+  07:16   0:00 /sbin/agetty -o -p -- \u --noclear - linux
+root         348  0.0  0.0   2900  1040 tty2     Ss+  07:16   0:00 /sbin/agetty -o -p -- \u --noclear - linux
+root        1229  1.8  0.4 1338128 17488 ?       S<Lsl 07:16   0:00 /usr/bin/envd
+user        1402  0.0  0.0   3932  3032 ?        S    07:17   0:00 /bin/bash -l -c D=$(mktemp -d /tmp/drillai-m28.XXXXXX); printf '%s' "$D" > /tmp/drillai-m28-active; cp .git/index "$D/index-before"; git status --porcelain=v1 -z --untracked-files=all > "$D/status-before.z"; git ls-files -z > "$D/tracked-before.z"; git ls-files --others --exclude-standard -z > "$D/untracked-before.z"; git ls-files --others --ignored --exclude-standard -z > "$D/ignored-before.z"; git show-ref > "$D/refs-before.txt"; git ls-remote origin > "$D/remote-before.txt"; git worktree list --porcelain > "$D/worktrees-before.txt"; ps auxww > "$D/processes-before.txt"; ss -lntp > "$D/ports-before.txt"; gh run view 46645535036 --json headSha,status,conclusion,url,jobs > "$D/mission27-ci.json"; python - "$D" <<'PY' import os,sys,hashlib,json,stat,subprocess from pathlib import Path D=Path(sys.argv[1]); root=Path.cwd(); rows=[];errors=[] for base,dirs,files in os.walk('.',topdown=True,followlinks=False):  dirs[:]=sorted(d for d in dirs if not (base=='.' and d=='.git'))  for name in sorted(dirs+files):   p=Path(base)/name   try:    st=p.lstat();r={'path':p.as_posix(),'mode':format(stat.S_IMODE(st.st_mode),'04o'),'size':st.st_size}    if p.is_symlink(): r.update(type='symlink',target=os.readlink(p))    elif p.is_dir():r['type']='directory'    elif p.is_file():     h=hashlib.sha256()     with p.open('rb') as f:      for chunk in iter(lambda:f.read(1024*1024),b''):h.update(chunk)     r.update(type='file',sha256=h.hexdigest())    else:r['type']='other'    rows.append(r)   except OSError as e:errors.append({'path':str(p),'error':str(e)}) rows.sort(key=lambda x:x['path']);out=D/'start.jsonl';out.write_text(''.join(json.dumps(x,sort_keys=True)+'\n' for x in rows));(D/'inventory-errors.json').write_text(json.dumps(errors,indent=2)+'\n') remote=subprocess.check_output(['git','ls-tree','-r','-z','origin/arena/9d8f5568-drillai']); bad=[]; count=0 for item in remote.split(b'\0'):  if not item:continue  meta,pathb=item.split(b'\t',1);mode,kind,oid=meta.decode().split();p=Path(os.fsdecode(pathb));count+=1  try:   st=p.lstat();data=os.fsencode(os.readlink(p)) if stat.S_ISLNK(st.st_mode) else p.read_bytes(); actual=hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(); amode='120000' if stat.S_ISLNK(st.st_mode) else ('100755' if st.st_mode & 0o111 else '100644')   if actual!=oid or amode!=mode:bad.append({'path':str(p),'expected':oid,'actual':actual,'mode':mode,'actual_mode':amode})  except Exception as e:bad.append({'path':str(p),'error':str(e)}) (D/'remote-tree-comparison.json').write_text(json.dumps({'checked':count,'mismatches':bad},indent=2)+'\n') protected=json.loads(Path('docs/mission-reports/mission26-evidence/protected.json').read_text());results=[] for e in protected:  p=Path(e['path']); actual={}  try:   st=p.stat();actual={'mode':format(stat.S_IMODE(st.st_mode),'04o'),'size':st.st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}  except OSError as ex:actual={'error':str(ex)}  expected={k:e[k] for k in ('mode','size','sha256')};results.append({'path':str(p),'expected':expected,'actual':actual,'match':actual==expected}) (D/'protected-start.json').write_text(json.dumps(results,indent=2)+'\n') print('scratch:',D,'entries',len(rows),'sha256',hashlib.sha256(out.read_bytes()).hexdigest(),'errors',len(errors),'remote_blobs',count,'mismatches',len(bad),'protected',sum(x['match'] for x in results),'/',len(results)); print('mismatches first',bad[:3]); PY
+user        1416  0.0  0.0   8108  3980 ?        R    07:17   0:00 ps auxww

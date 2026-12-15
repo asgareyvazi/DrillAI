@@ -1,0 +1,3 @@
+remote 1300 matched 1300 missing 0 differing []
+tracked 437 untracked 844 ignored 43 staged 0 extra 24
+protected 28 / 28 nested []

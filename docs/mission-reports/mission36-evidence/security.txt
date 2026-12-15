@@ -1,0 +1,8 @@
+{
+  "status": "SUPPLY_CHAIN_AND_SECRET_SCAN_OK",
+  "pinned_actions_count": 17,
+  "scanned_workspace_files": 1340,
+  "pip_audit": "pass",
+  "npm_audit_all_moderate": "pass",
+  "npm_audit_prod_high": "pass"
+}

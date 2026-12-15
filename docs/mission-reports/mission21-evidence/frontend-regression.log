@@ -1,0 +1,183 @@
+
+> drillai-frontend@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m/tmp/drillai-m21.pBmz43Wo/baseline-clone/frontend[39m
+
+ [32m✓[39m src/pages/wells/DailyReportsWorkspace.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 3274[2mms[22m[39m
+   [32m✓[39m DailyReportsWorkspace [2m(11)[22m
+     [33m[2m✓[22m[39m creates a manual draft with explicit local scope, timestamp offset and unit provenance[33m 877[2mms[22m[39m
+     [33m[2m✓[22m[39m imports a source-linked draft without treating extraction as approval and maps each supported narrative field[33m 1117[2mms[22m[39m
+     [33m[2m✓[22m[39m shows cited extraction evidence and submits a reasoned, versioned reconciliation decision[33m 351[2mms[22m[39m
+     [33m[2m✓[22m[39m sends exact report-number, wellbore, status, shift, date and page filters and rejects reversed dates locally[33m 358[2mms[22m[39m
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=0 setup_ms=0
+::notice title=Program test timing::stage=0 render_ms=4
+::notice title=Program test timing::stage=1 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=1 elapsed_ms=31
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=2 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=2 elapsed_ms=103
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=3 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=3 elapsed_ms=62
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=4 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=4 elapsed_ms=23
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=5 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=5 elapsed_ms=118
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=6 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=6 elapsed_ms=24
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=7 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=7 elapsed_ms=157
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=8 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=8 elapsed_ms=27
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=9 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=9 elapsed_ms=114
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=10 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=10 elapsed_ms=17
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=11 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=11 elapsed_ms=172
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=12 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=12 elapsed_ms=159
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=13 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=13 elapsed_ms=166
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=14 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=14 elapsed_ms=21
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=15 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=15 elapsed_ms=2
+
+ [32m✓[39m src/pages/engineering/ProgramsProceduresWorkspace.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 5139[2mms[22m[39m
+   [32m✓[39m ProgramsProceduresWorkspace [2m(6)[22m
+     [33m[2m✓[22m[39m authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown[33m 1212[2mms[22m[39m
+     [33m[2m✓[22m[39m authors controlled prerequisites, ordered steps, verification and stop-work response without turning the procedure into a free-text canvas[33m 2357[2mms[22m[39m
+     [33m[2m✓[22m[39m requires current validation, records independent review, decides an exact revision, creates a compare-and-swap revision and exports Markdown[33m 1164[2mms[22m[39m
+ [32m✓[39m src/pages/workflow/RunMonitor.test.tsx [2m([22m[2m33 tests[22m[2m)[22m[33m 4178[2mms[22m[39m
+   [32m✓[39m run monitor: the live announcement [2m(3)[22m
+     [33m[2m✓[22m[39m does not announce the log a screen opens onto: history is not news[33m 920[2mms[22m[39m
+     [33m[2m✓[22m[39m announces events that arrive while the screen is open, once per burst[33m 1244[2mms[22m[39m
+     [33m[2m✓[22m[39m announces without taking focus and without being focusable[33m 631[2mms[22m[39m
+ [32m✓[39m src/pages/wells/SurveysWorkspace.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 2548[2mms[22m[39m
+   [32m✓[39m SurveysWorkspace localization [2m(7)[22m
+     [33m[2m✓[22m[39m localizes trajectory, frame, plot and comparison labels in en[33m 424[2mms[22m[39m
+     [33m[2m✓[22m[39m localizes and preserves survey-station source values in en[33m 441[2mms[22m[39m
+     [33m[2m✓[22m[39m localizes and preserves survey-station source values in fa[33m 384[2mms[22m[39m
+     [33m[2m✓[22m[39m retains unsupported trajectory frames in the editor and refuses implicit reinterpretation[33m 560[2mms[22m[39m
+   [32m✓[39m SurveysWorkspace reviewed import [2m(1)[22m
+     [33m[2m✓[22m[39m selects a DDR, disables machine-only records and sends only explicit human-reviewed rows[33m 333[2mms[22m[39m
+ [32m✓[39m src/pages/library/ConnectorsPage.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1103[2mms[22m[39m
+   [32m✓[39m ConnectorsPage [2m(7)[22m
+     [33m[2m✓[22m[39m renders connector registry, masks secrets, never reports stopped connector as LIVE, and executes governed lifecycle & test actions[33m 483[2mms[22m[39m
+     [33m[2m✓[22m[39m displays the reconciled run disposition manifest and executes governed dry-run and live replay[33m 375[2mms[22m[39m
+ [32m✓[39m src/api/client.test.ts [2m([22m[2m47 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m src/lib/runEvents.test.ts [2m([22m[2m36 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m src/pages/wells/WellCockpit.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 949[2mms[22m[39m
+ [32m✓[39m src/pages/wells/OperationalMonitor.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 474[2mms[22m[39m
+   [32m✓[39m OperationalMonitor [2m(4)[22m
+     [33m[2m✓[22m[39m honors server allowed_transitions, requires a reason for Clear/Cancel, and handles 409 version conflict[33m 301[2mms[22m[39m
+ [32m✓[39m src/lib/failureOracle.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/pages/master-data/MasterDataWorkspace.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[33m 1615[2mms[22m[39m
+   [32m✓[39m the wells list [2m(3)[22m
+     [33m[2m✓[22m[39m sends the search to the server and shows what came back[33m 359[2mms[22m[39m
+     [33m[2m✓[22m[39m does not claim there are no wells when a search simply matched none[33m 364[2mms[22m[39m
+     [33m[2m✓[22m[39m reports how many of the scope are shown when a filter is active[33m 350[2mms[22m[39m
+ [32m✓[39m src/pages/wells/OperationsWorkspace.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[33m 1196[2mms[22m[39m
+ [32m✓[39m src/components/common/common.test.tsx [2m([22m[2m25 tests[22m[2m)[22m[32m 209[2mms[22m[39m
+ [32m✓[39m src/hooks/useRunEventStream.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[32m 93[2mms[22m[39m
+ [32m✓[39m src/pages/engineering/ReportsWorkspace.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 372[2mms[22m[39m
+ [32m✓[39m src/pages/engineering/EngineeringWorkspace.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 426[2mms[22m[39m
+ [32m✓[39m src/pages/wells/DocumentWorkspace.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 619[2mms[22m[39m
+ [32m✓[39m src/components/common/a11y.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 266[2mms[22m[39m
+ [32m✓[39m src/pages/library/PlatformPage.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 430[2mms[22m[39m
+ [32m✓[39m src/api/queryCancellation.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 197[2mms[22m[39m
+ [32m✓[39m src/components/layout/AppShell.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[32m 224[2mms[22m[39m
+ [32m✓[39m src/lib/format.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m src/pages/engineering/AdvisorWorkspace.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m src/components/documents/ExtractedRecordReviewForm.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 710[2mms[22m[39m
+ [32m✓[39m src/pages/engineering/OptimisationWorkspace.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 296[2mms[22m[39m
+ [32m✓[39m src/pages/workflow/WorkflowStudio.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 277[2mms[22m[39m
+ [32m✓[39m src/lib/workflowGraph.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/pages/workflow/NodeConfigEditor.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 204[2mms[22m[39m
+ [32m✓[39m src/pages/engineering/CirculationWorkspace.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 881[2mms[22m[39m
+   [32m✓[39m structured circulation entry [2m(6)[22m
+     [33m[2m✓[22m[39m submits explicitly entered geometry to the selected wellbore and clears stale output on edit[33m 313[2mms[22m[39m
+ [32m✓[39m src/stores/identityBridge.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 163[2mms[22m[39m
+ [32m✓[39m src/lib/wellLiveStream.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/pages/auth/SecuritySettingsPage.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 739[2mms[22m[39m
+   [32m✓[39m identity and access settings [2m(3)[22m
+     [33m[2m✓[22m[39m creates tenant users without offering platform or wildcard-automation roles[33m 503[2mms[22m[39m
+ [32m✓[39m src/hooks/useWellLiveStream.test.tsx [2m([22m[2m1 test[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/pages/wells/WellList.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 182[2mms[22m[39m
+ [32m✓[39m src/components/evidence/EvidencePanel.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 119[2mms[22m[39m
+ [32m✓[39m src/api/engineRun.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/lib/permissions.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/i18n/usage.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/components/engineering/UnitAwareResult.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32m✓[39m scripts/verify-e2e-run.test.mjs [2m([22m[2m1 test[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m src/i18n/catalogue.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 82[2mms[22m[39m
+ [32m✓[39m src/api/queryClient.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m42 passed[39m[22m[90m (42)[39m
+[2m      Tests [22m [1m[32m425 passed[39m[22m[90m (425)[39m
+[2m   Start at [22m 07:48:22
+[2m   Duration [22m 52.08s[2m (tests 56%, environment 23%, setup 8%, import 7%, transform 5%)[22m
+
+[2m    Isolate [22m [33m42 workers spawned[39m[2m · ~343ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~14.05s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

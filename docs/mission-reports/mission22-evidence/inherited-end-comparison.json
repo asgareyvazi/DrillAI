@@ -1,0 +1,5 @@
+{
+  "inherited_count": 24,
+  "mismatches": [],
+  "observation": "End-precommit filesystem; excludes end manifest and its summary, created after the walk."
+}

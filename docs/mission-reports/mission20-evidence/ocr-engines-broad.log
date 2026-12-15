@@ -1,0 +1,35 @@
+........................................................................ [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 52%]
+........................................................................ [ 69%]
+..................................F..................................... [ 87%]
+....................................................                     [100%]
+=================================== FAILURES ===================================
+_______ test_generated_roadmap_detects_registry_version_or_source_drift ________
+
+    def test_generated_roadmap_detects_registry_version_or_source_drift():
+        """The canonical table is generated, and edited declarations cannot pass the guard."""
+        import importlib.util
+        from pathlib import Path
+    
+        root = Path(__file__).resolve().parents[3]
+        spec = importlib.util.spec_from_file_location("engine_roadmap_guard", root / "scripts/verify_engine_roadmap.py")
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        assert module.source_sha256(b"one\ntwo\n") == module.source_sha256(b"one\r\ntwo\r\n")
+        assert module.source_sha256(b"one\ntwo\n") != module.source_sha256(b"one\nthree\n")
+        current = module.ROADMAP.read_text(encoding="utf-8")
+>       assert module.replace_table(current) == current
+E       AssertionError: assert '# DrillAI ma...d evidence.\n' == '# DrillAI ma...d evidence.\n'
+E         
+E         Skipping 13914 identical leading characters in diff, use -v to show
+E         Skipping 2987 identical trailing characters in diff, use -v to show
+E         - heet` | 1.2.0 | needs_field_validation | `backend/src/drillai/engines/wellcontrol.py` | `00ad181423c078d74c72dac07a870aaecc2be5d7050f7f0993b86c5b6f560dc8` |
+E         + heet` | 1.3.0 | needs_field_validation | `backend/src/drillai/engines/wellcontrol.py` | `d4b22648b931bb3181d3be8a319dd57a1c79a6f389677eafa87022e16ad40614` |
+E           | `we
+
+tests/engines/test_registry_contracts.py:294: AssertionError
+=========================== short test summary info ============================
+FAILED tests/engines/test_registry_contracts.py::test_generated_roadmap_detects_registry_version_or_source_drift
+1 failed, 411 passed in 76.21s (0:01:16)

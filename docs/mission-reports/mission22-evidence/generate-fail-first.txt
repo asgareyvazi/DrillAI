@@ -1,0 +1,25 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___ test_generate_single_section_capacity_draft_uses_persisted_engine_result ___
+
+client = <httpx.AsyncClient object at 0x7fe230d80110>
+db = <drillai.db.session.Database object at 0x7fe230aa1150>
+
+    async def test_generate_single_section_capacity_draft_uses_persisted_engine_result(client, db):
+        import math
+        from drillai.db.models import EngineRun
+    
+        project, well, bore, section = await _create_well(client, name="Generated capacity draft")
+        body = {"title": "Synthetic calculated draft", "project_id": project, "wellbore_id": bore,
+                "payload": _program_payload(section), "string_od_m": 0.127, "string_id_m": 0.1}
+        response = await client.post(f"/api/v1/wells/{well}/engineering-products/generate-capacity-draft",
+                                     json=body, headers=headers("engineer"))
+>       assert response.status_code == 201, response.text
+E       AssertionError: {"detail":"Not Found"}
+E       assert 404 == 201
+E        +  where 404 = <Response [404 Not Found]>.status_code
+
+tests/api/test_engineering_products_api.py:1012: AssertionError
+=========================== short test summary info ============================
+FAILED tests/api/test_engineering_products_api.py::test_generate_single_section_capacity_draft_uses_persisted_engine_result
+1 failed in 4.51s

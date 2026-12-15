@@ -1,0 +1,65 @@
+{
+  "overall": "PARTIAL",
+  "requirements": [
+    {
+      "requirement": "workspace recovery",
+      "status": "PARTIAL",
+      "evidence_and_gap": "Original/corrected manifests, remote blob/mode check and inherited 24-file comparison; post-operation comparison pending."
+    },
+    {
+      "requirement": "program and procedure governance",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "evidence_and_gap": "Scope-aware approved reference, review block, v2 freshness, localized selection; broader E2E and field authorization not established."
+    },
+    {
+      "requirement": "manual DDR and NPT",
+      "status": "PARTIAL",
+      "evidence_and_gap": "Existing manual workflows; completeness, identity, chronology and lifecycle assurance remain open."
+    },
+    {
+      "requirement": "deployment OCR accuracy",
+      "status": "NOT_ACCEPTED",
+      "evidence_and_gap": "Baseline deployment 308/384; Persian and layouts fail frozen gates."
+    },
+    {
+      "requirement": "independent OCR holdout",
+      "status": "NOT_ACCEPTED",
+      "evidence_and_gap": "No independent holdout evaluated on deployment path."
+    },
+    {
+      "requirement": "Windows Playwright reliability",
+      "status": "NOT_ACCEPTED",
+      "evidence_and_gap": "Baseline native browser failed ERR_NO_BUFFER_SPACE; cause unknown."
+    },
+    {
+      "requirement": "security and process isolation",
+      "status": "PARTIAL",
+      "evidence_and_gap": "Focused tests and fail-closed opt-in Linux namespace; default setsid escape, Windows containment, deadline and secret lifecycle unresolved."
+    },
+    {
+      "requirement": "engineering assurance",
+      "status": "PARTIAL",
+      "evidence_and_gap": "Prior software references exist for selected engines only; no comprehensive independent or field validation."
+    },
+    {
+      "requirement": "18-area historical audit and canonical register",
+      "status": "PARTIAL",
+      "evidence_and_gap": "Prior inventories exist but comprehensive cross-history audit and canonical product catalogue remain incomplete."
+    },
+    {
+      "requirement": "22-domain roadmap",
+      "status": "PARTIAL",
+      "evidence_and_gap": "Prior preliminary roadmap exists; full measurable product commitments and verification remain incomplete."
+    },
+    {
+      "requirement": "field vendor customer and paid standards",
+      "status": "BLOCKED_BY_MISSING_AUTHORIZED_EVIDENCE",
+      "evidence_and_gap": "No authorized real evidence was provided or simulated as certification."
+    },
+    {
+      "requirement": "exact final SHA full CI and reconciliation",
+      "status": "UNKNOWN",
+      "evidence_and_gap": "Must be checked after final commit and push; baseline run failed."
+    }
+  ]
+}

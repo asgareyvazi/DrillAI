@@ -1,0 +1,377 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m/tmp/drillai-m22.PGD414mg/clone/frontend[39m
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=0 setup_ms=0
+::notice title=Program test timing::stage=0 render_ms=25
+::notice title=Program test timing::stage=1 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=1 elapsed_ms=78
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=2 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=2 elapsed_ms=267
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=3 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=3 elapsed_ms=140
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=4 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=4 elapsed_ms=94
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=5 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=5 elapsed_ms=414
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=6 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=6 elapsed_ms=141
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=7 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=7 elapsed_ms=569
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=8 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=8 elapsed_ms=145
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=9 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=9 elapsed_ms=387
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=10 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=10 elapsed_ms=64
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=11 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=11 elapsed_ms=677
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=12 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=12 elapsed_ms=355
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=13 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=13 elapsed_ms=680
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=14 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=14 elapsed_ms=67
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=15 state=start
+
+[90mstdout[2m | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22m[2mProgramsProceduresWorkspace[2m > [22m[2mauthors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+[22m[39m::notice title=Program test timing::stage=15 elapsed_ms=3
+
+ [31m❯[39m src/pages/engineering/ProgramsProceduresWorkspace.test.tsx [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 15134[2mms[22m[39m
+   [31m❯[39m ProgramsProceduresWorkspace [2m(7)[22m
+     [33m[2m✓[22m[39m sends the optional declared capacity scenario to the generation API and shows server rejection[33m 1863[2mms[22m[39m
+[31m     [31m×[31m only offers applicable approved programs for the selected wellbore[39m[33m 1728[2mms[22m[39m
+     [33m[2m✓[22m[39m authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown[33m 4166[2mms[22m[39m
+     [33m[2m✓[22m[39m authors controlled prerequisites, ordered steps, verification and stop-work response without turning the procedure into a free-text canvas[33m 4851[2mms[22m[39m
+     [33m[2m✓[22m[39m requires current validation, records independent review, decides an exact revision, creates a compare-and-swap revision and exports Markdown[33m 2071[2mms[22m[39m
+     [33m[2m✓[22m[39m withdraws a pending review with a reason and requires validation again[33m 425[2mms[22m[39m
+     [32m✓[39m renders the product-authoring route in Persian and applies right-to-left document direction[32m 27[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22mProgramsProceduresWorkspace[2m > [22monly offers applicable approved programs for the selected wellbore
+[31m[1mTestingLibraryElementError[22m[39m: Unable to find a label with the text of: Procedure section scope (optional)
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"space-y-4"[39m
+      [33mdata-testid[39m=[32m"engineering-products-workspace"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mb-4 flex flex-wrap items-start justify-between gap-3"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"min-w-0"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"text-lg font-semibold tracking-tight"[39m
+          [36m>[39m
+            [0mDrilling Programs & Controlled Procedures[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-0.5 max-w-3xl text-xs text-graphite-500"[39m
+          [36m>[39m
+            [0mAuthor structured, scoped revisions; validate exact source and engine lineage; record independent review; export a fingerprint-verified revision.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"rounded border border-warning/30 bg-amber-50 p-2 text-xs text-graphite-700 dark:bg-amber-950/20 dark:text-graphite-200"[39m
+        [33mrole[39m=[32m"note"[39m
+      [36m>[39m
+        [0mDrafts and exports are not field acceptance, operational authorization, or rig control. Unknown and conflicting inputs remain explicit; no missing value, unit, source, limit, or program link is inferred.[0m
+      [36m</p>[39m
+      [36m<section[39m
+        [33mclass[39m=[32m"rounded-lg border border-graphite-200 bg-white shadow-sm dark:border-graphite-800 dark:bg-graphite-900"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"flex items-start justify-between gap-3 border-b border-graphite-100 px-4 py-3 dark:border-graphite-800"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"truncate text-sm font-semibold tracking-tight"[39m
+            [36m>[39m
+              [0mGrounded engineering context[0m
+            [36m</h2>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"mt-0.5 text-xs text-graphite-500 dark:text-graphite-400"[39m
+            [36m>[39m
+              [0mRead-only recorded facts, registered-engine results, unknowns, and cited context for this well.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"p-4"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex flex-wrap items-center gap-3"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"flex items-center gap-2 text-xs"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33mtype[39m=[32m"checkbox"[39m
+              [36m/>[39m
+              [0mRequest the configured copy-only narrative (optional)[0m
+            [36m</label>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:cursor-not-allowed disabled:opacity-50 px-2 py-1 text-xs border-graphite-300 bg-white text-graphite-800 hover:bg-graphite-50 dark:border-graphite-700 dark:bg-graphite-900 dark:text-graphite-100 dark:hover:bg-graphite-800"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mRead grounded well context[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-2 text-[11px] text-graphite-500"[39m
+          [36m>[39m
+            [0mGrounded context is read-only. The optional configured-provider request may process source statements according to deployment settings; leave it disabled unless policy authorizes that processing. The provider cannot add facts, invent citations, approve a draft, or control a rig.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"grid gap-4 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,2fr)]"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33mclass[39m=[32m"rounded-lg border border-graphite-200 bg-white shadow-sm dark:border-graphite-800 dark:bg-graphite-900"[39m
+        [36m>[39m
+          [36m<header[39m
+            [33mclass[39m=[32m"flex items-start justify-between gap-3 border-b border-graphite-100 px-4 py-3 dark:border-graphite-800"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"min-w-0"[39m
+            [36m>[39m
+              [36m<h2[39m
+                [33mclass[39m=[32m"truncate text-sm font-semibold tracking-tight"[39m
+              [36m>[39m
+                [0mWell product register[0m
+              [36m</h2>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"mt-0.5 text-xs text-graphite-500 dark:text-graphite-400"[39m
+              [36m>[39m
+                [0mThis list is scoped to the well in the URL. Every product also retains its project and wellbore scope.[0m
+              [36m</p>[39m
+            [36m</div>[39m
+          [36m</header>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"p-4"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"mb-3 flex flex-wrap gap-2"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33mclass[39m=[32m"inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:cursor-not-allowed disabled:opacity-50 px-2 py-1 text-xs border-graphite-300 bg-white text-graphite-800 hover:bg-graphite-50 dark:border-graphite-700 dark:bg-graphite-900 dark:text-graphite-100 dark:hover:bg-graphite-800"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [0mDrilling program[0m
+              [36m</button>[39m
+              [36m<button[39m
+                [33mclass[39m=[32m"inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:cursor-not-allowed disabled:opacity-50 px-2 py-1 text-xs border-signal-deep bg-signal text-white hover:bg-signal-deep dark:border-signal-light"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [0mControlled procedure[0m
+              [36m</button>[39m
+              [36m<button[39m
+                [33mclass[39m=[32m"inline-flex items-center justify-center gap-1.5 rounded-md border font-medium t...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"space-y-4"[39m
+      [33mdata-testid[39m=[32m"engineering-products-workspace"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"mb-4 flex flex-wrap items-start justify-between gap-3"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"min-w-0"[39m
+        [36m>[39m
+          [36m<h1[39m
+            [33mclass[39m=[32m"text-lg font-semibold tracking-tight"[39m
+          [36m>[39m
+            [0mDrilling Programs & Controlled Procedures[0m
+          [36m</h1>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-0.5 max-w-3xl text-xs text-graphite-500"[39m
+          [36m>[39m
+            [0mAuthor structured, scoped revisions; validate exact source and engine lineage; record independent review; export a fingerprint-verified revision.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<p[39m
+        [33mclass[39m=[32m"rounded border border-warning/30 bg-amber-50 p-2 text-xs text-graphite-700 dark:bg-amber-950/20 dark:text-graphite-200"[39m
+        [33mrole[39m=[32m"note"[39m
+      [36m>[39m
+        [0mDrafts and exports are not field acceptance, operational authorization, or rig control. Unknown and conflicting inputs remain explicit; no missing value, unit, source, limit, or program link is inferred.[0m
+      [36m</p>[39m
+      [36m<section[39m
+        [33mclass[39m=[32m"rounded-lg border border-graphite-200 bg-white shadow-sm dark:border-graphite-800 dark:bg-graphite-900"[39m
+      [36m>[39m
+        [36m<header[39m
+          [33mclass[39m=[32m"flex items-start justify-between gap-3 border-b border-graphite-100 px-4 py-3 dark:border-graphite-800"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<h2[39m
+              [33mclass[39m=[32m"truncate text-sm font-semibold tracking-tight"[39m
+            [36m>[39m
+              [0mGrounded engineering context[0m
+            [36m</h2>[39m
+            [36m<p[39m
+              [33mclass[39m=[32m"mt-0.5 text-xs text-graphite-500 dark:text-graphite-400"[39m
+            [36m>[39m
+              [0mRead-only recorded facts, registered-engine results, unknowns, and cited context for this well.[0m
+            [36m</p>[39m
+          [36m</div>[39m
+        [36m</header>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"p-4"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex flex-wrap items-center gap-3"[39m
+          [36m>[39m
+            [36m<label[39m
+              [33mclass[39m=[32m"flex items-center gap-2 text-xs"[39m
+            [36m>[39m
+              [36m<input[39m
+                [33mtype[39m=[32m"checkbox"[39m
+              [36m/>[39m
+              [0mRequest the configured copy-only narrative (optional)[0m
+            [36m</label>[39m
+            [36m<button[39m
+              [33mclass[39m=[32m"inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:cursor-not-allowed disabled:opacity-50 px-2 py-1 text-xs border-graphite-300 bg-white text-graphite-800 hover:bg-graphite-50 dark:border-graphite-700 dark:bg-graphite-900 dark:text-graphite-100 dark:hover:bg-graphite-800"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [0mRead grounded well context[0m
+            [36m</button>[39m
+          [36m</div>[39m
+          [36m<p[39m
+            [33mclass[39m=[32m"mt-2 text-[11px] text-graphite-500"[39m
+          [36m>[39m
+            [0mGrounded context is read-only. The optional configured-provider request may process source statements according to deployment settings; leave it disabled unless policy authorizes that processing. The provider cannot add facts, invent citations, approve a draft, or control a rig.[0m
+          [36m</p>[39m
+        [36m</div>[39m
+      [36m</section>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"grid gap-4 xl:grid-cols-[minmax(18rem,0.8fr)_minmax(0,2fr)]"[39m
+      [36m>[39m
+        [36m<section[39m
+          [33mclass[39m=[32m"rounded-lg border border-graphite-200 bg-white shadow-sm dark:border-graphite-800 dark:bg-graphite-900"[39m
+        [36m>[39m
+          [36m<header[39m
+            [33mclass[39m=[32m"flex items-start justify-between gap-3 border-b border-graphite-100 px-4 py-3 dark:border-graphite-800"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"min-w-0"[39m
+            [36m>[39m
+              [36m<h2[39m
+                [33mclass[39m=[32m"truncate text-sm font-semibold tracking-tight"[39m
+              [36m>[39m
+                [0mWell product register[0m
+              [36m</h2>[39m
+              [36m<p[39m
+                [33mclass[39m=[32m"mt-0.5 text-xs text-graphite-500 dark:text-graphite-400"[39m
+              [36m>[39m
+                [0mThis list is scoped to the well in the URL. Every product also retains its project and wellbore scope.[0m
+              [36m</p>[39m
+            [36m</div>[39m
+          [36m</header>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"p-4"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"mb-3 flex flex-wrap gap-2"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33mclass[39m=[32m"inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:cursor-not-allowed disabled:opacity-50 px-2 py-1 text-xs border-graphite-300 bg-white text-graphite-800 hover:bg-graphite-50 dark:border-graphite-700 dark:bg-graphite-900 dark:text-graphite-100 dark:hover:bg-graphite-800"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [0mDrilling program[0m
+              [36m</button>[39m
+              [36m<button[39m
+                [33mclass[39m=[32m"inline-flex items-center justify-center gap-1.5 rounded-md border font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal disabled:cursor-not-allowed disabled:opacity-50 px-2 py-1 text-xs border-signal-deep bg-signal text-white hover:bg-signal-deep dark:border-signal-light"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [0mControlled procedure[0m
+              [36m</button>[39m
+              [36m<button[39m
+                [33mclass[39m=[32m"inline-flex items-center justify-center gap-1.5 rounded-md border font-medium t...
+[90m [2m❯[22m waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:[2m163:27[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m86:33[22m[39m
+[36m [2m❯[22m src/pages/engineering/ProgramsProceduresWorkspace.test.tsx:[2m506:43[22m[39m
+    [90m504|[39m     expect(screen.queryByRole('option', { name: /Other bore program/ }…
+    [90m505|[39m     expect(screen.queryByRole('option', { name: /Section only program/…
+    [90m506|[39m     await user.selectOptions(await screen.findByLabelText('Procedure s…
+    [90m   |[39m                                           [31m^[39m
+    [90m507|[39m     const pinned = screen.getByLabelText('Exact approved drilling-prog…
+    [90m508|[39m     expect(screen.getByRole('option', { name: /Section only program/ }…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (7)[39m
+[2m   Start at [22m 10:19:38
+[2m   Duration [22m 19.93s[2m (tests 78%, environment 9%, transform 7%, import 4%, setup 2%)[22m
+

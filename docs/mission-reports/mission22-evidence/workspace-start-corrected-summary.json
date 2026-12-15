@@ -1,0 +1,11 @@
+{
+  "phase": "corrected",
+  "sha256": "c006c2a71741b43ac138f7211d63c93904b2911b5f3ac938b8d59ced7d5d4cf4",
+  "counts": {
+    "directory": 104,
+    "tracked": 1058,
+    "untracked": 28
+  },
+  "nested": [],
+  "errors": []
+}

@@ -1,0 +1,19 @@
+{
+  "mission": 31,
+  "overall": "PARTIAL",
+  "release": "NOT_ACCEPTED",
+  "items": [
+    {"id": "segmented_concentric_capacity", "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED", "boundary": "Synthetic circular geometry vectors only; no installed or field verification."},
+    {"id": "revisioned_architecture_and_program_link", "status": "PARTIAL", "boundary": "Exact revisions and runs with section-linked stale checks; Well Design-specific integration remains incomplete."},
+    {"id": "physical_editor_and_schematic", "status": "PARTIAL", "boundary": "Synthetic browser pilot covered save, cement, calculation, dirty blocking and historical result; accessibility, localization, stale sources and broader journeys remain incomplete."},
+    {"id": "cement_volume_stages", "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED", "boundary": "Geometric volume plus explicit excess; no placement, pressure, schedule or field qualification."},
+    {"id": "source_field_decisions", "status": "PARTIAL", "boundary": "Five section fields, before/after/master provenance and optimistic checks; no universal reconciliation or complete database concurrency proof."},
+    {"id": "real_tubular_bha_provenance", "status": "NOT_IMPLEMENTED"},
+    {"id": "postgresql_new_workflows", "status": "UNKNOWN"},
+    {"id": "deployed_cp135", "status": "NOT_ACCEPTED", "boundary": "Prior exact-SHA deployed gate failed; no new deployed-image repair demonstrated."},
+    {"id": "field_vendor_regulatory_acceptance", "status": "BLOCKED_BY_MISSING_AUTHORIZED_EVIDENCE"},
+    {"id": "tubulars.api_5c3", "status": "NEEDS_FIELD_VALIDATION"},
+    {"id": "well_control.kill_sheet", "status": "NEEDS_FIELD_VALIDATION"}
+  ],
+  "preserved_scope": {"historical_engine_families": 16, "registered_engines": 17, "historical_product_areas": 18, "future_domains": 22}
+}

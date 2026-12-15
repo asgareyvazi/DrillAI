@@ -1,0 +1,410 @@
+{
+  "en_appendix": "\n## Mission 27 — bounded architecture dependency (PARTIAL)\n\nDraft architecture revisions may bind governed master-section sources to nominal capacity runs and, optionally, to generated program drafts; source changes block current validation/export. The procedure invalidation test uses a synthetic approved fixture, not an approval test. See [Mission 27](mission-reports/MISSION27-REPORT-EN.md). Not a complete engineering chain or field-qualified calculation.\n\n### Historical recovery index\n\nPath-addition history is not first functional capability. UNKNOWN is retained for missing source and unaudited full workflows. [Structured index](ENGINEERING_CAPABILITY_CATALOGUE.json).\n\n| Area | Representative source | Reachable addition | First functional / complete audit |\n|---|---|---|---|\n| DDR | `backend/src/drillai/drilling/daily_reports.py` | `699a551b6fd9ce7fa098012ed8e4f4b656f5fb3f` (reachable) | UNKNOWN |\n| NPT | `backend/src/drillai/drilling/npt.py` | `b9810172979d076a247c680df63646de272d8501` (UNKNOWN) | UNKNOWN |\n| OCR | `backend/src/drillai/ingestion/ocr.py` | `aa64c161bf79d31f93a054773a184e2d687bb9d8` (reachable) | UNKNOWN |\n| operations and chronology | `backend/src/drillai/drilling/timeline.py` | `b9810172979d076a247c680df63646de272d8501` (UNKNOWN) | UNKNOWN |\n| survey and trajectory | `backend/src/drillai/drilling/surveys.py` | `160bcc0b10d1cfbf139c79038cf3a0034f44ce64` (reachable) | UNKNOWN |\n| geometric proximity | `backend/src/drillai/engines/proximity.py` | `2be1f7bffab0fbca0a49f9b9a08c5efceea51814` (reachable) | UNKNOWN |\n| capacity hydraulics rheology ECD and cuttings screen | `backend/src/drillai/engines/fluids.py` | `aa7ff9d236082db93342d3f0e892430778126a11` (UNKNOWN) | UNKNOWN |\n| well design and programs/procedures | `backend/src/drillai/engineering/products.py` | `d7526a1120e28d3255dfdb702e14e89e4b2b42f7` (reachable) | UNKNOWN |\n| AI advisor | `backend/src/drillai/drilling/advisor.py` | `b9810172979d076a247c680df63646de272d8501` (UNKNOWN) | UNKNOWN |\n| RAG | `backend/src/drillai/rag/retriever.py` | `aa7ff9d236082db93342d3f0e892430778126a11` (UNKNOWN) | UNKNOWN |\n| telemetry connectors and twin | `backend/src/drillai/telemetry/service.py` | `978df6133788a887b3841ed1978114e6e7a8f0de` (UNKNOWN) | UNKNOWN |\n| reports | `backend/src/drillai/drilling/reporting.py` | `b9810172979d076a247c680df63646de272d8501` (UNKNOWN) | UNKNOWN |\n| hole cleaning | UNKNOWN | `UNKNOWN` (UNKNOWN) | UNKNOWN |\n| surge and swab | UNKNOWN | `UNKNOWN` (UNKNOWN) | UNKNOWN |\n| drillstring buckling | UNKNOWN | `UNKNOWN` (UNKNOWN) | UNKNOWN |\n| cementing design | UNKNOWN | `UNKNOWN` (UNKNOWN) | UNKNOWN |\n| wellbore stability | UNKNOWN | `UNKNOWN` (UNKNOWN) | UNKNOWN |\n| full uncertainty-based anti-collision | UNKNOWN | `UNKNOWN` (UNKNOWN) | UNKNOWN |\n\n### 22 inherited future domains: concrete acceptance dependencies\n\n| Domain | Gap | Dependency | Acceptance evidence required |\n|---|---|---|---|\n| turbulent hydraulics | Regime-resolved losses missing | surveyed geometry, fluid properties and reference correlations | cover regimes and uncertainty against independent qualified benchmarks |\n| Power Law full-well and annular hydraulics | Full annular and well losses missing | flow path, rheology, fittings and pressure basis | validate pipe and annulus profiles over documented validity ranges |\n| Herschel-Bulkley rheology | Rheological characterization missing | measured fluid samples, temperatures and rheometer data | fit and verify model applicability and units with independent vectors |\n| hole cleaning | Screen is not a bed transport model | trajectory, ROP, flow, fluid and cuttings properties | validated transport model with uncertainty and field evidence |\n| cuttings transport | No complete cuttings transport workflow | particle distribution, annular geometry and rheology | compare depth/time profiles with independent and field observations |\n| uncertainty-based anti-collision | Geometric proximity only | survey uncertainty, covariance, datum and model selection | validated separation factors with appropriate uncertainty models |\n| advanced torque and drag | Soft-string screen only | trajectory, friction, string and load cases | independent torque/drag benchmark and uncertainty across cases |\n| surge/swab | No transient surge/swab model | motion, fluid, geometry and pressure windows | validated transient results and safe applicability limits |\n| casing design | No end-to-end casing design | loads, grades, temperatures, connections and architecture | independently verify design cases and engineer-approved reports |\n| tubular connection capacity | No connection qualification | manufacturer connection ratings and load combinations | validate against licensed manufacturer data and applicability |\n| cementing | No complete cement design | multi-annulus topology, slurry properties, placement and losses | independent volume/displacement checks plus reviewed placement workflow |\n| wellbore stability | No integrated stability workflow | geomechanics, stress, pore pressure and uncertainty | verified directional window and field evidence |\n| kick tolerance | No multiphase kick-tolerance workflow | pressure windows, influx and geometry | independent transient references and review |\n| MAASP | No complete MAASP workflow | shoe integrity, datum, fluid and pressure limits | traceable pressure calculations and independent review |\n| managed pressure drilling | No MPD operational design | equipment limits, control model and pressure window | vendor interoperability and qualified human-reviewed procedures |\n| drillstring design | No integrated component/load design | BHA, connections, fatigue and load cases | traceable component ratings and independently checked load envelopes |\n| casing-seat planning | No integrated seat selection | pore/fracture pressure, uncertainty and barriers | reviewable alternatives and independent engineering verification |\n| pressure management | Pressure terms incomplete | survey, fluid, formation and equipment ratings | verified depth profiles, declared limits and revision lineage |\n| well integrity | Barrier envelope is not verified integrity | barrier status, pressure tests and lifecycle data | evidence-backed barrier status and governed change management |\n| well economics | No integrated economic model | cost, time, risk and uncertainty inputs | transparent scenarios with independently checked arithmetic |\n| lifecycle performance | Lifecycle decisions incomplete | reliable cross-well operational and cost data | traceable outcomes and monitored decision quality |\n| advanced optimization | Optimization not qualified for operational decisions | validated objective models, constraints and uncertainty | independent benchmarking and human approval of recommendations |\n\n## Mission 28 — product workflow update (PARTIAL)\n\nSource-linked program refresh can rebind a current architecture/capacity run without replacing edited generated basis; a procedure linked to an outdated or stale program is blocked from export. Revision comparison and an incomplete program-activity-to-procedure starting step are available in the existing workspace. These are not a complete engineering or field-qualified workflow. [Mission 28 report](mission-reports/MISSION28-REPORT-EN.md).\n\n### Historical areas — current evidence and remaining work\n\nFirst functional implementation remains UNKNOWN, even where a path addition is traceable.\n\n| Historical area | Purpose | Current source/workflow evidence | Remaining work |\n|---|---|---|---|\n| DDR | Manage manual and imported daily drilling reports. | backend/src/drillai/api/routers/daily_reports.py; frontend/src/pages/wells/DailyReportsWorkspace.tsx | Complete program-to-actual linkage and independent OCR acceptance. |\n| NPT | Summarize recorded nonproductive time without inventing causes. | backend/src/drillai/drilling/npt.py; frontend/src/pages/wells/WellCockpit.tsx | Resolve source completeness and reviewed causation. |\n| OCR | Extract candidate report text and evidence from supported documents. | backend/src/drillai/ingestion/ocr.py; backend/src/drillai/ingestion/ocr_synthetic_quality.py | Repair unchanged deployed Persian quality gate and use authorized independent holdout. |\n| operations and chronology | Capture operational events and timeline. | backend/src/drillai/drilling/timeline.py; frontend/src/pages/wells/OperationsWorkspace.tsx | Complete reviewed source-linked actual-to-plan comparisons. |\n| survey and trajectory | Maintain planned/actual survey revisions and minimum-curvature calculations. | backend/src/drillai/api/routers/surveys.py; frontend/src/pages/wells/SurveysWorkspace.tsx | Full uncertainty, frame and end-to-end source assurance remain open. |\n| geometric proximity | Screen geometric path proximity without uncertainty. | backend/src/drillai/engines/proximity.py; frontend/src/pages/engineering/EngineeringWorkspace.tsx | Add uncertainty-aware collision assessment, reviewed survey selection and qualification. |\n| capacity hydraulics rheology ECD and cuttings screen | Provide limited nominal capacity and laminar screening. | backend/src/drillai/engines/fluids.py; frontend/src/pages/engineering/CirculationWorkspace.tsx | Complete full-well rheology, ECD and transport models with independent validation. |\n| well design and programs/procedures | Author scoped, revisioned design-linked programs and procedures. | backend/src/drillai/api/routers/engineering_products.py; frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx | Complete field-level rebind/conflict resolution, reviewed templates, controlled documents and whole-chain proof. |\n| AI advisor | Answer with scoped facts, calculations and citations. | backend/src/drillai/drilling/advisor.py; frontend/src/pages/engineering/AdvisorWorkspace.tsx | Prove grounded abstention and authorized independent holdout. |\n| RAG | Retrieve scoped evidence for grounded questions. | backend/src/drillai/rag/retriever.py | Measure independent retrieval and embedding quality under authorization. |\n| telemetry connectors and twin | Ingest telemetry and reconcile a limited twin. | backend/src/drillai/telemetry/service.py; backend/src/drillai/api/routers/twin.py | Demonstrate external vendor interop and source validation. |\n| reports | Produce structured well and operation reports. | backend/src/drillai/drilling/reporting.py; frontend/src/pages/engineering/ReportsWorkspace.tsx | Complete revision-accurate professional engineering deliverables. |\n| hole cleaning | Support bounded screening; transport model not complete. | backend/src/drillai/engines/fluids.py | Develop validated transport and bed model. |\n| surge and swab | Transient pressure effects. | UNKNOWN | Develop applicable transient model and validated workflow. |\n| drillstring buckling | Assess drillstring buckling. | UNKNOWN | Develop component/load model and independent benchmarks. |\n| cementing design | Plan cement placement and volumes. | UNKNOWN | Develop multi-annulus and displacement workflow with independent comparison. |\n| wellbore stability | Assess geomechanical stability. | UNKNOWN | Develop validated stress, pore pressure and uncertainty model. |\n| full uncertainty-based anti-collision | Assess survey uncertainty and separation. | backend/src/drillai/engines/proximity.py | Add validated uncertainty model and independent workflow. |\n\n## Mission 29 — historical program identity (PARTIAL)\n\nA procedure now displays the exact pinned program revision state separately from current link eligibility and an actionable reason. A newer draft does not change an approved historical revision into a missing record; superseded, corrupt, missing and cross-scope records are distinguished. A current controlled export still fails closed on ineligible links. The existing real two-well pilot covers explicit re-linking and scope rejection. This is not multi-annulus engineering, complete design or field qualification. See [Mission 29](mission-reports/MISSION29-REPORT-EN.md). The preceding 18-area historical table and all 22 domain gap/dependency/acceptance rows remain open; earliest-functional dates remain UNKNOWN.\n\n## Mission 30 — conflict protection (PARTIAL)\n\nSource refresh rejects a conflicting quantity rather than silently selecting a known master value; the client must reconcile it explicitly. The synthetic two-well pilot also selects the persisted run from history and checks its exact identity inside a named result region. Full field-level resolution and multi-annulus design remain open. [Report](mission-reports/MISSION30-REPORT-EN.md). The 18-area history, 22-domain dependency table and 16-engine index are retained without promotion.\n",
+  "fa_appendix": "\n## مأموریت ۲۷ — وابستگی معماری، وضعیت ناقص\n\nمعماری پیش‌نویس می‌تواند به مقاطع داده اصلی و اجرای ظرفیت اسمی و سپس به پیش‌نویس برنامه متصل شود. تغییر منبع، اعتبارسنجی و خروجی جاری را مسدود می‌کند. این زنجیره کامل، تأیید مهندسی یا اعتبارسنجی میدانی نیست. گزارش فارسی: [مأموریت ۲۷](mission-reports/MISSION27-REPORT-FA.md).\n\n### بازیابی تاریخی\n\nافزودن مسیر به تاریخچه به معنی نخستین پیاده‌سازی عملی نیست. وضعیت نخستین اجرای کاربردی و ممیزی کامل هر ۱۸ حوزه همچنان `UNKNOWN` است؛ جزئیات و مسیرهای منبع در [فهرست ساخت‌یافته](ENGINEERING_CAPABILITY_CATALOGUE.json) و جدول انگلیسی آمده است.\n\n### ۲۲ حوزه باقی‌مانده\n\nهمه ۲۲ حوزه موروثی در فهرست ساخت‌یافته با شکاف، وابستگی و معیار پذیرش جداگانه حفظ شده‌اند. هیچ‌کدام به استناد یک فرمول، کارت رابط یا آزمون نرم‌افزاری کامل یا تأیید میدانی تلقی نمی‌شود.\n\n## مأموریت ۲۸ — گردش کار محصول (ناقص)\n\nنسخه تازه برنامه می‌تواند به ساختار جاری و اجرای دقیق ظرفیت متصل شود و متن تولیدشده ویرایش‌شده را خودکار جایگزین نمی‌کند. رویه وابسته به برنامه قدیمی یا کهنه قابل خروجی نیست. مقایسه نسخه و افزودن فعالیت برنامه به شکل گام ناقص در محیط موجود فراهم است؛ این امکانات تأیید مهندسی یا گردش‌کار کامل نیستند. شرح ۱۸ حوزه، منابع و کار باقی‌مانده در JSON و جدول انگلیسی ثبت شده است؛ نخستین اجرای کاربردی همچنان `UNKNOWN` است. [گزارش فارسی](mission-reports/MISSION28-REPORT-FA.md).\n\n## مأموریت ۲۹ — هویت تاریخی برنامه (ناقص)\n\nوضعیت واقعی نسخه برنامه پیوندشده از صلاحیت جاری و دلیل عدم صلاحیت جدا شده است. نسخه جایگزین‌شده، خراب، ناموجود یا خارج از دامنه یکسان نیستند؛ پیوند نامعتبر همچنان مانع خروجی کنترل‌شده است. این تغییر، معماری چندحلقه‌ای یا طراحی مهندسی کامل و تأیید میدانی نیست. [گزارش مأموریت ۲۹](mission-reports/MISSION29-REPORT-FA.md). جدول ۱۸ حوزه تاریخی و تمام ۲۲ حوزه آینده حفظ شده‌اند و زمان نخستین عملکرد اثبات‌نشده `UNKNOWN` است.\n\n## مأموریت ۳۰ — حفاظت از تعارض (ناقص)\n\nبه‌روزرسانی منبع، مقدار دارای مشاهده‌های متعارض را با مقدار داده اصلی بی‌صدا جایگزین نمی‌کند و رفع صریح تعارض لازم است. آزمون مصنوعی دو چاه، اجرای ذخیره‌شده را در تاریخچه انتخاب و شناسه دقیق را در ناحیه نتیجه بررسی می‌کند. رفع کامل تعارض در سطح فیلد و مدل چندحلقه‌ای هنوز کامل نیستند. [گزارش فارسی](mission-reports/MISSION30-REPORT-FA.md). ۱۸ حوزه تاریخی، ۲۲ حوزه آینده و ۱۶ موتور بدون ارتقای وضعیت حفظ شده‌اند.\n",
+  "future_fields": {
+    "Herschel-Bulkley_rheology": {
+      "acceptance_criteria": "fit and verify model applicability and units with independent vectors",
+      "dependencies": "measured fluid samples, temperatures and rheometer data",
+      "mission27_gap": "Rheological characterization missing"
+    },
+    "MAASP": {
+      "acceptance_criteria": "traceable pressure calculations and independent review",
+      "dependencies": "shoe integrity, datum, fluid and pressure limits",
+      "mission27_gap": "No complete MAASP workflow"
+    },
+    "Power_Law_full-well_and_annular_hydraulics": {
+      "acceptance_criteria": "validate pipe and annulus profiles over documented validity ranges",
+      "dependencies": "flow path, rheology, fittings and pressure basis",
+      "mission27_gap": "Full annular and well losses missing"
+    },
+    "advanced_optimization": {
+      "acceptance_criteria": "independent benchmarking and human approval of recommendations",
+      "dependencies": "validated objective models, constraints and uncertainty",
+      "mission27_gap": "Optimization not qualified for operational decisions"
+    },
+    "advanced_torque_and_drag": {
+      "acceptance_criteria": "independent torque/drag benchmark and uncertainty across cases",
+      "dependencies": "trajectory, friction, string and load cases",
+      "mission27_gap": "Soft-string screen only"
+    },
+    "casing-seat_planning": {
+      "acceptance_criteria": "reviewable alternatives and independent engineering verification",
+      "dependencies": "pore/fracture pressure, uncertainty and barriers",
+      "mission27_gap": "No integrated seat selection"
+    },
+    "casing_design": {
+      "acceptance_criteria": "independently verify design cases and engineer-approved reports",
+      "dependencies": "loads, grades, temperatures, connections and architecture",
+      "mission27_gap": "No end-to-end casing design"
+    },
+    "cementing": {
+      "acceptance_criteria": "independent volume/displacement checks plus reviewed placement workflow",
+      "dependencies": "multi-annulus topology, slurry properties, placement and losses",
+      "mission27_gap": "No complete cement design"
+    },
+    "cuttings_transport": {
+      "acceptance_criteria": "compare depth/time profiles with independent and field observations",
+      "dependencies": "particle distribution, annular geometry and rheology",
+      "mission27_gap": "No complete cuttings transport workflow"
+    },
+    "drillstring_design": {
+      "acceptance_criteria": "traceable component ratings and independently checked load envelopes",
+      "dependencies": "BHA, connections, fatigue and load cases",
+      "mission27_gap": "No integrated component/load design"
+    },
+    "hole_cleaning": {
+      "acceptance_criteria": "validated transport model with uncertainty and field evidence",
+      "dependencies": "trajectory, ROP, flow, fluid and cuttings properties",
+      "mission27_gap": "Screen is not a bed transport model"
+    },
+    "kick_tolerance": {
+      "acceptance_criteria": "independent transient references and review",
+      "dependencies": "pressure windows, influx and geometry",
+      "mission27_gap": "No multiphase kick-tolerance workflow"
+    },
+    "lifecycle_performance": {
+      "acceptance_criteria": "traceable outcomes and monitored decision quality",
+      "dependencies": "reliable cross-well operational and cost data",
+      "mission27_gap": "Lifecycle decisions incomplete"
+    },
+    "managed_pressure_drilling": {
+      "acceptance_criteria": "vendor interoperability and qualified human-reviewed procedures",
+      "dependencies": "equipment limits, control model and pressure window",
+      "mission27_gap": "No MPD operational design"
+    },
+    "pressure_management": {
+      "acceptance_criteria": "verified depth profiles, declared limits and revision lineage",
+      "dependencies": "survey, fluid, formation and equipment ratings",
+      "mission27_gap": "Pressure terms incomplete"
+    },
+    "surge/swab": {
+      "acceptance_criteria": "validated transient results and safe applicability limits",
+      "dependencies": "motion, fluid, geometry and pressure windows",
+      "mission27_gap": "No transient surge/swab model"
+    },
+    "tubular_connection_capacity": {
+      "acceptance_criteria": "validate against licensed manufacturer data and applicability",
+      "dependencies": "manufacturer connection ratings and load combinations",
+      "mission27_gap": "No connection qualification"
+    },
+    "turbulent_hydraulics": {
+      "acceptance_criteria": "cover regimes and uncertainty against independent qualified benchmarks",
+      "dependencies": "surveyed geometry, fluid properties and reference correlations",
+      "mission27_gap": "Regime-resolved losses missing"
+    },
+    "uncertainty-based_anti-collision": {
+      "acceptance_criteria": "validated separation factors with appropriate uncertainty models",
+      "dependencies": "survey uncertainty, covariance, datum and model selection",
+      "mission27_gap": "Geometric proximity only"
+    },
+    "well_economics": {
+      "acceptance_criteria": "transparent scenarios with independently checked arithmetic",
+      "dependencies": "cost, time, risk and uncertainty inputs",
+      "mission27_gap": "No integrated economic model"
+    },
+    "well_integrity": {
+      "acceptance_criteria": "evidence-backed barrier status and governed change management",
+      "dependencies": "barrier status, pressure tests and lifecycle data",
+      "mission27_gap": "Barrier envelope is not verified integrity"
+    },
+    "wellbore_stability": {
+      "acceptance_criteria": "verified directional window and field evidence",
+      "dependencies": "geomechanics, stress, pore pressure and uncertainty",
+      "mission27_gap": "No integrated stability workflow"
+    }
+  },
+  "historical_areas": [
+    {
+      "area": "DDR",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "699a551b6fd9ce7fa098012ed8e4f4b656f5fb3f\t2026-11-01\tfeat(reports): add manual daily report lifecycle API",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/api/routers/daily_reports.py; frontend/src/pages/wells/DailyReportsWorkspace.tsx",
+      "mission28_purpose": "Manage manual and imported daily drilling reports.",
+      "mission28_remaining": "Complete program-to-actual linkage and independent OCR acceptance.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/daily_reports.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "NPT",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/drilling/npt.py; frontend/src/pages/wells/WellCockpit.tsx",
+      "mission28_purpose": "Summarize recorded nonproductive time without inventing causes.",
+      "mission28_remaining": "Resolve source completeness and reviewed causation.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/npt.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "OCR",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "aa64c161bf79d31f93a054773a184e2d687bb9d8\t2026-11-01\tfeat(cp59-cp75): close verified lifecycle and export gaps",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/ingestion/ocr.py; backend/src/drillai/ingestion/ocr_synthetic_quality.py",
+      "mission28_purpose": "Extract candidate report text and evidence from supported documents.",
+      "mission28_remaining": "Repair unchanged deployed Persian quality gate and use authorized independent holdout.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/ingestion/ocr.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "operations and chronology",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/drilling/timeline.py; frontend/src/pages/wells/OperationsWorkspace.tsx",
+      "mission28_purpose": "Capture operational events and timeline.",
+      "mission28_remaining": "Complete reviewed source-linked actual-to-plan comparisons.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/timeline.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "survey and trajectory",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "160bcc0b10d1cfbf139c79038cf3a0034f44ce64\t2026-11-07\tfeat(surveys): add reviewed trajectory revision workflow",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/api/routers/surveys.py; frontend/src/pages/wells/SurveysWorkspace.tsx",
+      "mission28_purpose": "Maintain planned/actual survey revisions and minimum-curvature calculations.",
+      "mission28_remaining": "Full uncertainty, frame and end-to-end source assurance remain open.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/surveys.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "geometric proximity",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "2be1f7bffab0fbca0a49f9b9a08c5efceea51814\t2026-11-22\tAdvance circulation and geometric proximity with explicit evidence limits",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/engines/proximity.py; frontend/src/pages/engineering/EngineeringWorkspace.tsx",
+      "mission28_purpose": "Screen geometric path proximity without uncertainty.",
+      "mission28_remaining": "Add uncertainty-aware collision assessment, reviewed survey selection and qualification.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/engines/proximity.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "capacity hydraulics rheology ECD and cuttings screen",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "aa7ff9d236082db93342d3f0e892430778126a11\t2026-09-26\tfeat: establish drilling AI platform foundation",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/engines/fluids.py; frontend/src/pages/engineering/CirculationWorkspace.tsx",
+      "mission28_purpose": "Provide limited nominal capacity and laminar screening.",
+      "mission28_remaining": "Complete full-well rheology, ECD and transport models with independent validation.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/engines/fluids.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "well design and programs/procedures",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": true,
+      "earliest_added_path_commit": "d7526a1120e28d3255dfdb702e14e89e4b2b42f7\t2026-11-18\tfeat: add governed engineering products and OCR evidence",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/api/routers/engineering_products.py; frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx",
+      "mission28_purpose": "Author scoped, revisioned design-linked programs and procedures.",
+      "mission28_remaining": "Complete field-level rebind/conflict resolution, reviewed templates, controlled documents and whole-chain proof.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/engineering/products.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "AI advisor",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/drilling/advisor.py; frontend/src/pages/engineering/AdvisorWorkspace.tsx",
+      "mission28_purpose": "Answer with scoped facts, calculations and citations.",
+      "mission28_remaining": "Prove grounded abstention and authorized independent holdout.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/advisor.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "RAG",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "aa7ff9d236082db93342d3f0e892430778126a11\t2026-09-26\tfeat: establish drilling AI platform foundation",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/rag/retriever.py",
+      "mission28_purpose": "Retrieve scoped evidence for grounded questions.",
+      "mission28_remaining": "Measure independent retrieval and embedding quality under authorization.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/rag/retriever.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "telemetry connectors and twin",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "978df6133788a887b3841ed1978114e6e7a8f0de\t2026-10-06\tCP9 checkpoint B part 1: telemetry ingestion, windows, latest values and their tests",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/telemetry/service.py; backend/src/drillai/api/routers/twin.py",
+      "mission28_purpose": "Ingest telemetry and reconcile a limited twin.",
+      "mission28_remaining": "Demonstrate external vendor interop and source validation.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/telemetry/service.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "reports",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": "b9810172979d076a247c680df63646de272d8501\t2026-09-27\tfeat(backend): drilling intelligence domain with NPT, timeline and reporting APIs",
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/drilling/reporting.py; frontend/src/pages/engineering/ReportsWorkspace.tsx",
+      "mission28_purpose": "Produce structured well and operation reports.",
+      "mission28_remaining": "Complete revision-accurate professional engineering deliverables.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": true,
+      "representative_source": "backend/src/drillai/drilling/reporting.py",
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "hole cleaning",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/engines/fluids.py",
+      "mission28_purpose": "Support bounded screening; transport model not complete.",
+      "mission28_remaining": "Develop validated transport and bed model.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "surge and swab",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "UNKNOWN",
+      "mission28_purpose": "Transient pressure effects.",
+      "mission28_remaining": "Develop applicable transient model and validated workflow.",
+      "mission28_workflow_status": "UNKNOWN",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "drillstring buckling",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "UNKNOWN",
+      "mission28_purpose": "Assess drillstring buckling.",
+      "mission28_remaining": "Develop component/load model and independent benchmarks.",
+      "mission28_workflow_status": "UNKNOWN",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "cementing design",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "UNKNOWN",
+      "mission28_purpose": "Plan cement placement and volumes.",
+      "mission28_remaining": "Develop multi-annulus and displacement workflow with independent comparison.",
+      "mission28_workflow_status": "UNKNOWN",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "wellbore stability",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "UNKNOWN",
+      "mission28_purpose": "Assess geomechanical stability.",
+      "mission28_remaining": "Develop validated stress, pore pressure and uncertainty model.",
+      "mission28_workflow_status": "UNKNOWN",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    },
+    {
+      "area": "full uncertainty-based anti-collision",
+      "caveat": "Path addition or rename tracking does not establish first functional service, API, UI, persistence or validation.",
+      "commit_reachable": false,
+      "earliest_added_path_commit": null,
+      "first_functional_commit": "UNKNOWN",
+      "mission27_note": "Path existence and reachable path-addition commit only; first functional version and complete source-to-report behavior remain UNKNOWN.",
+      "mission28_current_workflow_evidence": "backend/src/drillai/engines/proximity.py",
+      "mission28_purpose": "Assess survey uncertainty and separation.",
+      "mission28_remaining": "Add validated uncertainty model and independent workflow.",
+      "mission28_workflow_status": "PARTIAL",
+      "path_exists_now": false,
+      "representative_source": null,
+      "source_to_report_audit": "UNKNOWN",
+      "status": "UNKNOWN"
+    }
+  ],
+  "mission28_note": "PARTIAL: program refresh/rebinding and stale procedure checks improved; complete engineering workflow and independent/field qualification remain NOT_ACCEPTED.",
+  "mission29_note": "PARTIAL / NOT_ACCEPTED: historical program revision identity is distinct from present eligibility; multi-annulus and multidisciplinary integrated design remain incomplete.",
+  "note": "Workflow status PARTIAL, not engineering, independent, field, vendor, customer, deployment or regulatory qualification.",
+  "mission30_note": "PARTIAL / NOT_ACCEPTED: source refresh now rejects replacement of submitted conflicting quantities with known master values; complete field-level reconciliation, physical multi-annulus and deployed OCR acceptance remain open."
+}

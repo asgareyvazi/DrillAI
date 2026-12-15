@@ -1,0 +1,19 @@
+
+> drillai-frontend@0.1.0 e2e:cp150
+> node scripts/run-e2e.mjs --config=playwright.cp150.config.ts
+
+[WebServer] {"ts": "2026-12-05T06:42:11.150609+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 16, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer]
+[WebServer]   VITE v6.4.5  ready in 346 ms
+[WebServer]
+[WebServer]   ➜  Local:   http://127.0.0.1:5199/
+
+Running 1 test using 1 worker
+
+[WebServer] {"ts": "2026-12-05T06:42:25.919608+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "daily report 'ddr_01M92F13BAXJ94AKBJVEREAMHT' not found", "request_id": "req_01M92F13ZQBB9NPAWSDRNDK3CZ", "http_path": "/api/v1/wells/wel_01M92F0FR4JW3S5A167591GG0Y/daily-reports/ddr_01M92F13BAXJ94AKBJVEREAMHT", "http_method": "GET", "code": "platform.not_found", "path": "/api/v1/wells/wel_01M92F0FR4JW3S5A167591GG0Y/daily-reports/ddr_01M92F13BAXJ94AKBJVEREAMHT"}
+[WebServer] {"ts": "2026-12-05T06:43:13.337307+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program's scope does not cover the procedure scope", "request_id": "req_01M92F2J936ZYSMGPDR9DXAWSZ", "http_path": "/api/v1/wells/wel_01M92F0FR4JW3S5A167591GG0Y/engineering-products", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M92F0FR4JW3S5A167591GG0Y/engineering-products"}
+[WebServer] {"ts": "2026-12-05T06:43:23.961871+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a controlled procedure can link only to an approved drilling-program revision", "request_id": "req_01M92F2WNGM66VQY6XWGD104ES", "http_path": "/api/v1/engineering-products/art_01M92F1NJSFMZDD9E81N4WXX0C/versions", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M92F1NJSFMZDD9E81N4WXX0C/versions"}
+[WebServer] {"ts": "2026-12-05T06:43:32.898703+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program is no longer current and approved, or its source basis is stale; export is blocked", "request_id": "req_01M92F35CHBXHCSHTFB877D43B", "http_path": "/api/v1/engineering-products/art_01M92F1NJSFMZDD9E81N4WXX0C/versions/artv_01M92F1NJWZ1W3F5JKHVKNJN7Z/exports/json", "http_method": "GET", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M92F1NJSFMZDD9E81N4WXX0C/versions/artv_01M92F1NJWZ1W3F5JKHVKNJN7Z/exports/json"}
+  ✓  1 [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells (1.8m)
+
+  1 passed (2.1m)

@@ -1,0 +1,109 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_well_design_program_links_sections_and_trajectory_and_refreshes_safely __
+
+client = <httpx.AsyncClient object at 0x7f0dd2c82a50>
+
+    async def test_well_design_program_links_sections_and_trajectory_and_refreshes_safely(client):
+        import copy
+
+        project, well, bore, section = await _create_well(client, name="Synthetic design integration")
+        update = await client.patch(f"/api/v1/wellbores/{bore}/sections/{section}", headers=headers("well_manager"),
+            json={"hole_diameter_si": 0.216, "planned_top_md_si": 0.0, "planned_bottom_md_si": 1000.0,
+                  "casing_od_si": 0.178, "casing_shoe_md_si": 980.0, "casing_grade": "Synthetic grade",
+                  "pore_pressure_gradient_si": 9500.0, "pressure_source": "Synthetic declared estimate"})
+        assert update.status_code == 200, update.text
+        lower = await client.post(f"/api/v1/wellbores/{bore}/sections", headers=headers("well_manager"),
+            json={"sequence": 2, "name": "Lower planned section", "hole_diameter_si": 0.156,
+                  "planned_top_md_si": 1000.0, "planned_bottom_md_si": 2000.0})
+        assert lower.status_code == 201, lower.text
+        survey_body = {"wellbore_id": bore, "name": "Synthetic planned path", "kind": "plan",
+            "expected_current_version": 0, "reason": "Synthetic plan", "datum": "rkb",
+            "stations": [{"md_value": md, "md_unit": "m", "inclination_value": 0, "azimuth_value": 0,
+                          "azimuth_reference": "true", "azimuth_reference_id": "synthetic-true", "source": "plan"}
+                         for md in (0, 100)]}
+        survey = await client.post(f"/api/v1/wells/{well}/surveys", headers=headers("engineer"), json=survey_body)
+        assert survey.status_code == 201, survey.text
+        trajectory = survey.json()["trajectory"]
+        body = {"title": "Synthetic source-linked design", "project_id": project, "wellbore_id": bore,
+                "trajectory_id": trajectory["id"]}
+        path = f"/api/v1/wells/{well}/engineering-products/generate-well-design-draft"
+        h = headers("engineer", **{"Idempotency-Key": "well-design-generated"})
+        result = await client.post(path, headers=h, json=body)
+        assert result.status_code == 201, result.text
+        assert (await client.post(path, headers=h, json=body)).json() == result.json()
+        artifact, version = result.json()["artifact"], result.json()["version"]
+        assert [x["section_id"] for x in version["payload"]["sections"]] == [section, lower.json()["id"]]
+        assert version["payload"]["sections"][0]["hole_diameter"]["source_kind"] == "well_section"
+        detail = version["payload"]["design_snapshot"]["section_details"][0]
+        assert detail["casing_od_si"] == 0.178 and detail["pore_pressure_gradient_si"] == 9500.0
+        basis = next(x for x in version["payload"]["design_basis"] if x["topic"] == f"well_section_design:{section}")
+        assert "casing OD: 0.178 m" in basis["statement"] and "pore-pressure gradient: 9500.0 Pa/m" in basis["statement"]
+        assert trajectory["engine_run_id"] in version["engine_run_ids"]
+        version_path = f"/api/v1/engineering-products/{artifact['id']}/versions/{version['id']}"
+        stripped = copy.deepcopy(version["payload"])
+        stripped["design_snapshot"] = None
+        for section_row in stripped["sections"]:
+            for key in ("hole_diameter", "planned_md_from", "planned_md_to", "mud_density_min", "mud_density_max"):
+                value = section_row.get(key)
+                if isinstance(value, dict) and value.get("source_kind") == "well_section":
+                    value["source_kind"] = "operator_entered"
+                    value["source_ref"] = None
+        rejected = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+            json={"expected_current_version": 1, "payload": stripped, "change_reason": "Attempt to discard provenance"})
+        assert rejected.status_code in (409, 422), rejected.text
+        assert (await client.get(version_path, headers=headers("engineer"))).json()["well_design_current"] is True
+        validation = await client.post(version_path + "/validate", headers=headers("engineer"))
+        assert validation.status_code == 200, validation.text
+        assert any(x["code"] == "program_objectives_missing" for x in validation.json()["validation"]["findings"])
+        assert any(x["code"] == "well_design_evidence_incomplete" for x in validation.json()["validation"]["findings"])
+        assert not any(x["code"] == "well_design_snapshot_stale" for x in validation.json()["validation"]["findings"])
+        changed = await client.patch(f"/api/v1/wellbores/{bore}/sections/{section}", headers=headers("well_manager"),
+                                     json={"hole_diameter_si": 0.22})
+        assert changed.status_code == 200, changed.text
+        assert (await client.get(version_path, headers=headers("engineer"))).json()["well_design_current"] is False
+        stale = await client.post(version_path + "/validate", headers=headers("engineer"))
+        assert stale.status_code == 200, stale.text
+        assert any(x["code"] == "well_design_snapshot_stale" for x in stale.json()["validation"]["findings"])
+        assert (await client.get(version_path + "/exports/json", headers=headers("engineer"))).status_code == 409
+        survey_revision = {**survey_body, "expected_current_version": 1, "base_trajectory_id": trajectory["id"],
+                           "reason": "Synthetic revision", "stations": copy.deepcopy(survey_body["stations"])}
+        survey_revision["stations"][1]["md_value"] = 101
+        next_survey = await client.post(f"/api/v1/wells/{well}/surveys", headers=headers("engineer"), json=survey_revision)
+        assert next_survey.status_code == 201, next_survey.text
+
+        def editable(value):
+            if isinstance(value, list):
+                return [editable(item) for item in value]
+            if isinstance(value, dict):
+                return {key: editable(item) for key, item in value.items()
+                        if key not in {"value_si", "canonical_unit", "entered_by", "entered_at"}}
+            return value
+
+        revised_payload = editable(version["payload"])
+        # Retain incompatible observations: a refresh must not silently select master data.
+        conflicted_payload = copy.deepcopy(revised_payload)
+        conflicted_payload["sections"][0]["hole_diameter"] = {
+            "state": "conflicting", "dimension": "length", "reason": "Synthetic conflicting sources",
+            "observations": [
+                {"value": 0.216, "unit": "m", "source_kind": "operator_entered"},
+                {"value": 0.217, "unit": "m", "source_kind": "operator_entered"},
+            ],
+        }
+        conflict = await client.post(f"/api/v1/engineering-products/{artifact['id']}/versions", headers=headers("engineer"),
+            json={"expected_current_version": 1, "change_reason": "Refresh conflicting source", "payload": conflicted_payload,
+                  "refresh_well_design": True})
+>       assert conflict.status_code == 409, conflict.text
+E       AssertionError: {"artifact":{"id":"art_01M92P9PAY9PH8G0N1ZVRRCE6E","org_id":"org_01M92P9NT948BCTPMPZRJ5XVTQ","kind":"program","title":"Synthetic source-linked design","code":null,"status":"draft","current_version":2,"owner":"usr_dev_engineer","project_id":"prj_01M92P9NTDG969WFNCVHJN6CYX","well_id":"wel_01M92P9NTZEHGT3G7960RA0DX5","wellbore_id":"wlb_01M92P9NVHTAYETVT0DPWYR7RP","section_id":null,"operation_id":null,"domain_pack":"drilling_engineering","created_at":"2026-12-05T08:49:26.878865+00:00","updated_at":"2026-12-05T08:49:27.213068+00:00"},"version":{"id":"artv_01M92P9PNQGK9MZRW33XMG007H","artifact_id":"art_01M92P9PAY9PH8G0N1ZVRRCE6E","version":2,"state":"draft","schema_key":"drilling_program","schema_version":1,"payload":{"purpose":"","design_snapshot":{"wellbore_id":"wlb_01M92P9NVHTAYETVT0DPWYR7RP","section_ids":["sec_01M92P9NW05DJD11SEWPVM5KBV","sec_01M92P9NWS0WPECY40PYWEJW3C"],"section_details":[{"id":"sec_01M92P9NW05DJD11SEWPVM5KBV","sequence":1,"name":"Synthetic section","hole_diameter_si":0.22,"planned_top_md_si":0.0,"planned_bottom_md_si":1000.0,"mud_weight_min_si":null,"mud_weight_max_si":null,"casing_od_si":0.178,"casing_top_md_si":null,"casing_shoe_md_si":980.0,"casing_weight_si":null,"casing_grade":"Synthetic grade","casing_connection":null,"cement_planned_top_md_si":null,"pore_pressure_gradient_si":9500.0,"fracture_gradient_si":null,"pressure_source":"Synthetic declared estimate"},{"id":"sec_01M92P9NWS0WPECY40PYWEJW3C","sequence":2,"name":"Lower planned section","hole_diameter_si":0.156,"planned_top_md_si":1000.0,"planned_bottom_md_si":2000.0,"mud_weight_min_si":null,"mud_weight_max_si":null,"casing_od_si":null,"casing_top_md_si":null,"casing_shoe_md_si":null,"casing_weight_si":null,"casing_grade":null,"casing_connection":null,"cement_planned_top_md_si":null,"pore_pressure_gradient_si":null,"fracture_gradient_si":null,"pressure_source":null}],"source_hash":"0e6d0da95395e2a1d1be4ebdfa33085fc66c49f372a48785955ada54db7ac361","trajectory_id":"trj_01M92P9PF1XE67VMTFE85SX3V4","trajectory_engine_run_id":"eng_01M92P9PF7FAG6M9GACDRSAF24"},"architecture_snapshot":null,"objectives":[],"design_basis":[{"topic":"declared_well_design_basis","statement":"Section geometry and mud-density bounds are copied from the identified well-section master data; they are not verified field measurements.","basis":"assumption","reason":"Declared master data require independent engineering review and source verification.","source_references":[]},{"topic":"well_design_geology","statement":"geology basis has not been supplied.","basis":"unknown","reason":"A source-linked engineering basis must be supplied and independently reviewed.","source_references":[]},{"topic":"well_design_pressure_window","statement":"pressure window basis has not been supplied.","basis":"unknown","reason":"A source-linked engineering basis must be supplied and independently reviewed.","source_references":[]},{"topic":"well_design_casing","statement":"casing basis has not been supplied.","basis":"unknown","reason":"A source-linked engineering basis must be supplied and independently reviewed.","source_references":[]},{"topic":"well_design_bha","statement":"bha basis has not been supplied.","basis":"unknown","reason":"A source-linked engineering basis must be supplied and independently reviewed.","source_references":[]},{"topic":"well_design_mud","statement":"mud basis has not been supplied.","basis":"unknown","reason":"A source-linked engineering basis must be supplied and independently reviewed.","source_references":[]},{"topic":"well_design_hydraulics","statement":"hydraulics basis has not been supplied.","basis":"unknown","reason":"A source-linked engineering basis must be supplied and independently reviewed.","source_references":[]},{"topic":"well_design_cementing","statement":"cementing basis has not been supplied.","basis":"unknown","reason":"A source-linked engineering basis must be supplied and independently reviewed.","source_references":[]},{"topic":"well_design_well_control","statement":"well control basis has not been supplied.","basis":"unknown","reason":"A source-linked engineering basis must be supplied and independently reviewed.","source_references":[]},{"topic":"planned_trajectory_snapshot","statement":"Planned trajectory Synthetic planned path, revision 2: MD 101 m, TVD 101 m in datum rkb; azimuth frame true (synthetic-true).","basis":"reported","reason":null,"source_references":[{"kind":"engine_run","id":"eng_01M92P9PF7FAG6M9GACDRSAF24"}]},{"topic":"well_section_design:sec_01M92P9NW05DJD11SEWPVM5KBV","statement":"casing OD: 0.178 m; casing shoe MD: 980.0 m; casing grade: Synthetic grade; pore-pressure gradient: 9500.0 Pa/m; pressure source: Synthetic declared estimate","basis":"assumption","reason":"Values are copied from section master data and have not been independently verified or used for a casing, cementing or pressure-window calculation.","source_references":[]},{"topic":"well_section_design:sec_01M92P9NWS0WPECY40PYWEJW3C","statement":"No casing, cement top or pressure-gradient details declared for this section.","basis":"assumption","reason":"Values are copied from section master data and have not been independently verified or used for a casing, cementing or pressure-window calculation.","source_references":[]}],"sections":[{"sequence":1,"name":"Synthetic section","section_id":"sec_01M92P9NW05DJD11SEWPVM5KBV","hole_diameter":{"state":"known","dimension":"length","value":0.22,"unit":"m","source_kind":"well_section","source_ref":"sec_01M92P9NW05DJD11SEWPVM5KBV","reason":null,"observations":[],"value_si":0.22,"canonical_unit":"m","entered_by":null,"entered_at":null},"planned_md_from":{"state":"known","dimension":"length","value":0.0,"unit":"m","source_kind":"well_section","source_ref":"sec_01M92P9NW05DJD11SEWPVM5KBV","reason":null,"observations":[],"value_si":0.0,"canonical_unit":"m","entered_by":null,"entered_at":null},"planned_md_to":{"state":"known","dimension":"length","value":1000.0,"unit":"m","source_kind":"well_section","source_ref":"sec_01M92P9NW05DJD11SEWPVM5KBV","reason":null,"observations":[],"value_si":1000.0,"canonical_unit":"m","entered_by":null,"entered_at":null},"mud_density_min":null,"mud_density_max":null,"operating_parameters":[],"planned_operations":[],"source_references":[]},{"sequence":2,"name":"Lower planned section","section_id":"sec_01M92P9NWS0WPECY40PYWEJW3C","hole_diameter":{"state":"known","dimension":"length","value":0.156,"unit":"m","source_kind":"well_section","source_ref":"sec_01M92P9NWS0WPECY40PYWEJW3C","reason":null,"observations":[],"value_si":0.156,"canonical_unit":"m","entered_by":null,"entered_at":null},"planned_md_from":{"state":"known","dimension":"length","value":1000.0,"unit":"m","source_kind":"well_section","source_ref":"sec_01M92P9NWS0WPECY40PYWEJW3C","reason":null,"observations":[],"value_si":1000.0,"canonical_unit":"m","entered_by":null,"entered_at":null},"planned_md_to":{"state":"known","dimension":"length","value":2000.0,"unit":"m","source_kind":"well_section","source_ref":"sec_01M92P9NWS0WPECY40PYWEJW3C","reason":null,"observations":[],"value_si":2000.0,"canonical_unit":"m","entered_by":null,"entered_at":null},"mud_density_min":null,"mud_density_max":null,"operating_parameters":[],"planned_operations":[],"source_references":[]}],"risks":[],"assumptions":[]},"authored_by":"usr_dev_engineer","authored_at":"2026-12-05T08:49:27.213068+00:00","reviewed_by":null,"reviewed_at":null,"approved_by":null,"approved_at":null,"approval_request_id":null,"change_reason":"Refresh conflicting source","supersedes_version_id":"artv_01M92P9PB0R8AEHGNEAXYK61K2","content_hash":"2bfb1e064f2f344e1de395c856d3a117266e0d54b802b38e495f3fc8e5beff41","validation_summary":{"source_lineage":[{"kind":"engine_run","id":"eng_01M92P9PF7FAG6M9GACDRSAF24","engine_key":"trajectory.minimum_curvature","engine_version":"1.3.0","outputs_hash":"905afe659185a1cb9c0466ef55554fcd18c440f6dd23b5af8df70c4acf510e81","record_fingerprint":"054513e3dcf302df17fc9a697b70740980ea7bce2d2dbb0495fcb16c615b6fc1","scope":{"project_id":"prj_01M92P9NTDG969WFNCVHJN6CYX","well_id":"wel_01M92P9NTZEHGT3G7960RA0DX5","wellbore_id":"wlb_01M92P9NVHTAYETVT0DPWYR7RP","section_id":null,"operation_id":null}}],"linked_program":null,"validation":null},"engine_run_ids":["eng_01M92P9PF7FAG6M9GACDRSAF24"],"created_at":"2026-12-05T08:49:27.223986+00:00"}}
+E       assert 201 == 409
+E        +  where 201 = <Response [201 Created]>.status_code
+
+backend/tests/api/test_engineering_products_api.py:1430: AssertionError
+----------------------------- Captured stdout call -----------------------------
+{"ts": "2026-12-05T08:49:26.903424+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "product payload does not match its versioned schema", "request_id": "req_01M92P9PBFEADKXTJVVMDCZZWP", "http_path": "/api/v1/engineering-products/art_01M92P9PAY9PH8G0N1ZVRRCE6E/versions", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/engineering-products/art_01M92P9PAY9PH8G0N1ZVRRCE6E/versions"}
+{"ts": "2026-12-05T08:49:27.001789+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a linked capacity or well-design basis is stale or incomplete; reconcile it before export", "request_id": "req_01M92P9PEBGF2M09P7CB6BT7V8", "http_path": "/api/v1/engineering-products/art_01M92P9PAY9PH8G0N1ZVRRCE6E/versions/artv_01M92P9PB0R8AEHGNEAXYK61K2/exports/json", "http_method": "GET", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M92P9PAY9PH8G0N1ZVRRCE6E/versions/artv_01M92P9PB0R8AEHGNEAXYK61K2/exports/json"}
+------------------------------ Captured log call -------------------------------
+INFO     drillai.api.app:app.py:377 request rejected
+INFO     drillai.api.app:app.py:377 request rejected
+=========================== short test summary info ============================
+FAILED backend/tests/api/test_engineering_products_api.py::test_well_design_program_links_sections_and_trajectory_and_refreshes_safely

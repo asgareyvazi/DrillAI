@@ -1,0 +1,59 @@
+
+> drillai-frontend@0.1.0 e2e:cp150
+> node scripts/run-e2e.mjs --config=playwright.cp150.config.ts
+
+[WebServer] {"ts": "2026-12-05T08:52:12.622943+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 16, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer]
+[WebServer]   VITE v6.4.5  ready in 168 ms
+[WebServer]
+[WebServer]   ➜  Local:   http://127.0.0.1:5199/
+
+Running 1 test using 1 worker
+
+[WebServer] {"ts": "2026-12-05T08:52:25.375017+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "daily report 'ddr_01M92PF43W6PMHMPTFEXW0W27A' not found", "request_id": "req_01M92PF4MRPTGCFJPKAQ55SYTA", "http_path": "/api/v1/wells/wel_01M92PEN353BRVDA5AGYXPRZNT/daily-reports/ddr_01M92PF43W6PMHMPTFEXW0W27A", "http_method": "GET", "code": "platform.not_found", "path": "/api/v1/wells/wel_01M92PEN353BRVDA5AGYXPRZNT/daily-reports/ddr_01M92PF43W6PMHMPTFEXW0W27A"}
+[WebServer] {"ts": "2026-12-05T08:53:07.803594+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program's scope does not cover the procedure scope", "request_id": "req_01M92PGE2CQC2KD2MMDZN8SWR9", "http_path": "/api/v1/wells/wel_01M92PEN353BRVDA5AGYXPRZNT/engineering-products", "http_method": "POST", "code": "platform.validation_failed", "path": "/api/v1/wells/wel_01M92PEN353BRVDA5AGYXPRZNT/engineering-products"}
+[WebServer] {"ts": "2026-12-05T08:53:15.450225+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "a controlled procedure can link only to an approved drilling-program revision", "request_id": "req_01M92PGNHD3MME81XQERK72MBP", "http_path": "/api/v1/engineering-products/art_01M92PFNRFDEKE4REJ7VENRSJ8/versions", "http_method": "POST", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M92PFNRFDEKE4REJ7VENRSJ8/versions"}
+[WebServer] {"ts": "2026-12-05T08:53:26.285249+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "the linked program is no longer current and approved, or its source basis is stale; export is blocked", "request_id": "req_01M92PH01YAFH0FB4QA96AAGDR", "http_path": "/api/v1/engineering-products/art_01M92PFNRFDEKE4REJ7VENRSJ8/versions/artv_01M92PFNRN5725AFQNF1A98NTW/exports/json", "http_method": "GET", "code": "platform.conflict", "path": "/api/v1/engineering-products/art_01M92PFNRFDEKE4REJ7VENRSJ8/versions/artv_01M92PFNRN5725AFQNF1A98NTW/exports/json"}
+  ✘  1 [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells (1.6m)
+
+
+  1) [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('eng_01M92PHKJEDC0VFJPH6BD5M1TT')
+    Expected: visible
+    Error: strict mode violation: getByText('eng_01M92PHKJEDC0VFJPH6BD5M1TT') resolved to 2 elements:
+        1) <option value="eng_01M92PHKJEDC0VFJPH6BD5M1TT">2026-12-05T08:53:46.197302+00:00 · eng_01M92PHKJE…</option> aka getByLabel('Run historySelect a run2026-')
+        2) <p dir="ltr">eng_01M92PHKJEDC0VFJPH6BD5M1TT · wellbore.capacit…</p> aka getByText('eng_01M92PHKJEDC0VFJPH6BD5M1TT · wellbore.capacity v1.5.0')
+
+    Call log:
+      - Expect "toBeVisible" getByText('eng_01M92PHKJEDC0VFJPH6BD5M1TT') with timeout 15000ms
+      - waiting for getByText('eng_01M92PHKJEDC0VFJPH6BD5M1TT')
+
+
+      1282 |       expect(body.result.string_buoyed_weight_si).toBeCloseTo((20 * 200 - 1000 * displacement) * 9.80665, 6)
+      1283 |       await expect(page.getByLabel('Run history').locator('option').filter({ hasText: body.engine_run_id })).toHaveCount(1)
+    > 1284 |       await expect(page.getByText(body.engine_run_id, { exact: false })).toBeVisible()
+           |                                                                          ^
+      1285 |       await expect(page.getByRole('table', { name: 'Capacity by depth interval' })).toContainText('casing/drillpipe')
+      1286 |       // Persist the same scoped geometry as a draft revision, then use its source-linked run.
+      1287 |       await page.getByLabel('New draft title').fill('Synthetic linked architecture')
+        at /tmp/drillai-m30.KC2yhU/clone/frontend/e2e/cp150-two-well-pilot.spec.ts:1284:74
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261205085206081-0177b08f-4b44-4712-bab0-114e347dd866/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .e2e-cp150-results-20261205085206081-0177b08f-4b44-4712-bab0-114e347dd866/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261205085206081-0177b08f-4b44-4712-bab0-114e347dd866/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/trace.zip
+    Usage:
+
+        npx playwright show-trace .e2e-cp150-results-20261205085206081-0177b08f-4b44-4712-bab0-114e347dd866/cp150-two-well-pilot-creat-cb26d-procedures-across-two-wells-chromium-cp150/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-cp150] › e2e/cp150-two-well-pilot.spec.ts:545:1 › creates scoped synthetic daily reports, versioned programs and controlled procedures across two wells

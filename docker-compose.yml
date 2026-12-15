@@ -1,0 +1,148 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-drillai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in environment or .env}
+      POSTGRES_DB: ${POSTGRES_DB:-drillai}
+    volumes:
+      - drillai_pgdata:/var/lib/postgresql/data
+    networks:
+      - drillai_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-drillai} -d ${POSTGRES_DB:-drillai}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      DRILLAI_ENVIRONMENT: ${DRILLAI_ENVIRONMENT:-staging}
+      DRILLAI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-drillai}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-drillai}
+      DRILLAI_BLOB_ROOT: /var/lib/drillai/blobs
+    networks:
+      - drillai_internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DRILLAI_ENVIRONMENT: ${DRILLAI_ENVIRONMENT:-staging}
+      DRILLAI_AUTH_ENABLED: ${DRILLAI_AUTH_ENABLED:-true}
+      DRILLAI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-drillai}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-drillai}
+      DRILLAI_CORS_ORIGINS: ${DRILLAI_CORS_ORIGINS:-http://localhost:8080}
+      DRILLAI_ALLOWED_HOSTS: ${DRILLAI_ALLOWED_HOSTS:-*}
+      # Uvicorn trusts forwarded headers only from the static Nginx peer (never `*`).
+      FORWARDED_ALLOW_IPS: ${DRILLAI_UVICORN_FORWARDED_ALLOW_IPS:-172.31.240.10}
+      DRILLAI_SESSION_COOKIE_SECURE: ${DRILLAI_SESSION_COOKIE_SECURE:-false}
+      DRILLAI_SESSION_CSRF_SECRET: ${DRILLAI_SESSION_CSRF_SECRET:-drillai-dev-csrf-synchronizer-key}
+      DRILLAI_SECRET_MASTER_KEY: ${DRILLAI_SECRET_MASTER_KEY:-}
+      DRILLAI_SECRET_MASTER_KEY_VERSION: ${DRILLAI_SECRET_MASTER_KEY_VERSION:-1}
+      DRILLAI_BLOB_BACKEND: filesystem
+      DRILLAI_BLOB_ROOT: /var/lib/drillai/blobs
+      DRILLAI_CONNECTOR_WORKER_ENABLED: "false"
+      DRILLAI_CONNECTOR_ALLOW_LOOPBACK: "false"
+      DRILLAI_CONNECTOR_ALLOWED_HOSTS: ${DRILLAI_CONNECTOR_ALLOWED_HOSTS:-}
+      DRILLAI_OCR_ENABLED: ${DRILLAI_OCR_ENABLED:-false}
+      DRILLAI_OCR_EXECUTABLE: ${DRILLAI_OCR_EXECUTABLE:-tesseract}
+      DRILLAI_OCR_LANGUAGES: ${DRILLAI_OCR_LANGUAGES:-eng+fas}
+      DRILLAI_OCR_TIMEOUT_SECONDS: ${DRILLAI_OCR_TIMEOUT_SECONDS:-30.0}
+      DRILLAI_OCR_MAX_PAGES: ${DRILLAI_OCR_MAX_PAGES:-20}
+      DRILLAI_OCR_MAX_CONCURRENCY: ${DRILLAI_OCR_MAX_CONCURRENCY:-2}
+      DRILLAI_OCR_DPI: ${DRILLAI_OCR_DPI:-200}
+      DRILLAI_OCR_MAX_PAGE_PIXELS: ${DRILLAI_OCR_MAX_PAGE_PIXELS:-12000000}
+      DRILLAI_E2E_FAULTS: "false"
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - drillai_blobs:/var/lib/drillai/blobs
+    networks:
+      - drillai_internal
+      - drillai_edge
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  connector-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DRILLAI_ENVIRONMENT: ${DRILLAI_ENVIRONMENT:-staging}
+      DRILLAI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-drillai}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-drillai}
+      DRILLAI_BLOB_ROOT: /var/lib/drillai/blobs
+      DRILLAI_SECRET_MASTER_KEY: ${DRILLAI_SECRET_MASTER_KEY:-}
+      DRILLAI_SECRET_MASTER_KEY_VERSION: ${DRILLAI_SECRET_MASTER_KEY_VERSION:-1}
+      DRILLAI_CONNECTOR_ALLOW_LOOPBACK: "false"
+      DRILLAI_CONNECTOR_ALLOWED_HOSTS: ${DRILLAI_CONNECTOR_ALLOWED_HOSTS:-}
+      DRILLAI_CONNECTOR_WORKER_LEASE_SECONDS: ${DRILLAI_CONNECTOR_WORKER_LEASE_SECONDS:-30.0}
+      DRILLAI_CONNECTOR_WORKER_POLL_SECONDS: ${DRILLAI_CONNECTOR_WORKER_POLL_SECONDS:-1.0}
+      DRILLAI_CONNECTOR_WORKER_MAX_CONCURRENCY: ${DRILLAI_CONNECTOR_WORKER_MAX_CONCURRENCY:-8}
+      DRILLAI_CONNECTOR_RUN_RETENTION_LIMIT: ${DRILLAI_CONNECTOR_RUN_RETENTION_LIMIT:-100}
+    networks:
+      - drillai_internal
+      - drillai_edge
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      backend:
+        condition: service_healthy
+    command: ["python", "-m", "drillai.telemetry.worker"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-8080}:8080"
+    networks:
+      drillai_edge:
+        ipv4_address: ${DRILLAI_FRONTEND_PROXY_IP:-172.31.240.10}
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  drillai_internal:
+    internal: true
+  drillai_edge:
+    ipam:
+      config:
+        - subnet: ${DRILLAI_EDGE_SUBNET:-172.31.240.0/28}
+
+volumes:
+  drillai_pgdata:
+  drillai_blobs:

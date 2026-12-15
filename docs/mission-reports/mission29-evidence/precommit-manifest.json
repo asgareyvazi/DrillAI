@@ -1,0 +1,248 @@
+{
+  "scope": "Precommit mission files, excluding this self-referential manifest and all post-push operations; not the final end-of-workspace observation.",
+  "parent": "657699d013ad964ab2ad30a95723677af0141edd",
+  "files": [
+    {
+      "path": "README.md",
+      "size": 58500,
+      "mode": "0644",
+      "sha256": "13995df346d3ca7352f650c076683bf5cb8c10a263edcae6cd9caa6b6fb49a89"
+    },
+    {
+      "path": "backend/src/drillai/api/routers/engineering_products.py",
+      "size": 52930,
+      "mode": "0644",
+      "sha256": "524b72277fc66a190779950f4df8bb05cc187bffe04c9414682500dee55dcccf"
+    },
+    {
+      "path": "backend/src/drillai/engineering/service.py",
+      "size": 80344,
+      "mode": "0644",
+      "sha256": "1b85cb9d7e03c3a4564dc5780b253f33ed53dacb6bc10b5b9b9b3c2227ccae83"
+    },
+    {
+      "path": "backend/tests/api/test_engineering_products_api.py",
+      "size": 89217,
+      "mode": "0644",
+      "sha256": "6055dd7a176b3914c81c63a2675c5e14a84912c21fb0c09bad32d1eeeb902006"
+    },
+    {
+      "path": "backend/tests/api/test_well_architecture_api.py",
+      "size": 25193,
+      "mode": "0644",
+      "sha256": "c97a924477ff662f8d47bbe3619aa62925e4535118ddeb702ce77bfac874f8f2"
+    },
+    {
+      "path": "ci/test-inventory.json",
+      "size": 3344,
+      "mode": "0644",
+      "sha256": "d42e2522567a46d485513d46832c361391851b0aee7c38fa73b02aea3a8f3cef"
+    },
+    {
+      "path": "docs/DRILLAI_MASTER_PRODUCT_ROADMAP.md",
+      "size": 21899,
+      "mode": "0644",
+      "sha256": "ea9548ea63f0ba84dc21abf815f46649fcf73b90d5c9c448d71b733175aa6bec"
+    },
+    {
+      "path": "docs/ENGINEERING_CAPABILITY_CATALOGUE.en.md",
+      "size": 16351,
+      "mode": "0644",
+      "sha256": "9cea830985b0ab2fc2812f1da701b2235d4b626144d009de7f101b5d22237015"
+    },
+    {
+      "path": "docs/ENGINEERING_CAPABILITY_CATALOGUE.fa.md",
+      "size": 7220,
+      "mode": "0644",
+      "sha256": "70067220726da191bbf9005aa2df592ada927c18ed2d1ccf44356d6d08eed241"
+    },
+    {
+      "path": "docs/ENGINEERING_CAPABILITY_CATALOGUE.json",
+      "size": 1013164,
+      "mode": "0644",
+      "sha256": "e723c0d2304e57ef323f19e4f1fde2ac312b295592405a480564055d19a06c41"
+    },
+    {
+      "path": "docs/mission-reports/MISSION28-POST-PUSH-VERIFICATION.md",
+      "size": 2508,
+      "mode": "0644",
+      "sha256": "ea07d3a58177d8826880effc719901529a217ff2c8ae3d5122b71efac1f37486"
+    },
+    {
+      "path": "docs/mission-reports/MISSION29-REPORT-EN.md",
+      "size": 9216,
+      "mode": "0644",
+      "sha256": "d0064e08cc63f3d1e19b75db7f58bf9862445318c7edebfe13882842a9425d5b"
+    },
+    {
+      "path": "docs/mission-reports/MISSION29-REPORT-FA.md",
+      "size": 6090,
+      "mode": "0644",
+      "sha256": "3c1556b13f7da4b7a15d0318e835e76bbc88749ecb5aacf8f749cbb8da78f7e7"
+    },
+    {
+      "path": "docs/mission-reports/mission27-evidence/catalogue-supplement.json",
+      "size": 40517,
+      "mode": "0644",
+      "sha256": "1ae26c8685aff77b3194d4a216b527a36acfbfdc77bdd0191dba62f1640fd8a7"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/backend-final.txt",
+      "size": 2365,
+      "mode": "0644",
+      "sha256": "731123ae2faa84d2fba500efb1c0cfd936820346206bed36d6bd740272779967"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/cp150-m28-reproduction.txt",
+      "size": 4501,
+      "mode": "0644",
+      "sha256": "a88af3d08abb76c907d9ffa79debde76caf90950ecf503f4df64dbcdbe75e9a9"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/cp150-m29-local.txt",
+      "size": 2663,
+      "mode": "0644",
+      "sha256": "57ad2e8e6ae346026a6bd93fd709322df2266416fc6925af1326d37967e5ab8f"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/frontend-concurrent-failure.txt",
+      "size": 17750,
+      "mode": "0644",
+      "sha256": "d2cf468c52dda0740957ce8f28fcb3b070aa617e46c08a8402ad400fb47aac95"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/frontend-focused-retry.txt",
+      "size": 884,
+      "mode": "0644",
+      "sha256": "c8983f3208aee41e37d67a54794cd3588eeb1a22ac6ed354d00d7cc832d307a3"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/frontend-rerun.txt",
+      "size": 15426,
+      "mode": "0644",
+      "sha256": "f62262532aefc81e6132befc5a061c7b6803e34c61dd817ebfbaeaa7a196a699"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/ls-remote.txt",
+      "size": 253,
+      "mode": "0644",
+      "sha256": "4731ac3db60cdc22232f6848cf053630f73d6079d21809442b84c7e122bd4320"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/mission28-ci.json",
+      "size": 8905,
+      "mode": "0644",
+      "sha256": "799c60efa8ef6541dde390dd24e11a59e437719514c176bd1dcc6a3f2f23467f"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/mission28-linux-annotations.json",
+      "size": 40964,
+      "mode": "0644",
+      "sha256": "bbf712830ce5397fb65f435aaa1052004196a75093fd1fd9abae361a218ec322"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/postgres-local.txt",
+      "size": 1487,
+      "mode": "0644",
+      "sha256": "2da7cc01f4cf6ed8c471de0a5aef93ffa681be636c509c44a6fa745c72437b94"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/protected-precommit.json",
+      "size": 11827,
+      "mode": "0644",
+      "sha256": "5630d80027b89755095c235f4a62abfe3080bb68c67654d9943d3632b3a5cf2a"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/protected-start.json",
+      "size": 11827,
+      "mode": "0644",
+      "sha256": "5630d80027b89755095c235f4a62abfe3080bb68c67654d9943d3632b3a5cf2a"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/remote-tree-comparison.json",
+      "size": 36,
+      "mode": "0644",
+      "sha256": "6d5ba226f2bab54a04e99bd65b33d3e1191de7467d636151f73ec96157f5b553"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/start.jsonl",
+      "size": 221971,
+      "mode": "0644",
+      "sha256": "a8acbbe7d00fbf596384a59dd138562c6de130cd1709442225f9c22f12eeff8c"
+    },
+    {
+      "path": "docs/mission-reports/mission29-evidence/worktrees.txt",
+      "size": 115,
+      "mode": "0644",
+      "sha256": "e43f4ad224cab2b783db5c9f120d96337db0a48440b50f48047aa8f67b83866f"
+    },
+    {
+      "path": "frontend/e2e/cp150-two-well-pilot.spec.ts",
+      "size": 66275,
+      "mode": "0644",
+      "sha256": "e2648ee75ec3087a6361129974c10547fa4565302379a7eacb8cf45bf4f5daab"
+    },
+    {
+      "path": "frontend/src/api/types.ts",
+      "size": 102755,
+      "mode": "0644",
+      "sha256": "f7da33acf72fc16a053adc18b79f2c377245ce26fc7a139c742c3429c6f1e339"
+    },
+    {
+      "path": "frontend/src/i18n/en.ts",
+      "size": 115919,
+      "mode": "0644",
+      "sha256": "7c1a5ae01b2d377c7c737bb47240c513f1abc776c29574b770d2f20a66cd1852"
+    },
+    {
+      "path": "frontend/src/i18n/fa.ts",
+      "size": 163343,
+      "mode": "0644",
+      "sha256": "cf5b96a65df0a4546a0d2a09e2317adce5e8b8dbea5d0bb1390b83b891dc7d1f"
+    },
+    {
+      "path": "frontend/src/pages/engineering/ProgramsProceduresWorkspace.tsx",
+      "size": 114974,
+      "mode": "0644",
+      "sha256": "aecd722324ee9d06fc921c1c435e3f5124fe4fa2ad9c4fec8886aeeda7170101"
+    },
+    {
+      "path": "scripts/verify_engineering_catalogue.py",
+      "size": 12813,
+      "mode": "0644",
+      "sha256": "1b19f1f9013de504f464a803c0d83cceb99147b76804e7b91ff4f6b31364de88"
+    }
+  ],
+  "inherited_untracked": [
+    "frontend/.playwright-report-cp151-71aae4f7f3364cd8bef9f4748c4283fb/index.html",
+    "frontend/playwright-report-master-full-7d42a1/index.html",
+    "frontend/test-results-continue2/.last-run.json",
+    "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/error-context.md",
+    "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/test-failed-1.png",
+    "frontend/test-results-continue2/well-cockpit-well-cockpit--82af4-om-a-generic-event-duration-chromium/trace.zip",
+    "frontend/test-results-continue2b/.last-run.json",
+    "frontend/test-results-continue2connector/.last-run.json",
+    "frontend/test-results-continue2final/.last-run.json",
+    "frontend/test-results-continue2full/.last-run.json",
+    "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/error-context.md",
+    "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/test-failed-1.png",
+    "frontend/test-results-continue2full/connectors-platform-CP11-t-e1520-dance-then-recovers-cleanly-chromium/trace.zip",
+    "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/error-context.md",
+    "frontend/test-results-continue2full/live-operations-CP10-live--719a9-Persian-RTL-token-isolation-chromium/trace.zip",
+    "frontend/test-results-m10-cont3-full/.last-run.json",
+    "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/error-context.md",
+    "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/test-failed-1.png",
+    "frontend/test-results-m10-cont3-full/daily-reports-workspace-da-27cb8-actual-extracted-CSV-source-chromium/trace.zip",
+    "frontend/test-results-m10-cont3-readback/.last-run.json",
+    "frontend/test-results-m10-cont3/.last-run.json",
+    "frontend/test-results-master-auth-c4a891de/.last-run.json",
+    "frontend/test-results-master-full-7d42a1/.last-run.json",
+    "frontend/test-results-master-full-7d42a1/e2e-results.json"
+  ],
+  "ignored_after_reconciliation": 0,
+  "scratch_external": "/tmp/drillai-m29-1796452484",
+  "baseline_initial_ignored": 43,
+  "baseline_initial_untracked": 701,
+  "baseline_remote_tracked_matched": 1157,
+  "protected_precommit": 28
+}

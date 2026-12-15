@@ -1,0 +1,240 @@
+
+> drillai-frontend@0.1.0 test
+> vitest run --run
+
+
+ RUN  v5.0.5 /tmp/drillai-m29-1796452484/test-clone/frontend
+
+ ❯ src/pages/wells/DailyReportsWorkspace.test.tsx (11 tests | 1 failed) 14675ms
+   ❯ DailyReportsWorkspace (11)
+     ✓ creates a manual draft with explicit local scope, timestamp offset and unit provenance 4735ms
+     ✓ renders revision-linked NPT duration coverage and keeps missing duration distinct from zero 424ms
+     ✓ renders boundary comparisons with provenance and keeps unassessed periods explicit 320ms
+     ✓ does not render unavailable NPT duration as zero hours 374ms
+     ✓ downloads an exact approved revision in the selected locale and shows export failures 317ms
+     × imports a source-linked draft without treating extraction as approval and maps each supported narrative field 5159ms
+     ✓ opens the existing report on duplicate import identity instead of creating or overwriting a report 1032ms
+     ✓ shows cited extraction evidence and submits a reasoned, versioned reconciliation decision 1259ms
+     ✓ sends exact report-number, wellbore, status, shift, date and page filters and rejects reversed dates locally 969ms
+     ✓ withholds creation when the server catalogue says the current role lacks permission 15ms
+     ✓ renders Persian copy and RTL direction while keeping operational identifiers readable 65ms
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=0 setup_ms=0
+::notice title=Program test timing::stage=0 render_ms=5
+::notice title=Program test timing::stage=1 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=1 elapsed_ms=75
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=2 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=2 elapsed_ms=161
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=3 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=3 elapsed_ms=118
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=4 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=4 elapsed_ms=49
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=5 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=5 elapsed_ms=338
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=6 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=6 elapsed_ms=77
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=7 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=7 elapsed_ms=358
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=8 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=8 elapsed_ms=146
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=9 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=9 elapsed_ms=341
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=10 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=10 elapsed_ms=55
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=11 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=11 elapsed_ms=440
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=12 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=12 elapsed_ms=716
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=13 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=13 elapsed_ms=469
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=14 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=14 elapsed_ms=69
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=15 state=start
+
+stdout | src/pages/engineering/ProgramsProceduresWorkspace.test.tsx > ProgramsProceduresWorkspace > authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+::notice title=Program test timing::stage=15 elapsed_ms=2
+
+ ✓ src/pages/engineering/ProgramsProceduresWorkspace.test.tsx (9 tests) 18185ms
+   ✓ ProgramsProceduresWorkspace (9)
+     ✓ creates a program from selected design sections and a planned trajectory without inventing missing values 2024ms
+     ✓ displays persisted section volumes and warns when a capacity scenario is stale 1385ms
+     ✓ sends the optional declared capacity scenario to the generation API and shows server rejection 686ms
+     ✓ only offers applicable approved programs for the selected wellbore 994ms
+     ✓ authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown 3442ms
+     ✓ authors controlled prerequisites, ordered steps, verification and stop-work response without turning the procedure into a free-text canvas 6364ms
+     ✓ requires current validation, records independent review, decides an exact revision, creates a compare-and-swap revision and exports Markdown 2485ms
+     ✓ withdraws a pending review with a reason and requires validation again 760ms
+ ✓ src/pages/workflow/RunMonitor.test.tsx (33 tests) 9810ms
+   ✓ run monitor: the run list (3)
+     ✓ shows the runs the server returned, with the scope each run actually has 531ms
+     ✓ opens a run from its row and keeps it in the URL 318ms
+   ✓ run monitor: a run waiting for a human (9)
+     ✓ shows the node that is waiting, by the name the server gave it 347ms
+     ✓ shows the event log in the order the server recorded it 433ms
+     ✓ sends the decision note as `note` and the conditions as a list 787ms
+     ✓ shows a refused decision as a conflict, and re-reads the record only when the approver asks 359ms
+     ✓ requires a reason before a rejection can be recorded 326ms
+   ✓ run monitor: the live announcement (3)
+     ✓ does not announce the log a screen opens onto: history is not news 1068ms
+     ✓ announces events that arrive while the screen is open, once per burst 1476ms
+     ✓ announces without taking focus and without being focusable 769ms
+ ✓ src/pages/wells/SurveysWorkspace.test.tsx (8 tests) 8872ms
+   ✓ SurveysWorkspace localization (7)
+     ✓ localizes trajectory, frame, plot and comparison labels in en 2540ms
+     ✓ localizes trajectory, frame, plot and comparison labels in fa 1365ms
+     ✓ localizes and preserves survey-station source values in en 2008ms
+     ✓ localizes and preserves survey-station source values in fa 1138ms
+     ✓ retains unsupported trajectory frames in the editor and refuses implicit reinterpretation 1050ms
+   ✓ SurveysWorkspace reviewed import (1)
+     ✓ selects a DDR, disables machine-only records and sends only explicit human-reviewed rows 541ms
+ ✓ src/pages/library/ConnectorsPage.test.tsx (7 tests) 1953ms
+   ✓ ConnectorsPage (7)
+     ✓ renders connector registry, masks secrets, never reports stopped connector as LIVE, and executes governed lifecycle & test actions 783ms
+     ✓ displays the reconciled run disposition manifest and executes governed dry-run and live replay 680ms
+ ✓ src/api/client.test.ts (47 tests) 58ms
+ ✓ src/lib/runEvents.test.ts (36 tests) 24ms
+ ✓ src/pages/wells/WellCockpit.test.tsx (16 tests) 1771ms
+ ✓ src/pages/master-data/MasterDataWorkspace.test.tsx (11 tests) 2657ms
+   ✓ section design inputs (1)
+     ✓ sends explicitly entered SI values and the source revision without filling blanks 608ms
+   ✓ the wells list (3)
+     ✓ sends the search to the server and shows what came back 370ms
+     ✓ does not claim there are no wells when a search simply matched none 389ms
+     ✓ reports how many of the scope are shown when a filter is active 373ms
+ ✓ src/pages/wells/OperationalMonitor.test.tsx (4 tests) 882ms
+   ✓ OperationalMonitor (4)
+     ✓ honors server allowed_transitions, requires a reason for Clear/Cancel, and handles 409 version conflict 541ms
+ ✓ src/lib/failureOracle.test.ts (16 tests) 24ms
+ ✓ src/pages/wells/OperationsWorkspace.test.tsx (17 tests) 1894ms
+   ✓ OperationsWorkspace: the operations tab (8)
+     ✓ opens the manual-operation form and creates an actual with scoped provenance 368ms
+     ✓ blocks a manual operation whose ending measured depth precedes its start 328ms
+ ✓ src/components/common/common.test.tsx (25 tests) 345ms
+ ✓ src/hooks/useRunEventStream.test.tsx (11 tests) 140ms
+ ✓ src/pages/engineering/ReportsWorkspace.test.tsx (5 tests) 592ms
+ ✓ src/pages/engineering/EngineeringWorkspace.test.tsx (8 tests) 799ms
+ ✓ src/pages/engineering/CirculationWorkspace.test.tsx (8 tests) 2018ms
+   ✓ structured circulation entry (8)
+     ✓ saves a capacity architecture draft with explicit master-section links 608ms
+     ✓ submits explicitly entered geometry to the selected wellbore and clears stale output on edit 332ms
+     ✓ submits explicit hydraulic inputs, reference and nozzle coefficient 352ms
+ ✓ src/pages/wells/DocumentWorkspace.test.tsx (5 tests) 1195ms
+   ✓ DocumentWorkspace extracted-record review (5)
+     ✓ opens a bilingual review surface and submits an optimistic, audited correction through the API wrapper 459ms
+ ✓ src/components/common/a11y.test.tsx (10 tests) 395ms
+ ✓ src/pages/library/PlatformPage.test.tsx (4 tests) 796ms
+   ✓ PlatformPage OCR runtime status (4)
+     ✓ keeps receipt semantics, accessible requeue controls, RTL/LTR text, and API readback distinct 389ms
+ ✓ src/api/queryCancellation.test.tsx (9 tests) 274ms
+ ✓ src/components/layout/AppShell.test.tsx (11 tests) 650ms
+ ✓ src/lib/format.test.ts (22 tests) 82ms
+ ✓ src/pages/engineering/AdvisorWorkspace.test.tsx (7 tests) 337ms
+ ✓ src/components/documents/ExtractedRecordReviewForm.test.tsx (8 tests) 1416ms
+   ✓ ExtractedRecordReviewForm (8)
+     ✓ submits a versioned human validation with corrected payload and an audit reason 307ms
+ ✓ src/pages/engineering/OptimisationWorkspace.test.tsx (4 tests) 772ms
+   ✓ the optimisation workspace scope (4)
+     ✓ renders unit-declared constraints for recommended and infeasible candidates 361ms
+ ✓ src/pages/workflow/WorkflowStudio.test.tsx (6 tests) 702ms
+ ✓ src/lib/workflowGraph.test.ts (12 tests) 41ms
+ ✓ src/pages/workflow/NodeConfigEditor.test.tsx (12 tests) 281ms
+ ✓ src/stores/identityBridge.test.ts (8 tests) 179ms
+ ✓ src/lib/wellLiveStream.test.ts (2 tests) 35ms
+ ✓ src/pages/auth/SecuritySettingsPage.test.tsx (3 tests) 1927ms
+   ✓ identity and access settings (3)
+     ✓ creates tenant users without offering platform or wildcard-automation roles 1236ms
+     ✓ shows a token secret once in memory, and only metadata after the form is dismissed 547ms
+ ✓ src/hooks/useWellLiveStream.test.tsx (1 test) 30ms
+ ✓ src/pages/wells/WellList.test.tsx (4 tests) 717ms
+   ✓ the wells list (4)
+     ✓ retries only the project read 379ms
+ ✓ src/components/evidence/EvidencePanel.test.tsx (4 tests) 656ms
+   ✓ the cockpit evidence strip (3)
+     ✓ keeps the way into the evidence panel when the summary cannot be read 311ms
+ ✓ src/api/engineRun.test.ts (3 tests) 21ms
+ ✓ src/lib/permissions.test.ts (10 tests) 10ms
+ ✓ src/i18n/usage.test.ts (4 tests) 72ms
+ ✓ src/components/engineering/UnitAwareResult.test.tsx (2 tests) 182ms
+ ✓ scripts/verify-e2e-run.test.mjs (1 test) 57ms
+ ✓ src/i18n/catalogue.test.ts (3 tests) 376ms
+ ✓ src/api/queryClient.test.ts (4 tests) 30ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/pages/wells/DailyReportsWorkspace.test.tsx > DailyReportsWorkspace > imports a source-linked draft without treating extraction as approval and maps each supported narrative field
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pages/wells/DailyReportsWorkspace.test.tsx:680:3
+    678|   })
+    679|
+    680|   it('imports a source-linked draft without treating extraction as app…
+       |   ^
+    681|     const user = userEvent.setup()
+    682|     mocks.listEvidence.mockResolvedValue({
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 41 passed (42)
+      Tests  1 failed | 430 passed (431)
+   Start at  06:43:02
+   Duration  144.90s (tests 56%, environment 24%, setup 8%, import 7%, transform 5%)
+
+    Isolate  42 workers spawned · ~963ms startup each (spawn + environment, per file)
+             at least ~39.49s faster with isolate: false — reuses workers across files instead of one per file

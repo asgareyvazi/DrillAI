@@ -1,0 +1,43 @@
+[WebServer] {"ts": "2026-12-06T07:31:55.285315+00:00", "level": "INFO", "logger": "drillai.api.app", "message": "catalogues loaded", "engines": 18, "agents": 4, "skills": 5, "node_types": 17, "actions": 95, "tools": 3, "context_sections": 21, "extractors": 7}
+[WebServer] 
+[WebServer]   VITE v6.4.5  ready in 508 ms
+[WebServer] 
+[WebServer]   ➜  Local:   http://127.0.0.1:5199/
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium-cp150] › e2e/mission32-circulation.pilot.ts:5:1 › persists exact circulation sources, result and stale history in one well (24.5s)
+
+
+  1) [chromium-cp150] › e2e/mission32-circulation.pilot.ts:5:1 › persists exact circulation sources, result and stale history in one well 
+
+    TimeoutError: locator.selectOption: Timeout 20000ms exceeded.
+    Call log:
+      - waiting for getByLabel('Wellbore', { exact: true })
+
+
+      23 |   const trajectory = await survey.json() as { trajectory: { id: string } }
+      24 |   await page.goto('/wells'); await selectRole(page, 'engineer')
+    > 25 |   await page.goto(`/wells/${well.well_id}/circulation`); await page.getByLabel('Wellbore', { exact: true }).selectOption(well.wellbore_id)
+         |                                                                                                             ^
+      26 |   for (const [label, value] of Object.entries({ 'Sample record title': 'Synthetic fluid', 'Sample identity': 'sample-1', 'Fluid name': 'Synthetic',
+      27 |     'Sample timestamp (ISO with timezone)': '2026-01-01T00:00:00Z', 'Sampling location': 'Bench', 'Density (kg/m³)': '1000',
+      28 |     'Sample temperature (K)': '293.15', 'Measurement instrument': 'Synthetic device', 'Calibration basis': 'Declared SI',
+        at /tmp/drillai-m32/clone/frontend/e2e/mission32-circulation.pilot.ts:25:109
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261206073141944-ea73d1af-b2d1-4a49-9545-02e8a50466ed/mission32-circulation.pilo-51759-d-stale-history-in-one-well-chromium-cp150/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: .e2e-cp150-results-20261206073141944-ea73d1af-b2d1-4a49-9545-02e8a50466ed/mission32-circulation.pilo-51759-d-stale-history-in-one-well-chromium-cp150/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .e2e-cp150-results-20261206073141944-ea73d1af-b2d1-4a49-9545-02e8a50466ed/mission32-circulation.pilo-51759-d-stale-history-in-one-well-chromium-cp150/trace.zip
+    Usage:
+
+        npx playwright show-trace .e2e-cp150-results-20261206073141944-ea73d1af-b2d1-4a49-9545-02e8a50466ed/mission32-circulation.pilo-51759-d-stale-history-in-one-well-chromium-cp150/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium-cp150] › e2e/mission32-circulation.pilot.ts:5:1 › persists exact circulation sources, result and stale history in one well 

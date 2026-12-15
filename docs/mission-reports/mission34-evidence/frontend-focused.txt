@@ -1,0 +1,14 @@
+
+ RUN  v5.0.5 /tmp/drillai-m34/clone/frontend
+
+ ✓ src/pages/engineering/BhaDesigner.test.tsx (3 tests) 945ms
+   ✓ submits an explicitly authored directed graph without a pressure calculation 348ms
+ ✓ src/pages/engineering/EquipmentCatalogue.test.tsx (2 tests) 375ms
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  12:17:34
+   Duration  3.78s (tests 40%, environment 39%, setup 12%, import 8%, transform 1%)
+
+    Isolate  2 workers spawned · ~855ms startup each (spawn + environment, per file)
+             at least ~855ms faster with isolate: false — reuses workers across files instead of one per file

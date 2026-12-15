@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-9.2.0, pluggy-1.7.0 -- /tmp/drillai-m21.pBmz43Wo/venv/bin/python
+rootdir: /tmp/drillai-m21.pBmz43Wo/baseline-clone/backend
+configfile: pyproject.toml
+plugins: platformdirs-4.14.9, anyio-4.16.0, cov-7.1.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 1 item
+
+tests/ingestion/test_ocr.py::test_opt_in_pid_namespace_fails_closed_or_contains_escaped_child PASSED [100%]
+
+============================== 1 passed in 5.68s ===============================

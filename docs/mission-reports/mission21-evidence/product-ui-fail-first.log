@@ -1,0 +1,42 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90m/tmp/drillai-m21.pBmz43Wo/baseline-clone/frontend[39m
+
+ [31m❯[39m src/pages/engineering/ProgramsProceduresWorkspace.test.tsx [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m5 skipped[39m[2m)[22m[32m 198[2mms[22m[39m
+   [31m❯[39m ProgramsProceduresWorkspace [2m(6)[22m
+[31m     [31m×[31m only offers applicable approved programs for the selected wellbore[39m[32m 194[2mms[22m[39m
+     [2m[90m↓[39m[22m authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown
+     [2m[90m↓[39m[22m authors controlled prerequisites, ordered steps, verification and stop-work response without turning the procedure into a free-text canvas
+     [2m[90m↓[39m[22m requires current validation, records independent review, decides an exact revision, creates a compare-and-swap revision and exports Markdown
+     [2m[90m↓[39m[22m withdraws a pending review with a reason and requires validation again
+     [2m[90m↓[39m[22m renders the product-authoring route in Persian and applies right-to-left document direction
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/pages/engineering/ProgramsProceduresWorkspace.test.tsx[2m > [22mProgramsProceduresWorkspace[2m > [22monly offers applicable approved programs for the selected wellbore
+[31m[1mError[22m: [2mexpect([22m[31melement[31m[2m).not.toBeInTheDocument()[22m
+
+[31mexpected document not to contain element, found <option
+  value="ver_other"
+>
+  Other bore program
+   · v
+  1
+   · 
+  ver_other
+</option> instead[31m[39m
+[36m [2m❯[22m src/pages/engineering/ProgramsProceduresWorkspace.test.tsx:[2m478:78[22m[39m
+    [90m476|[39m     expect(screen.getByRole('option', { name: /Applicable bore program…
+    [90m477|[39m     expect(screen.getByRole('option', { name: /Well-wide program/ })).…
+    [90m478|[39m     expect(screen.queryByRole('option', { name: /Other bore program/ }…
+    [90m   |[39m                                                                              [31m^[39m
+    [90m479|[39m     expect(screen.queryByRole('option', { name: /Section only program/…
+    [90m480|[39m   })
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m5 skipped[39m[90m (6)[39m
+[2m   Start at [22m 07:45:08
+[2m   Duration [22m 1.30s[2m (transform 38%, environment 28%, tests 16%, import 10%, setup 8%)[22m
+

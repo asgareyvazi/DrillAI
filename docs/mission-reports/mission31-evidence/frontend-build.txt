@@ -1,0 +1,20 @@
+
+> drillai-frontend@0.1.0 build
+> tsc -b && vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 306 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.60 kB │ gzip:   0.34 kB
+dist/assets/index-Bg2mK7az.css     48.74 kB │ gzip:   8.90 kB
+dist/assets/react-Ca4CWlYl.js     182.37 kB │ gzip:  60.14 kB
+dist/assets/flow-Aofcyk4d.js      185.77 kB │ gzip:  60.62 kB
+dist/assets/index-BIwtAWcB.js   1,053.01 kB │ gzip: 259.53 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.18s

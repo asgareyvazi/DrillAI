@@ -1,0 +1,109 @@
+
+ RUN  v5.0.5 /tmp/drillai-m28.vaQisD/test-clone/frontend
+
+ ✓ src/pages/wells/DailyReportsWorkspace.test.tsx (11 tests) 5444ms
+   ✓ DailyReportsWorkspace (11)
+     ✓ creates a manual draft with explicit local scope, timestamp offset and unit provenance 1478ms
+     ✓ imports a source-linked draft without treating extraction as approval and maps each supported narrative field 1828ms
+     ✓ opens the existing report on duplicate import identity instead of creating or overwriting a report 437ms
+     ✓ shows cited extraction evidence and submits a reasoned, versioned reconciliation decision 543ms
+     ✓ sends exact report-number, wellbore, status, shift, date and page filters and rejects reversed dates locally 611ms
+ ✓ src/pages/engineering/ProgramsProceduresWorkspace.test.tsx (9 tests) 8280ms
+   ✓ ProgramsProceduresWorkspace (9)
+     ✓ creates a program from selected design sections and a planned trajectory without inventing missing values 789ms
+     ✓ displays persisted section volumes and warns when a capacity scenario is stale 509ms
+     ✓ only offers applicable approved programs for the selected wellbore 408ms
+     ✓ authors a structured, wellbore-scoped drilling program and keeps required values explicitly unknown 1467ms
+     ✓ authors controlled prerequisites, ordered steps, verification and stop-work response without turning the procedure into a free-text canvas 3037ms
+     ✓ requires current validation, records independent review, decides an exact revision, creates a compare-and-swap revision and exports Markdown 1442ms
+     ✓ withdraws a pending review with a reason and requires validation again 307ms
+ ✓ src/pages/workflow/RunMonitor.test.tsx (33 tests) 5416ms
+   ✓ run monitor: a run waiting for a human (9)
+     ✓ sends the decision note as `note` and the conditions as a list 399ms
+   ✓ run monitor: the live announcement (3)
+     ✓ does not announce the log a screen opens onto: history is not news 933ms
+     ✓ announces events that arrive while the screen is open, once per burst 1268ms
+     ✓ announces without taking focus and without being focusable 658ms
+ ✓ src/pages/wells/SurveysWorkspace.test.tsx (8 tests) 4504ms
+   ✓ SurveysWorkspace localization (7)
+     ✓ localizes trajectory, frame, plot and comparison labels in en 784ms
+     ✓ localizes trajectory, frame, plot and comparison labels in fa 554ms
+     ✓ localizes and preserves survey-station source values in en 903ms
+     ✓ localizes and preserves survey-station source values in fa 705ms
+     ✓ retains unsupported trajectory frames in the editor and refuses implicit reinterpretation 899ms
+   ✓ SurveysWorkspace reviewed import (1)
+     ✓ selects a DDR, disables machine-only records and sends only explicit human-reviewed rows 470ms
+ ✓ src/pages/library/ConnectorsPage.test.tsx (7 tests) 1893ms
+   ✓ ConnectorsPage (7)
+     ✓ renders connector registry, masks secrets, never reports stopped connector as LIVE, and executes governed lifecycle & test actions 782ms
+     ✓ displays the reconciled run disposition manifest and executes governed dry-run and live replay 659ms
+ ✓ src/api/client.test.ts (47 tests) 46ms
+ ✓ src/lib/runEvents.test.ts (36 tests) 23ms
+ ✓ src/pages/wells/WellCockpit.test.tsx (16 tests) 2125ms
+ ✓ src/pages/master-data/MasterDataWorkspace.test.tsx (11 tests) 2683ms
+   ✓ section design inputs (1)
+     ✓ sends explicitly entered SI values and the source revision without filling blanks 576ms
+   ✓ the wells list (3)
+     ✓ sends the search to the server and shows what came back 384ms
+     ✓ does not claim there are no wells when a search simply matched none 380ms
+     ✓ reports how many of the scope are shown when a filter is active 368ms
+ ✓ src/pages/wells/OperationalMonitor.test.tsx (4 tests) 966ms
+   ✓ OperationalMonitor (4)
+     ✓ honors server allowed_transitions, requires a reason for Clear/Cancel, and handles 409 version conflict 563ms
+ ✓ src/lib/failureOracle.test.ts (16 tests) 21ms
+ ✓ src/pages/wells/OperationsWorkspace.test.tsx (17 tests) 2227ms
+   ✓ OperationsWorkspace: the operations tab (8)
+     ✓ opens the manual-operation form and creates an actual with scoped provenance 425ms
+     ✓ blocks a manual operation whose ending measured depth precedes its start 424ms
+   ✓ OperationsWorkspace: the events tab (6)
+     ✓ opens the manual-event form and records an event without inferring NPT or a cause 329ms
+ ✓ src/components/common/common.test.tsx (25 tests) 372ms
+ ✓ src/hooks/useRunEventStream.test.tsx (11 tests) 106ms
+ ✓ src/pages/engineering/ReportsWorkspace.test.tsx (5 tests) 736ms
+ ✓ src/pages/engineering/EngineeringWorkspace.test.tsx (8 tests) 815ms
+ ✓ src/pages/engineering/CirculationWorkspace.test.tsx (8 tests) 2213ms
+   ✓ structured circulation entry (8)
+     ✓ saves a capacity architecture draft with explicit master-section links 653ms
+     ✓ copies scoped planned section geometry without inventing casing ID, and submits declared string mass and fluid density 334ms
+     ✓ submits explicit hydraulic inputs, reference and nozzle coefficient 386ms
+ ✓ src/pages/wells/DocumentWorkspace.test.tsx (5 tests) 1322ms
+   ✓ DocumentWorkspace extracted-record review (5)
+     ✓ opens a bilingual review surface and submits an optimistic, audited correction through the API wrapper 532ms
+ ✓ src/components/common/a11y.test.tsx (10 tests) 496ms
+ ✓ src/pages/library/PlatformPage.test.tsx (4 tests) 832ms
+   ✓ PlatformPage OCR runtime status (4)
+     ✓ keeps receipt semantics, accessible requeue controls, RTL/LTR text, and API readback distinct 406ms
+ ✓ src/api/queryCancellation.test.tsx (9 tests) 273ms
+ ✓ src/components/layout/AppShell.test.tsx (11 tests) 404ms
+ ✓ src/lib/format.test.ts (22 tests) 36ms
+ ✓ src/pages/engineering/AdvisorWorkspace.test.tsx (7 tests) 151ms
+ ✓ src/components/documents/ExtractedRecordReviewForm.test.tsx (8 tests) 1236ms
+ ✓ src/pages/engineering/OptimisationWorkspace.test.tsx (4 tests) 578ms
+   ✓ the optimisation workspace scope (4)
+     ✓ renders unit-declared constraints for recommended and infeasible candidates 306ms
+ ✓ src/pages/workflow/WorkflowStudio.test.tsx (6 tests) 557ms
+ ✓ src/lib/workflowGraph.test.ts (12 tests) 22ms
+ ✓ src/pages/workflow/NodeConfigEditor.test.tsx (12 tests) 289ms
+ ✓ src/stores/identityBridge.test.ts (8 tests) 168ms
+ ✓ src/lib/wellLiveStream.test.ts (2 tests) 12ms
+ ✓ src/pages/auth/SecuritySettingsPage.test.tsx (3 tests) 1157ms
+   ✓ identity and access settings (3)
+     ✓ creates tenant users without offering platform or wildcard-automation roles 779ms
+ ✓ src/hooks/useWellLiveStream.test.tsx (1 test) 26ms
+ ✓ src/pages/wells/WellList.test.tsx (4 tests) 252ms
+ ✓ src/components/evidence/EvidencePanel.test.tsx (4 tests) 157ms
+ ✓ src/api/engineRun.test.ts (3 tests) 7ms
+ ✓ src/lib/permissions.test.ts (10 tests) 8ms
+ ✓ src/i18n/usage.test.ts (4 tests) 11ms
+ ✓ src/components/engineering/UnitAwareResult.test.tsx (2 tests) 94ms
+ ✓ scripts/verify-e2e-run.test.mjs (1 test) 43ms
+ ✓ src/i18n/catalogue.test.ts (3 tests) 161ms
+ ✓ src/api/queryClient.test.ts (4 tests) 6ms
+
+ Test Files  42 passed (42)
+      Tests  431 passed (431)
+   Start at  07:32:04
+   Duration  91.58s (tests 54%, environment 24%, setup 8%, import 8%, transform 6%)
+
+    Isolate  42 workers spawned · ~607ms startup each (spawn + environment, per file)
+             at least ~24.87s faster with isolate: false — reuses workers across files instead of one per file

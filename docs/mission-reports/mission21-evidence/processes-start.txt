@@ -1,0 +1,79 @@
+    PID    PPID USER     STAT ELAPSED COMMAND
+      1       0 root     Ss        33 /sbin/init
+      2       0 root     S         33 [kthreadd]
+      3       2 root     I<        33 [rcu_gp]
+      4       2 root     I<        33 [rcu_par_gp]
+      5       2 root     I<        33 [slub_flushwq]
+      6       2 root     I<        33 [netns]
+      7       2 root     I         33 [kworker/0:0-inet_frag_wq]
+      8       2 root     I<        33 [kworker/0:0H-events_highpri]
+      9       2 root     I         33 [kworker/u4:0-ext4-rsv-conversion]
+     10       2 root     I<        33 [mm_percpu_wq]
+     11       2 root     I         33 [rcu_tasks_kthread]
+     12       2 root     I         33 [rcu_tasks_trace_kthread]
+     13       2 root     S         33 [ksoftirqd/0]
+     14       2 root     I         33 [rcu_preempt]
+     15       2 root     S         33 [migration/0]
+     16       2 root     I         33 [kworker/0:1-events]
+     17       2 root     S         33 [cpuhp/0]
+     18       2 root     S         33 [cpuhp/1]
+     19       2 root     S         33 [migration/1]
+     20       2 root     S         33 [ksoftirqd/1]
+     21       2 root     I         33 [kworker/1:0-mm_percpu_wq]
+     22       2 root     I<        33 [kworker/1:0H-events_highpri]
+     24       2 root     I         33 [kworker/u4:1-events_unbound]
+     25       2 root     S         33 [kdevtmpfs]
+     26       2 root     I<        33 [inet_frag_wq]
+     27       2 root     S         33 [kauditd]
+     28       2 root     I         33 [kworker/1:1-events]
+     29       2 root     S         33 [khungtaskd]
+     30       2 root     S         33 [oom_reaper]
+     31       2 root     I<        33 [writeback]
+     32       2 root     S         33 [kcompactd0]
+     33       2 root     SN        33 [ksmd]
+     34       2 root     SN        33 [khugepaged]
+     35       2 root     I<        33 [kintegrityd]
+     36       2 root     I<        33 [kblockd]
+     37       2 root     I<        33 [blkcg_punt_bio]
+     38       2 root     S         33 [watchdogd]
+     39       2 root     I<        33 [rpciod]
+     40       2 root     I<        33 [kworker/1:1H-kblockd]
+     41       2 root     I<        33 [xprtiod]
+     61       2 root     S         33 [kswapd0]
+     63       2 root     I         33 [kworker/u4:2-events_unbound]
+     65       2 root     I<        33 [nfsiod]
+     67       2 root     I<        33 [kworker/0:1H-kblockd]
+     70       2 root     I<        33 [xfsalloc]
+     71       2 root     I<        33 [xfs_mru_cache]
+     73       2 root     I<        33 [kthrotld]
+     77       2 root     I         33 [kworker/0:2-events]
+     79       2 root     S         33 [irq/24-ACPI:Ged]
+    112       2 root     S         33 [hwrng]
+    144       2 root     I<        33 [iscsi_conn_clea]
+    159       2 root     I<        33 [mld]
+    160       2 root     I<        33 [ipv6_addrconf]
+    167       2 root     S         33 bpfilter_umh
+    168       2 root     I<        33 [kstrp]
+    173       2 root     I<        33 [zswap-shrink]
+    174       2 root     I<        33 [kworker/u5:0]
+    231       2 root     I         33 [kworker/1:2]
+    252       2 root     S         33 [jbd2/vda-8]
+    253       2 root     I<        33 [ext4-rsv-conver]
+    284       1 root     Ss        33 /lib/systemd/systemd-journald
+    292       2 root     I         33 [kworker/1:3-cgroup_free]
+    294       2 root     I         33 [kworker/u4:3-ext4-rsv-conversion]
+    304       1 _rpc     Ss        33 /sbin/rpcbind -f -w
+    306       1 systemd+ Ss        33 /lib/systemd/systemd-networkd
+    318       1 root     Ss        33 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+    320       1 _chrony  S         33 /usr/sbin/chronyd -F 1
+    321       2 root     I         33 [kworker/0:3-events]
+    322     320 _chrony  S         33 /usr/sbin/chronyd -F 1
+    327       1 root     Ss+       32 /sbin/agetty -o -p -- \u --noclear - linux
+    329       1 root     Ss+       32 /sbin/agetty -o -p -- \u --noclear - linux
+    330       1 root     Ss+       32 /sbin/agetty -o -p -- \u --noclear - linux
+    331       1 root     Ss+       32 /sbin/agetty -o -p -- \u --noclear - linux
+    332       1 root     Ss+       32 /sbin/agetty -o -p -- \u --noclear - linux
+    348       1 root     Ss+       27 /sbin/agetty -o -p -- \u --noclear - linux
+   1229       1 root     S<Lsl     24 /usr/bin/envd
+   1353    1229 user     S          0 /bin/bash -l -c set -e; base=$(mktemp -d /tmp/drillai-m21.XXXXXXXX); printf '%s\n' "$base" > /tmp/drillai-m21-active-location; cp .git/index "$base/index-start.backup"; git status --porcelain=v1 -z --untracked-files=all > "$base/status-start.nul"; git ls-files -z --stage > "$base/index-start.nul"; git ls-files -z --others --exclude-standard > "$base/untracked-start.nul"; git ls-files -z --others --ignored --exclude-standard > "$base/ignored-start.nul"; git worktree list --porcelain > "$base/worktrees-start.txt"; git show-ref > "$base/refs-start.txt"; ps -eo pid,ppid,user,stat,etimes,args --sort=pid > "$base/processes-start.txt"; export M21_BASE="$base"; python - <<'PY' import os,stat,json,hashlib,subprocess,collections from pathlib import Path root=Path.cwd(); base=Path(os.environ['M21_BASE']) def load(name):return {os.fsdecode(x) for x in (base/name).read_bytes().split(b'\0') if x} def listed(*args):return {os.fsdecode(x) for x in subprocess.check_output(['git','ls-files','-z',*args]).split(b'\0') if x} tracked=listed(); untracked=load('untracked-start.nul'); ignored=load('ignored-start.nul'); out=[]; git=[];errors=[] for parent,dirs,names in os.walk(root,topdown=True,followlinks=False):  dirs.sort();names.sort()  for name in dirs+names:   p=Path(parent)/name; rel=p.relative_to(root).as_posix()   try:    st=p.lstat();typ='symlink' if stat.S_ISLNK(st.st_mode) else 'directory' if stat.S_ISDIR(st.st_mode) else 'file' if stat.S_ISREG(st.st_mode) else 'special'; internal=rel=='.git' or rel.startswith('.git/')    cls='git_internal' if internal else 'tracked' if rel in tracked else 'ignored' if rel in ignored else 'untracked' if rel in untracked else 'directory' if typ=='directory' else 'unknown'    row={'path':rel,'type':typ,'git_class':cls,'mode':format(stat.S_IMODE(st.st_mode),'04o'),'size':st.st_size,'uid':st.st_uid,'gid':st.st_gid,'mtime_ns':st.st_mtime_ns,'inherited':True,'ownership':'inherited at mission start','protected': not internal and cls in {'ignored','untracked'}}    if typ=='file':     h=hashlib.sha256()     with p.open('rb') as f:      for b in iter(lambda:f.read(1048576),b''):h.update(b)     row['sha256']=h.hexdigest()    elif typ=='symlink':row['target']=os.readlink(p);row['sha256']=hashlib.sha256(os.fsencode(row['target'])).hexdigest()    elif typ=='directory':row['nested_repository']=not internal and (p/'.git').exists()    (git if internal else out).append(row)   except OSError as e: errors.append({'path':rel,'error':str(e)}) for name,records in [('workspace-start.jsonl',out),('git-internals-start.jsonl',git)]:  records.sort(key=lambda x:x['path']);p=base/name;p.write_text(''.join(json.dumps(x,sort_keys=True,ensure_ascii=False)+'\n' for x in records));print(name,len(records),hashlib.sha256(p.read_bytes()).hexdigest()) summary={'starting_local_head':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'note':'classes refer to local starting index, not necessarily current remote; .git recorded separately','workspace_counts':dict(collections.Counter(x['git_class'] for x in out)),'git_internals_count':len(git),'workspace_sha256':hashlib.sha256((base/'workspace-start.jsonl').read_bytes()).hexdigest(),'git_internals_sha256':hashlib.sha256((base/'git-internals-start.jsonl').read_bytes()).hexdigest(),'errors':errors} (base/'workspace-start-summary.json').write_text(json.dumps(summary,indent=2)+'\n');print(json.dumps(summary,indent=2)) PY printf 'base=%s\n' "$base"
+   1363    1353 user     R          0 ps -eo pid,ppid,user,stat,etimes,args --sort=pid

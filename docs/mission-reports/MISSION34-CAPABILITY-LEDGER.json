@@ -1,0 +1,171 @@
+{
+  "schema": "drillai.mission34.capability-ledger.v1",
+  "verdict": "PARTIAL",
+  "release": "NOT_ACCEPTED",
+  "exact_sha_ci": "NOT_YET_OBSERVED_AT_COMMIT",
+  "field_vendor_customer_qualification": "NOT_MEASURED",
+  "historical_scope": "Selected verifiable evidence, not a complete forensic history; full source-linked catalogue preserved in docs/ENGINEERING_CAPABILITY_CATALOGUE.json",
+  "capabilities": [
+    {
+      "id": "equipment.component_bha",
+      "status": "PARTIAL",
+      "source": [
+        "backend/src/drillai/engineering/bha.py",
+        "backend/src/drillai/api/routers/circulation_design.py"
+      ],
+      "ui": [
+        "frontend/src/pages/engineering/BhaDesigner.tsx"
+      ],
+      "persistence": "Artifact and ArtifactVersion; exact product and instance revision/hash snapshots",
+      "scope": "Wellbore-scoped declared component instances with identity, state, placement, MD and connection labels; ordered, contiguous planned or installed BHA revisions.",
+      "provenance": "user_declared_unverified; no source authentication",
+      "limitations": [
+        "No organization-wide catalogue",
+        "No supplier certification, rating or compatibility inference",
+        "No tool passage profile or full mechanical design",
+        "No downstream controlled document propagation"
+      ],
+      "first_usable_commit": "THIS_COMMIT; earlier partial equipment at 40f6a6f43e75a898c966538e1c6ec073927254aa",
+      "future_mission": "Complete M34 foundation before Mission 35"
+    },
+    {
+      "id": "flow.declared_topology",
+      "status": "PARTIAL",
+      "source": [
+        "backend/src/drillai/engineering/flow_topology.py",
+        "backend/src/drillai/api/routers/circulation_design.py"
+      ],
+      "ui": [
+        "frontend/src/pages/engineering/FlowTopologyEditor.tsx"
+      ],
+      "persistence": "Artifact and ArtifactVersion; exact BHA and architecture hashes",
+      "scope": "User-declared bounded acyclic directed graph with explicit surface boundaries, component passages, bit nozzle and exact annular segments",
+      "provenance": "declared geometry, port and tool areas unverified",
+      "limitations": [
+        "No port verification or complete well topology",
+        "Tool and nozzle losses unknown, no pressure calculation",
+        "Branch/merge conservation not solved",
+        "No integration with controlled Program/Procedure"
+      ],
+      "first_usable_commit": "THIS_COMMIT",
+      "future_mission": "Finish M34 then Mission 35"
+    }
+  ],
+  "inherited_engine_families": [
+    {
+      "id": "drilling.mse",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/mechanics.py"
+    },
+    {
+      "id": "hydraulics.laminar",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/fluids.py"
+    },
+    {
+      "id": "hydraulics.power_law_pipe",
+      "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED",
+      "source": "backend/src/drillai/engines/power_law.py"
+    },
+    {
+      "id": "integrity.barrier_envelope",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/integrity.py"
+    },
+    {
+      "id": "offsets.similarity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/offsets.py"
+    },
+    {
+      "id": "optimization.pareto",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/optimization.py"
+    },
+    {
+      "id": "optimization.sweep",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/optimization.py"
+    },
+    {
+      "id": "readiness.assessment",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/readiness.py"
+    },
+    {
+      "id": "schematic.well_model",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/schematic.py"
+    },
+    {
+      "id": "torque_drag.soft_string",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/mechanics.py"
+    },
+    {
+      "id": "trajectory.geometric_proximity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/proximity.py"
+    },
+    {
+      "id": "trajectory.minimum_curvature",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/trajectory.py"
+    },
+    {
+      "id": "tubulars.api_5c3",
+      "status": "NEEDS_FIELD_VALIDATION",
+      "source": "backend/src/drillai/engines/tubulars.py"
+    },
+    {
+      "id": "twin.reconciliation",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/twin.py"
+    },
+    {
+      "id": "well_control.kill_sheet",
+      "status": "NEEDS_FIELD_VALIDATION",
+      "source": "backend/src/drillai/engines/wellcontrol.py"
+    },
+    {
+      "id": "wellbore.capacity",
+      "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+      "source": "backend/src/drillai/engines/fluids.py"
+    },
+    {
+      "id": "wellbore.multi_annulus_capacity",
+      "status": "INDEPENDENT_SOFTWARE_REFERENCE_CHECKED",
+      "source": "backend/src/drillai/engines/multi_annulus.py"
+    }
+  ],
+  "inherited_additional_engine": {
+    "id": "hydraulics.concentric_circulation",
+    "status": "IMPLEMENTED_NOT_INDEPENDENTLY_VALIDATED",
+    "scope": "one declared concentric laminar Newtonian return path; exact source revisions and pressure/ECD profile",
+    "evidence": [
+      "backend/tests/engines/test_circulation_path.py",
+      "backend/tests/api/test_circulation_design_api.py",
+      "frontend/e2e/mission32-circulation.pilot.ts"
+    ],
+    "known_gaps": [
+      "no manufacturer/BHA catalogue",
+      "no non-Newtonian/turbulent/multi-path equipment model",
+      "no circulation scenario binding to Program or controlled Procedure",
+      "no field or independent software qualification",
+      "partial bilingual UX",
+      "A–E not complete"
+    ]
+  },
+  "historical_products_and_domains": "docs/ENGINEERING_CAPABILITY_CATALOGUE.json",
+  "verification": {
+    "focused_api_engine": "20 passed, 1 PostgreSQL skipped; software only",
+    "browser_bha": "one SQLite synthetic UI pilot passed; physical architecture seeded via API, not full A–E",
+    "cp150": "one isolated SQLite run passed",
+    "frontend": "437 unit tests passed; initial subsequent typecheck failure fixed; later typecheck/lint/build and 5 focused tests passed",
+    "backend_full": "STARTED_BEFORE_FINAL_HARDENING; NOT_CLAIMED_AT_COMMIT",
+    "postgres_migrations_concurrency": "NOT_VERIFIED_LOCALLY",
+    "deployed_cp135": "NOT_RUN_LOCALLY; Mission 33 exact-SHA failed",
+    "exact_sha_ci": "NOT_YET_OBSERVED_AT_COMMIT"
+  },
+  "next_phase": "Complete source-authenticated category-specific equipment and actual tool passages; bind BHA and topology to Well Design and governed Program/Procedure with audited stale/export safeguards; full A–E and unchanged CP135."
+}
