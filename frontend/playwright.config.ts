@@ -92,7 +92,7 @@ export default defineConfig({
     {
       // The product's own journeys, against the development-identity service.
       name: 'chromium',
-      testIgnore: /(?:a11y|context-deeplinks|run-events-auth|run-monitor|error-matrix|error-(?:faults|auth)|cp150-two-well-pilot)\.spec\.ts/,
+      testIgnore: /(?:a11y|circulation-auth|context-deeplinks|run-events-auth|run-monitor|error-matrix|error-(?:faults|auth)|cp150-two-well-pilot)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: WEB_URL },
     },
     {
@@ -105,7 +105,7 @@ export default defineConfig({
     {
       // Authentication enabled: the deployment where "you are not signed in" is a real state.
       name: 'chromium-auth',
-      testMatch: /(?:error-auth|error-matrix|a11y|context-deeplinks|run-events-auth|run-monitor)\.spec\.ts/,
+      testMatch: /(?:error-auth|error-matrix|a11y|circulation-auth|context-deeplinks|run-events-auth|run-monitor)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: AUTH_WEB_URL },
     },
   ],
