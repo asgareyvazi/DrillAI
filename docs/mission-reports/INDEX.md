@@ -405,3 +405,4 @@ Historical records, not certification of the current checkout. See each report f
 - [WINDOWS-PHASE1-PACKAGE11-FA.md](WINDOWS-PHASE1-PACKAGE11-FA.md) — authenticated run-monitor journeys and exact-SHA CI outcomes.
 - [WINDOWS-PHASE1-PACKAGE12-FA.md](WINDOWS-PHASE1-PACKAGE12-FA.md) — authenticated deep links and exact-SHA CI evidence.
 - [WINDOWS-PHASE1-PACKAGE13-FA.md](WINDOWS-PHASE1-PACKAGE13-FA.md) — authenticated error matrix and exact-SHA CI evidence.
+- [WINDOWS-PHASE1-PACKAGE14-FA.md](WINDOWS-PHASE1-PACKAGE14-FA.md) — authenticated context and circulation, native CI evidence, and merge status.

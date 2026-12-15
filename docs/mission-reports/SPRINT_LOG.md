@@ -41,3 +41,7 @@
 ### Phase A package 13 — authenticated error matrix
 
 At `d94c551e7998540a954ceea190b536e13ddb453c`, local focused production/dev 5/5 and full authenticated production 32/32 passed; local logs contained unexplained proxy ECONNRESET. Typecheck, lint, inventory shape and 155 CP16/security guards passed. Native Windows quickstart 49468220413 passed including the five new journeys. Full CI 49468220482 failed deployment OCR on Linux and browser suite on both platforms; backend and supply-chain both, Linux CP150 and independent Windows frontend reliability passed. Both browser annotations list 18 failure locations, with a 9-versus-0 options assertion first. That is consistent with production omitting the development switch, not proof of all failure causes. See `WINDOWS-PHASE1-PACKAGE13-FA.md` for scope and safety limits.
+
+### Phase A package 14 — context, circulation and explicit merge
+
+See `WINDOWS-PHASE1-PACKAGE14-FA.md`. Authenticated context tests at `b9c4f06` and circulation test at `b958616` passed locally and in push Windows quickstart; full authenticated local suite reached 35/35 and default SQLite 2056/18 skips. Full CI 49489066570 failed Linux OCR and browser on both platforms. PR-event Windows quickstart 49489077469 failed engineering roles even though push quickstart 49489066679 passed; log retrieval returned EOF and cause is unknown. User explicitly requested merging, so PR 11 was merged as `04ae572466dfd6fb7efcf6a7604f49f337f80cab` with these failures. Subsequent role-step diagnostics are not a fix or an assurance claim.
