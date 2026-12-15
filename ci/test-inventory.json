@@ -1,7 +1,7 @@
 {
   "version": 1,
   "backend": {
-    "collected": 2074,
+    "collected": 2080,
     "postgres_files": 15,
     "postgres": [
       "tests/api/test_circulation_design_api.py::test_postgres_competing_fluid_revisions_have_one_winner",
@@ -24,17 +24,17 @@
       "tests/workflow/test_notification_worker.py::test_competing_notification_worker_claims_skip_locked_rows_on_postgres"
     ],
     "default": {
-      "passed": 2056,
+      "passed": 2062,
       "skipped": 18,
       "deselected": 0
     },
     "linux": {
-      "passed": 2074,
+      "passed": 2080,
       "skipped": 0,
       "deselected": 0
     },
     "windows": {
-      "passed": 2055,
+      "passed": 2061,
       "skipped": 1,
       "deselected": 18,
       "expected_skip_path": "tests/ingestion/test_ocr.py",
@@ -43,7 +43,7 @@
   },
   "e2e": {
     "total": 131,
-    "files": 22,
+    "files": 23,
     "spec_files": [
       "a11y.spec.ts",
       "checkpoint5.spec.ts",
@@ -66,12 +66,13 @@
       "run-monitor.spec.ts",
       "surveys-workspace.spec.ts",
       "well-cockpit.spec.ts",
+      "workflow-studio-auth.spec.ts",
       "workflow-studio.spec.ts"
     ],
     "projects": {
-      "chromium": 92,
+      "chromium": 91,
       "chromium-faults": 4,
-      "chromium-auth": 35
+      "chromium-auth": 36
     }
   }
 }

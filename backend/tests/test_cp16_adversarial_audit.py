@@ -1052,10 +1052,10 @@ def test_cp16_10_documentation_and_contract_consistency_guard():
     cp150_spec = e2e_dir / cp150_spec_name
     standard_spec_names = [path.name for path in e2e_spec_files if path.name != cp150_spec_name]
     e2e_inventory = json.loads((REPO_ROOT / "ci" / "test-inventory.json").read_text(encoding="utf-8"))["e2e"]
-    assert len(e2e_spec_files) == 23
+    assert len(e2e_spec_files) == 24
     assert cp150_spec.is_file()
     assert standard_spec_names == e2e_inventory["spec_files"]
-    assert len(standard_spec_names) == e2e_inventory["files"] == 22
+    assert len(standard_spec_names) == e2e_inventory["files"] == 23
     standard_playwright = (REPO_ROOT / "frontend" / "playwright.config.ts").read_text(encoding="utf-8")
     cp150_playwright = (REPO_ROOT / "frontend" / "playwright.cp150.config.ts").read_text(encoding="utf-8")
     assert re.search(r"testIgnore\s*:\s*/[^/\n]*cp150-two-well-pilot[^/\n]*/", standard_playwright)
