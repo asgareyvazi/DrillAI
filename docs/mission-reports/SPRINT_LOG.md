@@ -37,3 +37,7 @@
 ## Package 12 — authenticated context and deep links
 - Six existing deep-link journeys now run with same-stack authenticated identities; 131 total browser cases remain (100 main / 4 faults / 27 auth). Local 27/27 production auth and focused 6/6 both modes passed; CP16/security 155 passed. Vite proxy logged an unexplained EPIPE despite test success.
 - Native Windows quickstart 49299814131 passed `500a4c409e8c9db7b0e1238a3109f6a192a5714b`; full CI 49299813877 failed Linux OCR and browsers both OS; backend and supply-chain passed both, Linux CP150 and Windows independent reliability passed. See package 12.
+
+### Phase A package 13 — authenticated error matrix
+
+At `d94c551e7998540a954ceea190b536e13ddb453c`, local focused production/dev 5/5 and full authenticated production 32/32 passed; local logs contained unexplained proxy ECONNRESET. Typecheck, lint, inventory shape and 155 CP16/security guards passed. Native Windows quickstart 49468220413 passed including the five new journeys. Full CI 49468220482 failed deployment OCR on Linux and browser suite on both platforms; backend and supply-chain both, Linux CP150 and independent Windows frontend reliability passed. Both browser annotations list 18 failure locations, with a 9-versus-0 options assertion first. That is consistent with production omitting the development switch, not proof of all failure causes. See `WINDOWS-PHASE1-PACKAGE13-FA.md` for scope and safety limits.
