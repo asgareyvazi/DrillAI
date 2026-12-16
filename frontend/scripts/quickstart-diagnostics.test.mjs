@@ -76,16 +76,21 @@ describe('Windows quickstart diagnostics', () => {
   })
 
   it('keeps the original process failure decisive in every Windows quickstart Playwright step', () => {
-    const workflow = readFileSync(path.join(frontendRoot, '../.github/workflows/windows-quickstart.yml'), 'utf8')
-    const steps = workflow.split(/^      - name: /m).filter((step) => step.includes('npm run e2e --'))
-    expect(steps).toHaveLength(9)
-    const reportDirectories = new Set()
-    for (const step of steps) {
-      const reportDirectory = step.match(/Join-Path \$env:RUNNER_TEMP '(report-[^']+)'/)?.[1]
-      expect(reportDirectory).toBeTruthy()
-      reportDirectories.add(reportDirectory)
-      expect(step).toMatch(/if \(Test-Path \$report\) \{ Remove-Item \$report -Force \}[\s\S]*npm run e2e --[^\n]*\n\s*\$result = \$LASTEXITCODE\n\s*if \(\$result -ne 0\) \{\n\s*node scripts\/quickstart-diagnostics\.mjs \$report\n\s*throw /)
+    const source = readFileSync(path.join(frontendRoot, '../.github/workflows/windows-quickstart.yml'), 'utf8')
+    const lf = source.replaceAll('\r\n', '\n')
+    // Git on Windows may check out CRLF. Verify the same contract against both forms.
+    for (const raw of [lf, lf.replaceAll('\n', '\r\n')]) {
+      const workflow = raw.replaceAll('\r\n', '\n')
+      const steps = workflow.split(/^      - name: /m).filter((step) => step.includes('npm run e2e --'))
+      expect(steps).toHaveLength(9)
+      const reportDirectories = new Set()
+      for (const step of steps) {
+        const reportDirectory = step.match(/Join-Path \$env:RUNNER_TEMP '(report-[^']+)'/)?.[1]
+        expect(reportDirectory).toBeTruthy()
+        reportDirectories.add(reportDirectory)
+        expect(step).toMatch(/if \(Test-Path \$report\) \{ Remove-Item \$report -Force \}[\s\S]*npm run e2e --[^\n]*\n\s*\$result = \$LASTEXITCODE\n\s*if \(\$result -ne 0\) \{\n\s*node scripts\/quickstart-diagnostics\.mjs \$report\n\s*throw /)
+      }
+      expect(reportDirectories.size).toBe(9)
     }
-    expect(reportDirectories.size).toBe(9)
   })
 })
