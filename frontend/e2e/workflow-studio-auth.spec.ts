@@ -1,5 +1,6 @@
 /** Authenticated workflow lifecycle against the real supervisor session and API. */
 import { expect, expectNoFailures } from './fixtures'
+import { holdsPermission } from '../src/lib/permissions'
 import { apiGet, apiPost, test } from './authenticated-fixtures'
 import type { APIRequestContext } from '@playwright/test'
 
@@ -129,6 +130,91 @@ test.describe('authenticated workflow studio lifecycle', () => {
           maxMatches: 1,
           reason:
             'the journey publishes an invalid first draft and asserts the server refusal before correcting it',
+        },
+      ],
+    })
+  })
+
+  test('publishing is offered only to an identity the server would accept it from', async ({
+    page, context, request, wellId, consoleErrors, failedResponses,
+  }) => {
+    void wellId // establish authenticated supervisor and manager sessions on the auth stack
+    const workflow = await apiPost<{ id: string }>(request, '/workflows', {
+      key: `e2e.studio-permissions-${Date.now()}`,
+      name: 'Synthetic workflow permissions journey',
+      description: 'Created by the authenticated workflow permissions journey',
+    }, 'supervisor')
+
+    // Replace the browser cookie with a real engineer login before the first navigation. The API
+    // refuses this user's publish even if a client were to bypass the disabled button.
+    const login = await context.request.post('/api/v1/auth/login', {
+      data: { email: 'engineer@demo.drillai.local', password: 'DrillAI-Dev-Only-Pass!2026' },
+    })
+    expect(login.ok()).toBeTruthy()
+    const engineerSession = await login.json() as { csrf_token: string }
+    expect(engineerSession.csrf_token).toBeTruthy()
+    expect((await context.cookies()).find((cookie) => cookie.name === 'drillai_session')?.httpOnly).toBe(true)
+    const engineerIdentityResponse = await context.request.get('/api/v1/platform/identity')
+    expect(engineerIdentityResponse.ok()).toBeTruthy()
+    const engineerIdentity = await engineerIdentityResponse.json() as { auth_enabled: boolean; role_keys: string[]; permissions: string[] }
+    expect(engineerIdentity.auth_enabled).toBe(true)
+    expect(engineerIdentity.role_keys).toContain('engineer')
+    expect(holdsPermission(engineerIdentity.permissions, 'workflow.publish')).toBe(false)
+
+    await page.goto(`/workflows?workflow=${workflow.id}`)
+    await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Engineer')
+    await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+    await expect(page.getByText(/no saved version yet/i)).toBeVisible()
+    const publish = page.getByRole('button', { name: /^publish$/i })
+    await expect(publish).toBeDisabled()
+    await expect(publish).toHaveAttribute('data-publish-state', 'level-below')
+    await expect(publish).toHaveAttribute('title', /L2.*L3/)
+    const refused = await context.request.post(`/api/v1/workflows/${workflow.id}/publish`, {
+      headers: { 'X-CSRF-Token': engineerSession.csrf_token },
+    })
+    expect(refused.status(), 'the server must refuse the publish for the real engineer').toBe(403)
+    const refusal = await refused.json() as { error: { details: { ceiling: string; required_level: string } } }
+    expect(refusal.error.details.ceiling).toBe('L2')
+    expect(refusal.error.details.required_level).toBe('L3')
+
+    // Change principal through the real logout/login flow, not production impersonation.
+    await page.goto('/login')
+    await page.getByTestId('shell-logout-button').click()
+    await expect(page.getByTestId('shell-unauthenticated')).toBeVisible()
+    await page.getByTestId('shell-login-link').click()
+    await page.getByTestId('login-email-input').fill('supervisor@demo.drillai.local')
+    await page.getByTestId('login-password-input').fill('DrillAI-Dev-Only-Pass!2026')
+    await page.getByTestId('login-submit-button').click()
+    await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Supervisor')
+    const supervisorIdentityResponse = await context.request.get('/api/v1/platform/identity')
+    expect(supervisorIdentityResponse.ok()).toBeTruthy()
+    const supervisorIdentity = await supervisorIdentityResponse.json() as { auth_enabled: boolean; role_keys: string[]; permissions: string[] }
+    expect(supervisorIdentity.auth_enabled).toBe(true)
+    expect(supervisorIdentity.role_keys).toContain('drilling_supervisor')
+    expect(holdsPermission(supervisorIdentity.permissions, 'workflow.publish')).toBe(true)
+
+    await page.goto(`/workflows?workflow=${workflow.id}`)
+    await expect(page.getByText(/no saved version yet/i)).toBeVisible()
+    await expect(page.getByRole('button', { name: /^publish$/i })).toBeEnabled()
+    await page.getByRole('button', { name: /load engineering context/i }).first().click()
+    await page.getByRole('button', { name: /save graph/i }).click()
+    await expect(page.getByTestId('studio-message')).toContainText(/Saved as v\d+/)
+    await page.getByRole('button', { name: /^publish$/i }).click()
+    await expect(page.getByTestId('studio-message')).toContainText(/Published v\d+/)
+    const detailResponse = await context.request.get(`/api/v1/workflows/${workflow.id}`)
+    expect(detailResponse.ok()).toBeTruthy()
+    const published = await detailResponse.json() as WorkflowDetail
+    expect(published.version.published_at).not.toBeNull()
+    expect(published.workflow.published_version_id).toBe(published.version.id)
+    expectNoFailures(consoleErrors, failedResponses, {
+      allowed: [
+        {
+          kind: 'http', method: 'GET', pathname: '/api/v1/platform/identity', query: '', status: 401,
+          maxMatches: 2, reason: 'shell identity refresh after engineer logout before supervisor login',
+        },
+        {
+          kind: 'http', method: 'GET', pathname: '/api/v1/health/ready', query: '', status: 401,
+          maxMatches: 2, reason: 'shell readiness refresh after engineer logout before supervisor login',
         },
       ],
     })

@@ -72,12 +72,13 @@ jobs:
             throw "Production E2E bundle build failed with exit $buildResult"
           }
           $log = Join-Path $env:RUNNER_TEMP 'production-engineering-roles.log'
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-engineering-roles'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
           npm run e2e -- --project=chromium-auth e2e/error-auth.spec.ts --grep 'authenticated viewer and engineer' 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Authenticated engineering role journey failed::$details"
+            node scripts/quickstart-diagnostics.mjs $report
             throw "Authenticated engineering role journey failed with exit $result"
           }
       - name: Verify authenticated production accessibility journeys
@@ -88,12 +89,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'production-accessibility.log'
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-accessibility'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
           npm run e2e -- --project=chromium-auth e2e/a11y.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Authenticated accessibility journeys failed::$details"
+            node scripts/quickstart-diagnostics.mjs $report
             throw "Authenticated accessibility journeys failed with exit $result"
           }
       - name: Verify authenticated production event-stream journeys
@@ -104,12 +106,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'production-event-streams.log'
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-event-streams'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
           npm run e2e -- --project=chromium-auth e2e/run-events-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Authenticated event-stream journeys failed::$details"
+            node scripts/quickstart-diagnostics.mjs $report
             throw "Authenticated event-stream journeys failed with exit $result"
           }
       - name: Verify authenticated production run-monitor journeys
@@ -120,12 +123,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'production-run-monitor.log'
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-run-monitor'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
           npm run e2e -- --project=chromium-auth e2e/run-monitor.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Authenticated run-monitor journeys failed::$details"
+            node scripts/quickstart-diagnostics.mjs $report
             throw "Authenticated run-monitor journeys failed with exit $result"
           }
       - name: Verify authenticated production deep-link journeys
@@ -136,15 +140,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'production-deep-links.log'
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-deep-links'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
           npm run e2e -- --project=chromium-auth e2e/context-deeplinks.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Authenticated deep-link journeys failed::$details"
+            node scripts/quickstart-diagnostics.mjs $report
             throw "Authenticated deep-link journeys failed with exit $result"
           }
-      - name: Verify authenticated production workflow lifecycle
+      - name: Verify authenticated production workflow and connector roles
         working-directory: frontend
         shell: powershell
         env:
@@ -152,13 +157,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'production-workflow-lifecycle.log'
-          npm run e2e -- --project=chromium-auth e2e/workflow-studio-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-workflow-lifecycle'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
+          npm run e2e -- --project=chromium-auth e2e/workflow-studio-auth.spec.ts e2e/connectors-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Authenticated workflow lifecycle failed::$details"
-            throw "Authenticated workflow lifecycle failed with exit $result"
+            node scripts/quickstart-diagnostics.mjs $report
+            throw "Authenticated workflow and connector roles failed with exit $result"
           }
       - name: Verify authenticated production circulation journey
         working-directory: frontend
@@ -168,12 +174,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'production-circulation.log'
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-circulation'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
           npm run e2e -- --project=chromium-auth e2e/circulation-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Authenticated circulation journey failed::$details"
+            node scripts/quickstart-diagnostics.mjs $report
             throw "Authenticated circulation journey failed with exit $result"
           }
       - name: Verify authenticated production error-matrix journeys
@@ -184,12 +191,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'production-error-matrix.log'
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-error-matrix'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
           npm run e2e -- --project=chromium-auth e2e/error-matrix.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Authenticated error-matrix journeys failed::$details"
+            node scripts/quickstart-diagnostics.mjs $report
             throw "Authenticated error-matrix journeys failed with exit $result"
           }
       - name: Verify authenticated production-bundle fault journeys
@@ -200,12 +208,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $env:RUNNER_TEMP 'production-faults.log'
+          $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-faults'
+          $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
+          if (Test-Path $report) { Remove-Item $report -Force }
           npm run e2e -- --project=chromium-faults e2e/error-faults.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
-            $details = (Get-Content $log -Tail 60) -join "`n"
-            $details = $details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
-            Write-Output "::error title=Production fault journeys failed::$details"
+            node scripts/quickstart-diagnostics.mjs $report
             throw "Production fault journeys failed with exit $result"
           }
       - name: Test Windows launcher through backup and restore

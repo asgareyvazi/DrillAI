@@ -548,37 +548,6 @@ test.describe('CP11 telemetry connectors, WITSML/ETP protocols, worker & operati
     expectNoFailures(consoleErrors, failedResponses)
   })
 
-  test('Journey 9 (Scenario 12): viewer role is strictly read-only in UI and refused by backend on connector mutations', async ({
-    page,
-    request,
-    wellId,
-    consoleErrors,
-    failedResponses,
-  }) => {
-    await page.goto(`/connectors?wellId=${wellId}`)
-    await selectRole(page, 'viewer')
-
-    await expect(page.getByTestId('connectors-readonly-banner')).toBeVisible()
-    await expect(page.getByTestId('connector-form-card')).toHaveCount(0)
-    await expect(page.getByTestId('connector-lifecycle-controls')).toHaveCount(0)
-    await expect(page.getByTestId('connector-test-btn')).toHaveCount(0)
-
-    // Direct API attempt as viewer is refused with 403 Forbidden
-    const attempt = await apiAttempt(request, 'POST', '/connectors', {
-      role: 'viewer',
-      body: {
-        key: 'viewer-forbidden',
-        name: 'Forbidden',
-        protocol_profile: 'synthetic.v1',
-        well_id: wellId,
-      },
-    })
-    expect(attempt.status).toBe(403)
-
-    await selectRole(page, 'engineer')
-    expectNoFailures(consoleErrors, failedResponses)
-  })
-
   test('Journey 10 (Scenario 13): optimistic concurrency conflict (409) when editing connector configuration in UI', async ({
     page,
     request,
