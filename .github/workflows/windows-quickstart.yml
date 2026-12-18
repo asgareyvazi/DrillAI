@@ -149,7 +149,7 @@ jobs:
             node scripts/quickstart-diagnostics.mjs $report
             throw "Authenticated deep-link journeys failed with exit $result"
           }
-      - name: Verify authenticated production workflow lifecycle
+      - name: Verify authenticated production workflow and connector roles
         working-directory: frontend
         shell: powershell
         env:
@@ -160,11 +160,11 @@ jobs:
           $env:DRILLAI_E2E_OUTPUT_DIR = Join-Path $env:RUNNER_TEMP 'report-production-workflow-lifecycle'
           $report = Join-Path $env:DRILLAI_E2E_OUTPUT_DIR 'e2e-results.json'
           if (Test-Path $report) { Remove-Item $report -Force }
-          npm run e2e -- --project=chromium-auth e2e/workflow-studio-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
+          npm run e2e -- --project=chromium-auth e2e/workflow-studio-auth.spec.ts e2e/connectors-auth.spec.ts 2>&1 | Tee-Object -FilePath $log
           $result = $LASTEXITCODE
           if ($result -ne 0) {
             node scripts/quickstart-diagnostics.mjs $report
-            throw "Authenticated workflow lifecycle failed with exit $result"
+            throw "Authenticated workflow and connector roles failed with exit $result"
           }
       - name: Verify authenticated production circulation journey
         working-directory: frontend

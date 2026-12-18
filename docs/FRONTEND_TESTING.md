@@ -1,6 +1,6 @@
 # Frontend testing
 
-> **Current inventory, not a pass claim:** `ci/test-inventory.json` records 131 browser tests across 23 standard spec files (90 main, 4 fault and 37 authenticated), plus the separately configured CP150 spec. Splitting the event-stream, circulation and workflow lifecycle files each added six parametrized backend guard cases: current expected backend totals are 2,080 Linux; 2,062 passed / 18 skipped for default SQLite; and 2,061 passed / 1 POSIX-only skip / 18 deselected on Windows. Older counts and run outcomes below are historical; see the latest package report and exact-SHA Actions for current evidence.
+> **Current inventory, not a pass claim:** `ci/test-inventory.json` records 131 browser tests across 24 standard spec files (89 main, 4 fault and 38 authenticated), plus the separately configured CP150 spec. Splitting the event-stream, circulation, workflow lifecycle and connectors files each added six parametrized backend guard cases: current expected backend totals are 2,086 Linux; 2,068 passed / 18 skipped for default SQLite; and 2,067 passed / 1 POSIX-only skip / 18 deselected on Windows. Older counts and run outcomes below are historical; see the latest package report and exact-SHA Actions for current evidence.
 
 
 Four layers, each with one job. The layer that decides acceptance is the end-to-end one: it runs the
