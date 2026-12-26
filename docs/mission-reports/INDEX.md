@@ -407,3 +407,4 @@ Historical records, not certification of the current checkout. See each report f
 - [WINDOWS-PHASE1-PACKAGE13-FA.md](WINDOWS-PHASE1-PACKAGE13-FA.md) — authenticated error matrix and exact-SHA CI evidence.
 - [WINDOWS-PHASE1-PACKAGE14-FA.md](WINDOWS-PHASE1-PACKAGE14-FA.md) — authenticated context and circulation, native CI evidence, and merge status.
 - [WINDOWS-PHASE1-PACKAGE15-FA.md](WINDOWS-PHASE1-PACKAGE15-FA.md) — authenticated workflow lifecycle and publication roles, local and native evidence.
+- [WINDOWS-PHASE2-PACKAGE1-FA.md](WINDOWS-PHASE2-PACKAGE1-FA.md) — initial scoped sequential multi-file import; explicit duplicate/error/retry and page-lifetime limits.

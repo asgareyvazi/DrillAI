@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { ApiError } from '../../api/client'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -171,6 +172,80 @@ describe('DocumentWorkspace extracted-record review', () => {
       well_id: documentRow.well_id,
       doc_type: 'ddr',
     })
+  })
+
+  it('processes multiple files serially and reports duplicate and validation failure separately', async () => {
+    const user = userEvent.setup()
+    let finishFirst!: (value: unknown) => void
+    const first = new Promise((resolve) => { finishFirst = resolve })
+    apiMock.uploadDocument
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce({ document: { ...documentRow, id: 'doc_first', title: 'first.csv' }, job: { status: 'skipped_duplicate' } })
+      .mockRejectedValueOnce(new ApiError(422, 'platform.validation_failed', 'empty file', {}, null, false, { messageFromServer: true }))
+    renderWorkspace()
+    const upload = await screen.findByTestId('document-upload-file')
+    const files = [
+      new File(['a'], 'first.csv', { type: 'text/csv' }),
+      new File(['a'], 'same.csv', { type: 'text/csv' }),
+      new File([], 'empty.csv', { type: 'text/csv' }),
+    ]
+    fireEvent.change(upload, { target: { files } })
+    await waitFor(() => expect(apiMock.uploadDocument).toHaveBeenCalledTimes(1))
+    expect(upload).toBeDisabled()
+    expect(screen.getByText('Uploading and ingesting…')).toBeInTheDocument()
+    expect(screen.getAllByText('Waiting to upload')).toHaveLength(2)
+    finishFirst({ document: { ...documentRow, id: 'doc_first', title: 'first.csv' }, job: { status: 'completed' } })
+    await waitFor(() => expect(apiMock.uploadDocument).toHaveBeenCalledTimes(3))
+    await screen.findByText('Processed 3 of 3 files')
+    const items = screen.getAllByTestId('document-upload-item')
+    expect(within(items[0]!).getByText(/Uploaded first.csv/)).toBeInTheDocument()
+    expect(within(items[1]!).getByText(/Identical content was already ingested/)).toBeInTheDocument()
+    expect(within(items[2]!).getByTestId('error-state')).toHaveAttribute('data-http-status', '422')
+    expect(within(items[2]!).queryByRole('button', { name: /retry/i })).not.toBeInTheDocument()
+    expect(apiMock.uploadDocument.mock.calls.map((call) => call[0])).toEqual(files)
+    expect(apiMock.uploadDocument.mock.calls.every((call) => call[1].well_id === documentRow.well_id)).toBe(true)
+    expect(upload).toBeDisabled() // results cannot be silently replaced by another selection
+    await user.click(screen.getByRole('button', { name: 'Clear completed batch' }))
+    expect(upload).toBeEnabled()
+  })
+
+  it('requires an explicit user retry after an ambiguous network failure', async () => {
+    const user = userEvent.setup()
+    apiMock.listWellbores.mockResolvedValue({ items: [
+      { id: 'wb_first', well_id: documentRow.well_id, name: 'First bore' },
+      { id: 'wb_second', well_id: documentRow.well_id, name: 'Second bore' },
+    ], total: 2 })
+    apiMock.uploadDocument.mockRejectedValueOnce(new ApiError(0, 'network.timeout', 'timed out', {}, null, true, { kind: 'timeout' }))
+      .mockResolvedValueOnce({ document: { ...documentRow, id: 'doc_reused', title: 'retry.csv' }, job: { status: 'skipped_duplicate' } })
+    renderWorkspace()
+    await screen.findByRole('option', { name: /First bore/ })
+    await user.selectOptions(screen.getByTestId('document-upload-wellbore'), 'wb_first')
+    const file = new File(['a'], 'retry.csv', { type: 'text/csv' })
+    fireEvent.change(await screen.findByTestId('document-upload-file'), { target: { files: [file] } })
+    const button = await screen.findByRole('button', { name: 'Retry this file' })
+    expect(apiMock.uploadDocument).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/earlier request may have reached the server/i)).toBeInTheDocument()
+    await user.selectOptions(screen.getByTestId('document-upload-wellbore'), 'wb_second')
+    await user.click(button)
+    await screen.findByText(/Identical content was already ingested/)
+    expect(apiMock.uploadDocument).toHaveBeenCalledTimes(2)
+    expect(apiMock.uploadDocument.mock.calls[1]![0]).toBe(file)
+    expect(apiMock.uploadDocument.mock.calls[1]![1]).toEqual(apiMock.uploadDocument.mock.calls[0]![1])
+    expect(apiMock.uploadDocument.mock.calls[1]![1].wellbore_id).toBe('wb_first')
+  })
+
+  it('does not send queued files after leaving the workspace', async () => {
+    let finishFirst!: (value: unknown) => void
+    apiMock.uploadDocument.mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve }))
+    const view = renderWorkspace()
+    fireEvent.change(await screen.findByTestId('document-upload-file'), { target: { files: [
+      new File(['a'], 'first.csv'), new File(['b'], 'second.csv'),
+    ] } })
+    await waitFor(() => expect(apiMock.uploadDocument).toHaveBeenCalledTimes(1))
+    view.unmount()
+    finishFirst({ document: { ...documentRow, id: 'doc_first', title: 'first.csv' }, job: { status: 'completed' } })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(apiMock.uploadDocument).toHaveBeenCalledTimes(1)
   })
 
   it('uploads with explicit wellbore and section scope from the selected hierarchy', async () => {

@@ -8,7 +8,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { drillingApi } from '../../api/endpoints'
@@ -36,6 +36,7 @@ import {
 } from '../../components/common'
 import { useI18n } from '../../i18n'
 import { formatDateTime, formatNumber, humanise } from '../../lib/format'
+import { DocumentUploadBatch } from './DocumentUploadBatch'
 
 function ProcessingReportView({ report }: { report: DdrProcessingReport }) {
   const { t } = useI18n()
@@ -137,10 +138,8 @@ export default function DocumentWorkspace() {
     setSectionId('')
     setOperationSelection({ wellId: id, operationId: '' })
   }, [id])
-  const [message, setMessage] = useState<string | null>(null)
   const [reviewRecordId, setReviewRecordId] = useState<string | null>(null)
   const closeReview = useCallback(() => setReviewRecordId(null), [])
-  const fileInput = useRef<HTMLInputElement>(null)
 
   const documents = useQuery({
     queryKey: ['documents', id],
@@ -221,32 +220,6 @@ export default function DocumentWorkspace() {
     queryKey: ['document-evidence', selectedId],
     queryFn: ({ signal }) => drillingApi.listEvidence({ document_id: selectedId as string, limit: 200 }, signal),
     enabled: Boolean(selectedId) && tab === 'evidence',
-  })
-
-  const upload = useMutation({
-    mutationFn: (file: File) =>
-      drillingApi.uploadDocument(file, {
-        well_id: id,
-        ...(wellboreId ? { wellbore_id: wellboreId } : {}),
-        ...(sectionId ? { section_id: sectionId } : {}),
-        ...(operationId ? { operation_id: operationId } : {}),
-        doc_type: docType,
-      }),
-    onSuccess: (result) => {
-      // Identical bytes are one document: the pipeline reuses the existing one and records a
-      // `skipped_duplicate` job. Saying "ingestion started" there would be false, so it does not.
-      const status = result.job?.status ?? 'no ingestion job'
-      setMessage(
-        result.job?.status === 'skipped_duplicate'
-          ? `Identical content was already ingested — reused ${result.document.title} (no new document)`
-          : `Uploaded ${result.document.title} · ingestion ${status}`,
-      )
-      setSearchParams({ document: result.document.id })
-      queryClient.invalidateQueries({ queryKey: ['documents', id] })
-    },
-    // The failure is rendered as a classified error state, not folded into the same string channel as
-    // the success notice: "the uploaded file is empty" and "the backend is unreachable" are different
-    // statements and the operator has to be able to tell them apart.
   })
 
   const process = useMutation({
@@ -400,20 +373,17 @@ export default function DocumentWorkspace() {
             </Field>
             {operations.isPending && <Loading label={t('documents.operationLoading')} />}
             {operations.error && <ErrorState error={operations.error} />}
-            <input
-              ref={fileInput}
-              type="file"
-              data-testid="document-upload-file"
-              accept=".pdf,.docx,.xlsx,.xlsm,.csv,.tsv,.txt,.md,.log"
-              className="w-full rounded border border-graphite-300 p-1.5 text-xs dark:border-graphite-700"
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                if (file) upload.mutate(file)
+            <DocumentUploadBatch
+              key={id}
+              scope={{
+                well_id: id,
+                ...(wellboreId ? { wellbore_id: wellboreId } : {}),
+                ...(sectionId ? { section_id: sectionId } : {}),
+                ...(operationId ? { operation_id: operationId } : {}),
+                doc_type: docType,
               }}
+              onSelect={(documentId) => setSearchParams({ document: documentId })}
             />
-            {upload.isPending && <Loading label="Uploading and ingesting…" />}
-            {upload.error && <ErrorState error={upload.error} />}
-            {message && <p className="text-[11px] text-graphite-600 dark:text-graphite-300">{message}</p>}
           </div>
 
           <div className="mt-4 border-t border-graphite-100 pt-3 dark:border-graphite-800">

@@ -187,6 +187,45 @@ test.describe('the error matrix: what the interface says when a request fails', 
     })
   })
 
+  test('a mixed file batch reports each upload, duplicate and rejected empty file independently', async ({
+    page, wellId, consoleErrors, failedResponses,
+  }) => {
+    await page.goto(`/wells/${wellId}/documents`)
+    await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Supervisor')
+    const replies: import('@playwright/test').Response[] = []
+    page.on('response', (response) => {
+      if (response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/v1/documents') replies.push(response)
+    })
+    const contents = Buffer.from('Synthetic batch document for software testing only.\n')
+    await page.getByTestId('document-upload-file').setInputFiles([
+      { name: 'batch-first.txt', mimeType: 'text/plain', buffer: contents },
+      { name: 'batch-copy.txt', mimeType: 'text/plain', buffer: contents },
+      { name: 'batch-empty.txt', mimeType: 'text/plain', buffer: Buffer.from('') },
+    ])
+    await expect(page.getByTestId('document-upload-batch')).toContainText('Processed 3 of 3 files')
+    const items = page.getByTestId('document-upload-item')
+    await expect(items).toHaveCount(3)
+    await expect(items.nth(0)).toContainText('Uploaded')
+    await expect(items.nth(1)).toContainText('Identical content was already ingested')
+    await expect(items.nth(2).getByTestId('error-state')).toHaveAttribute('data-http-status', '422')
+    await expect(items.nth(2)).toContainText(/empty/i)
+    await expect(page.getByTestId('document-upload-file')).toBeDisabled()
+    expect(replies.map((reply) => reply.status())).toEqual([201, 201, 422])
+    const first = await replies[0]!.json() as { document: { id: string; well_id: string } }
+    const duplicate = await replies[1]!.json() as { document: { id: string }; job: { status: string } }
+    expect(first.document.well_id).toBe(wellId)
+    expect(duplicate.document.id).toBe(first.document.id)
+    expect(duplicate.job.status).toBe('skipped_duplicate')
+    await page.getByRole('button', { name: 'Clear completed batch' }).click()
+    await expect(page.getByTestId('document-upload-file')).toBeEnabled()
+    expectNoFailures(consoleErrors, failedResponses, {
+      allowed: [{
+        kind: 'http', method: 'POST', pathname: '/api/v1/documents', query: '', status: 422,
+        maxMatches: 1, reason: 'the batch contains one empty file and asserts its validation refusal',
+      }],
+    })
+  })
+
   test('a decision taken in another tab reads as a conflict and reconciles to the record', async ({
     page, wellId, workflowId,
     context,
