@@ -56,3 +56,7 @@ See `mission-reports/WINDOWS-PHASE1-PACKAGE15-FA.md`. PR 13 was merged as `d0cc2
 ## Phase 2 started in parallel — document batch package 1
 
 See `mission-reports/WINDOWS-PHASE2-PACKAGE1-FA.md`. Phase 1 remains open. A browser-local sequential batch now captures scope at selection, records per-file duplicate/error results, offers only explicit retry for retryable errors with ambiguous-outcome warning, and stops unsent files on workspace exit; it is not a durable queue or field OCR validation. Local production/dev error-matrix 6/6, production auth 39/39, 173 focused guards, frontend 450/450 before the last focused assertion, and 8/8 component tests afterward passed. Native Windows and full CI for the implementation must be checked on its exact SHA. Existing OCR/browser and intermittent transport issues are not fixed by this change.
+
+## Phase 2 package 2 — processing context isolation
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE2-FA.md`. A document processing result/error is displayed only with the initiating document and well; the response's document, well and dry-run mode are checked before rendering, and a late response does not switch the user's tab. Selection from the batch uses the same review-reset path as the document list. Local production authenticated browser suite 40/40, full frontend 455/455 before the last status message, 16 focused tests after it, and 173 backend guards passed. Native Windows and full CI must be checked for the implementation SHA; no phase or field-validation completion is implied.

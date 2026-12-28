@@ -226,6 +226,37 @@ test.describe('the error matrix: what the interface says when a request fails', 
     })
   })
 
+  test('a dry-run report stays associated with its document when another document is selected', async ({
+    page, wellId, consoleErrors, failedResponses,
+  }) => {
+    await page.goto(`/wells/${wellId}/documents`)
+    await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Supervisor')
+    await page.getByTestId('document-upload-file').setInputFiles([
+      { name: 'context-first.txt', mimeType: 'text/plain', buffer: Buffer.from('First synthetic processing context.\n') },
+      { name: 'context-second.txt', mimeType: 'text/plain', buffer: Buffer.from('Second synthetic processing context.\n') },
+    ])
+    await expect(page.getByTestId('document-upload-batch')).toContainText('Processed 2 of 2 files')
+    const items = page.getByTestId('document-upload-item')
+    await items.nth(0).getByRole('button', { name: 'Open document' }).click()
+    const responsePromise = page.waitForResponse((response) => response.request().method() === 'POST'
+      && /\/api\/v1\/documents\/[^/]+\/process$/.test(new URL(response.url()).pathname))
+    await page.getByRole('button', { name: 'Dry run' }).click()
+    const response = await responsePromise
+    expect(response.status()).toBe(200)
+    const result = await response.json() as { processing: { document_id: string; well_id: string; dry_run: boolean } }
+    expect(result.processing.well_id).toBe(wellId)
+    expect(result.processing.dry_run).toBe(true)
+    expect(new URL(response.url()).pathname).toBe(`/api/v1/documents/${result.processing.document_id}/process`)
+    const panel = page.getByRole('tabpanel')
+    await expect(panel.getByText('dry run', { exact: true })).toBeVisible()
+    await items.nth(1).getByRole('button', { name: 'Open document' }).click()
+    await expect(panel).toContainText('Run a dry run or a real promotion to see the plan.')
+    await expect(panel.getByText('dry run', { exact: true })).toHaveCount(0)
+    await items.nth(0).getByRole('button', { name: 'Open document' }).click()
+    await expect(panel.getByText('dry run', { exact: true })).toBeVisible()
+    expectNoFailures(consoleErrors, failedResponses)
+  })
+
   test('a decision taken in another tab reads as a conflict and reconciles to the record', async ({
     page, wellId, workflowId,
     context,

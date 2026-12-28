@@ -127,7 +127,6 @@ export default function DocumentWorkspace() {
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedId = searchParams.get('document')
   const [tab, setTab] = useState('overview')
-  const [report, setReport] = useState<DdrProcessingReport | null>(null)
   const [docType, setDocType] = useState('ddr')
   const [wellboreId, setWellboreId] = useState('')
   const [sectionId, setSectionId] = useState('')
@@ -223,15 +222,22 @@ export default function DocumentWorkspace() {
   })
 
   const process = useMutation({
-    mutationFn: ({ documentId, dryRun }: { documentId: string; dryRun: boolean }) =>
-      drillingApi.processDocument(documentId, { dry_run: dryRun }),
-    onSuccess: (result) => {
-      setReport(result.processing)
-      setTab('processing')
-      queryClient.invalidateQueries({ queryKey: ['well-state', id] })
-      queryClient.invalidateQueries({ queryKey: ['well-timeline', id] })
+    mutationFn: async ({ documentId, wellId, dryRun }: { documentId: string; wellId: string; dryRun: boolean }) => {
+      const result = await drillingApi.processDocument(documentId, { dry_run: dryRun })
+      // Never present a response as another document's plan, even if a server or proxy misroutes it.
+      if (result?.processing?.document_id !== documentId || result.processing.well_id !== wellId || result.processing.dry_run !== dryRun) {
+        throw new Error(t('documents.processingContextMismatch'))
+      }
+      return result
+    },
+    onSettled: (_result, _error, input) => {
+      // A failed or interrupted response can still have written changes. Refresh the original well.
+      void queryClient.invalidateQueries({ queryKey: ['well-state', input.wellId] })
+      void queryClient.invalidateQueries({ queryKey: ['well-timeline', input.wellId] })
     },
   })
+  const processingForSelection = process.variables?.documentId === selectedId && process.variables?.wellId === id
+  const report = processingForSelection ? process.data?.processing : undefined
 
   const recordReview = useMutation({
     mutationFn: (input: {
@@ -251,7 +257,6 @@ export default function DocumentWorkspace() {
   const onSelect = useCallback(
     (documentId: string) => {
       setSearchParams({ document: documentId })
-      setReport(null)
       setReviewRecordId(null)
     },
     [setSearchParams],
@@ -382,7 +387,7 @@ export default function DocumentWorkspace() {
                 ...(operationId ? { operation_id: operationId } : {}),
                 doc_type: docType,
               }}
-              onSelect={(documentId) => setSearchParams({ document: documentId })}
+              onSelect={onSelect}
             />
           </div>
 
@@ -457,7 +462,7 @@ export default function DocumentWorkspace() {
                   <>
                     <Button
                       size="sm"
-                      onClick={() => process.mutate({ documentId: selected.id, dryRun: true })}
+                      onClick={() => { setTab('processing'); process.mutate({ documentId: selected.id, wellId: id, dryRun: true }) }}
                       disabled={process.isPending}
                     >
                       {t('documents.processDryRun')}
@@ -465,7 +470,7 @@ export default function DocumentWorkspace() {
                     <Button
                       size="sm"
                       variant="primary"
-                      onClick={() => process.mutate({ documentId: selected.id, dryRun: false })}
+                      onClick={() => { setTab('processing'); process.mutate({ documentId: selected.id, wellId: id, dryRun: false }) }}
                       disabled={process.isPending}
                     >
                       {t('documents.process')}
@@ -473,6 +478,11 @@ export default function DocumentWorkspace() {
                   </>
                 }
               >
+                {process.isPending && !processingForSelection && (
+                  <p role="status" className="mb-3 rounded border border-warning/40 bg-amber-50/50 p-2 text-xs dark:bg-amber-950/20">
+                    {t('documents.processingOtherDocument')}
+                  </p>
+                )}
                 {selected.is_demo_fixture && (
                   <p className="mb-3 rounded border border-signal/30 bg-signal/5 p-2 text-[11px]">
                     {t('documents.demoFixture')}
@@ -648,13 +658,13 @@ export default function DocumentWorkspace() {
 
               {tab === 'processing' && (
                 <Card title={t('documents.processing')}>
-                  {process.isPending && <Loading label="Extracting and promoting…" />}
-                  {process.error && (
+                  {processingForSelection && process.isPending && <Loading label="Extracting and promoting…" />}
+                  {processingForSelection && process.error && (
                     <p className="text-sm text-danger">
                       {process.error instanceof Error ? process.error.message : String(process.error)}
                     </p>
                   )}
-                  {!report && !process.isPending && (
+                  {!report && !(processingForSelection && process.isPending) && !(processingForSelection && process.error) && (
                     <EmptyState
                       message="Run a dry run or a real promotion to see the plan."
                       hint="A dry run computes exactly the same plan and writes nothing."

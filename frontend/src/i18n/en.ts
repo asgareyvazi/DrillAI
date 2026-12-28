@@ -792,6 +792,8 @@ export const en = {
     operationLoading: 'Loading operations…',
     process: 'Extract engineering data',
     processDryRun: 'Dry run',
+    processingContextMismatch: 'Processing response does not match the requested document, well, or dry-run mode. Check the well and document before continuing; changes may have been written.',
+    processingOtherDocument: 'Another document is still processing. Wait for it to finish before starting another.',
     processing: 'Promotion plan',
     provenance: 'Page → region → extraction',
     extractedRecords: 'Extracted records',

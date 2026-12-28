@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ApiError } from '../../api/client'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { DocumentDetail, DocumentRow, ExtractionRecord } from '../../api/types'
+import type { DdrProcessingReport, DocumentDetail, DocumentRow, ExtractionRecord } from '../../api/types'
 import { I18nProvider } from '../../i18n'
 import DocumentWorkspace from './DocumentWorkspace'
 
@@ -147,11 +147,81 @@ beforeEach(() => {
   apiMock.documentProvenance.mockReset().mockResolvedValue({ document_id: documentRow.id, record_count: 0, chain: [] })
   apiMock.listEvidence.mockReset().mockResolvedValue({ items: [], total: 0 })
   apiMock.reviewExtractedRecord.mockReset().mockResolvedValue(record)
+  apiMock.processDocument.mockReset()
   apiMock.uploadDocument.mockReset().mockResolvedValue({
     document: { ...documentRow, id: 'doc_uploaded_xlsx', title: 'operations.xlsx' },
     job: { id: 'job_upload_xlsx', status: 'queued' },
   })
   apiMock.documentFileUrl.mockClear()
+})
+
+function processingReport(overrides: Partial<DdrProcessingReport> = {}): DdrProcessingReport {
+  return {
+    document_id: documentRow.id, well_id: documentRow.well_id, doc_type: 'ddr', dry_run: true,
+    operations_created: [], operations_linked: [], events_created: [], events_updated: [],
+    twin_aspects: [], trajectory_stations_created: 0, records_promoted: [], records_needing_review: [],
+    not_promoted: [], warnings: [], npt_hours_classified: 0, operations_hours: 0,
+    counts: { operations: 0, operations_linked: 0, events: 0, events_updated: 0, twin_aspects: 0, trajectory_stations: 0, promoted: 17, needs_review: 0 },
+    ...overrides,
+  }
+}
+
+function prepareSecondDocument() {
+  const second = { ...documentRow, id: 'doc_second', title: 'Second report' }
+  apiMock.listDocuments.mockResolvedValue({ items: [documentRow, second], total: 2 })
+  apiMock.getDocument.mockImplementation(async (id: string) => ({ ...detail, document: id === second.id ? second : documentRow }))
+  return second
+}
+
+describe('Document processing context', () => {
+  it('keeps a delayed processing result with its original document instead of the current one', async () => {
+    const user = userEvent.setup()
+    const second = prepareSecondDocument()
+    let resolve!: (result: { processing: DdrProcessingReport }) => void
+    apiMock.processDocument.mockReturnValue(new Promise((done) => { resolve = done }))
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'Dry run' }))
+    expect(apiMock.processDocument).toHaveBeenCalledWith(documentRow.id, { dry_run: true })
+    expect(await screen.findByText('Extracting and promoting…')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Second report/ }))
+    expect(screen.queryByText('Extracting and promoting…')).not.toBeInTheDocument()
+    expect(screen.getByText(/Another document is still processing/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dry run' })).toBeDisabled()
+    await act(async () => { resolve({ processing: processingReport() }) })
+    await waitFor(() => expect(screen.queryByText(/Another document is still processing/)).not.toBeInTheDocument())
+    expect(screen.queryByText('17 promoted')).not.toBeInTheDocument()
+    expect(screen.getByText('Run a dry run or a real promotion to see the plan.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Daily drilling report/ }))
+    expect(await screen.findByText('17 promoted')).toBeInTheDocument()
+    expect(second.id).not.toBe(documentRow.id)
+  })
+
+  it('does not display an error for one document as an error for another', async () => {
+    const user = userEvent.setup()
+    prepareSecondDocument()
+    let reject!: (reason: Error) => void
+    apiMock.processDocument.mockReturnValue(new Promise((_resolve, fail) => { reject = fail }))
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'Dry run' }))
+    await user.click(screen.getByRole('button', { name: /Second report/ }))
+    await act(async () => { reject(new Error('original document failed')) })
+    expect(screen.queryByText('original document failed')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Daily drilling report/ }))
+    expect(await screen.findByText('original document failed')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['document', { document_id: 'another_document' }],
+    ['well', { well_id: 'another_well' }],
+    ['mode', { dry_run: false }],
+  ])('refuses a processing response with a mismatched %s', async (_field, overrides) => {
+    const user = userEvent.setup()
+    apiMock.processDocument.mockResolvedValue({ processing: processingReport(overrides) })
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'Dry run' }))
+    expect(await screen.findByText(/Processing response does not match/)).toBeInTheDocument()
+    expect(screen.queryByText('17 promoted')).not.toBeInTheDocument()
+  })
 })
 
 describe('DocumentWorkspace extracted-record review', () => {
