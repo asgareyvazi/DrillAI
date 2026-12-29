@@ -22,6 +22,10 @@ const API_PORT = Number(process.env.DRILLAI_E2E_API_PORT ?? 8099)
 const WEB_PORT = Number(process.env.DRILLAI_E2E_WEB_PORT ?? 5199)
 const API_URL = `http://127.0.0.1:${API_PORT}`
 const WEB_URL = `http://127.0.0.1:${WEB_PORT}`
+// Only the explicitly reviewed @dev-identity journeys use this development client. It shares the
+// main API/database, but it is never a production bundle and never serves authenticated journeys.
+const DEV_WEB_PORT = Number(process.env.DRILLAI_E2E_DEV_WEB_PORT ?? 5196)
+const DEV_WEB_URL = `http://127.0.0.1:${DEV_WEB_PORT}`
 
 // Two more stacks, each the same application and the same client, configured differently. The
 // product code is identical in all three; what differs is the deployment they are pointed at:
@@ -92,8 +96,17 @@ export default defineConfig({
     {
       // The product's own journeys, against the development-identity service.
       name: 'chromium',
+      grepInvert: /@dev-identity/,
       testIgnore: /(?:a11y|connectors-auth|workflow-studio-auth|circulation-auth|context-deeplinks|run-events-auth|run-monitor|error-matrix|error-(?:faults|auth)|cp150-two-well-pilot)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: WEB_URL },
+    },
+    {
+      // Retain the reviewed development-only role-switch tests without enabling that control in a
+      // production bundle. Real authenticated role journeys remain on chromium-auth.
+      name: 'chromium-dev-identity',
+      grep: /@dev-identity/,
+      testIgnore: /(?:a11y|connectors-auth|workflow-studio-auth|circulation-auth|context-deeplinks|run-events-auth|run-monitor|error-matrix|error-(?:faults|auth)|cp150-two-well-pilot)\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: DEV_WEB_URL },
     },
     {
       // The failures a healthy server cannot produce on request: a real deadline exceeded, a body
@@ -137,6 +150,16 @@ export default defineConfig({
         DRILLAI_API_URL: API_URL,
         DRILLAI_E2E_DISABLE_HMR: 'true',
       },
+    },
+    {
+      // The development-identity project and production main project share the same seeded API.
+      command: `node ./node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${DEV_WEB_PORT} --strictPort`,
+      url: `${DEV_WEB_URL}/`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { DRILLAI_API_URL: API_URL, DRILLAI_E2E_DISABLE_HMR: 'true' },
     },
     {
       // The same API with fault injection on, seeded like the main one so its journeys can run real

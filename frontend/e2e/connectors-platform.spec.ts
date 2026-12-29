@@ -1944,7 +1944,7 @@ test.describe('CP11 telemetry connectors, WITSML/ETP protocols, worker & operati
     expect(stopped.status).toBe('stopped')
   })
 
-  test('Journey 36 (CP13 Scenario 13): Viewer role read-only enforcement on /connectors with ETP 1.2 Binary Avro connector selected', async ({
+  test('Journey 36 (CP13 Scenario 13): Viewer role read-only enforcement on /connectors with ETP 1.2 Binary Avro connector selected', { tag: '@dev-identity' }, async ({
     page,
     wellId,
     consoleErrors,

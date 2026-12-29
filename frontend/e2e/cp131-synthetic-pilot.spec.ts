@@ -302,7 +302,7 @@ function reportPath(wellId: string, reportId: string): string {
   return `/wells/${wellId}/daily-reports/${reportId}`
 }
 
-test('CP131 synthetic-well pilot persists Survey → DDR → Operations/NPT → Engineering → RAG/Advisor → Reports/Export', async ({
+test('CP131 synthetic-well pilot persists Survey → DDR → Operations/NPT → Engineering → RAG/Advisor → Reports/Export', { tag: '@dev-identity' }, async ({
   page,
   request,
   consoleErrors,

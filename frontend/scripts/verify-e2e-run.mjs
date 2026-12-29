@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { verifyDevelopmentIdentityRouting } from './verify-e2e-routing.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const frontendRoot = path.resolve(here, '..')
@@ -115,6 +116,12 @@ if (
 }
 if (Object.values(expected.projects).reduce((sum, count) => sum + count, 0) !== expected.total) {
   fail('manifest project totals do not equal the reviewed total')
+}
+
+try {
+  verifyDevelopmentIdentityRouting(report, expected)
+} catch (error) {
+  fail(`development-identity routing differs from reviewed manifest: ${error instanceof Error ? error.message : String(error)}`)
 }
 
 const summaryCandidates = lines.filter((line) => /^\d+\s+(?:passed|failed|flaky|skipped)\b/.test(line))

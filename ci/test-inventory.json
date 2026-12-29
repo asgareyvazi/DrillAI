@@ -71,9 +71,64 @@
       "workflow-studio.spec.ts"
     ],
     "projects": {
-      "chromium": 89,
+      "chromium": 76,
+      "chromium-dev-identity": 13,
       "chromium-faults": 4,
       "chromium-auth": 40
-    }
+    },
+    "development_identity_tests": [
+      {
+        "file": "checkpoint5.spec.ts",
+        "title": "a refusal is explained in the server’s own numbers, in the second locale, and changes in place"
+      },
+      {
+        "file": "connectors-platform.spec.ts",
+        "title": "Journey 36 (CP13 Scenario 13): Viewer role read-only enforcement on /connectors with ETP 1.2 Binary Avro connector selected"
+      },
+      {
+        "file": "cp131-synthetic-pilot.spec.ts",
+        "title": "CP131 synthetic-well pilot persists Survey → DDR → Operations/NPT → Engineering → RAG/Advisor → Reports/Export"
+      },
+      {
+        "file": "daily-reports-workspace.spec.ts",
+        "title": "imports and reconciles rows against an actual extracted CSV source"
+      },
+      {
+        "file": "daily-reports-workspace.spec.ts",
+        "title": "preserves explicit provenance, reviewer separation, history, corrections and withdrawal"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "a ceiling refusal is reported as a ceiling, and the server refuses it the same way"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "a permission refusal is reported as a permission, and the server refuses it the same way"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "an identity the server permits runs a real engine, and the run is recorded"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "switching identity closes the previous identity's event stream and opens one for the new identity"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "switching identity replaces the previous identity's answers in place, without reloading"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "the ceiling the shell reports is the ceiling the server resolves, for every catalogued role"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "the switcher offers exactly the roles the server catalogues, and every one is usable"
+      },
+      {
+        "file": "run-events.spec.ts",
+        "title": "changing identity replaces the socket rather than reusing another principal’s stream"
+      }
+    ]
   }
 }

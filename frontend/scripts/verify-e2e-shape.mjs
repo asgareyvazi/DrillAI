@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { verifyDevelopmentIdentityRouting } from './verify-e2e-routing.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const frontendRoot = path.resolve(here, '..')
@@ -89,6 +90,14 @@ if (mismatches.length > 0) {
   process.stderr.write(`${plain}\n`)
   throw new Error(`E2E inventory differs from the reviewed manifest:\n- ${mismatches.join('\n- ')}`)
 }
+
+// Counts alone cannot detect one production test silently trading places with a development test.
+// Verify every reviewed test's routing using Playwright's own structured collection report.
+const jsonResult = spawnSync(process.execPath, [runner, '--list', '--reporter=json'], {
+  cwd: frontendRoot, encoding: 'utf8', env: process.env, maxBuffer: 16 * 1024 * 1024,
+})
+if (jsonResult.error || jsonResult.status !== 0) throw new Error('Playwright JSON inventory listing failed')
+verifyDevelopmentIdentityRouting(JSON.parse(jsonResult.stdout), expected)
 
 const projectSummary = Object.entries(expected.projects).map(([project, count]) => `${project}=${count}`).join(', ')
 console.log(`E2E inventory verified: ${expected.total} tests in ${expected.files} files; ${projectSummary}.`)

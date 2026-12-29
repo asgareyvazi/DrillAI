@@ -93,7 +93,7 @@ const ENGINE_INPUTS = {
   ],
 }
 
-test.describe('identity, permission and action level', () => {
+test.describe('identity, permission and action level', { tag: '@dev-identity' }, () => {
   test('the switcher offers exactly the roles the server catalogues, and every one is usable', async ({
     page,
     request,
