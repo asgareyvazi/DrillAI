@@ -22,6 +22,21 @@ type UploadEntry = {
   error?: unknown
 }
 
+/** A successful HTTP response must still describe the requested document and supplied scope. */
+function matchesUploadScope(result: UploadResult, scope: Scope): boolean {
+  const document = result?.document
+  return Boolean(
+    document && typeof document.id === 'string' && document.id.trim() &&
+    typeof document.title === 'string' && document.well_id === scope.well_id &&
+    document.doc_type === scope.doc_type &&
+    (!scope.wellbore_id || document.wellbore_id === scope.wellbore_id) &&
+    (!scope.section_id || document.section_id === scope.section_id) &&
+    (!scope.operation_id || document.operation_id === scope.operation_id),
+  )
+}
+
+class UploadContextError extends Error {}
+
 /** Files are submitted serially to the existing scoped endpoint; no implicit retry or promotion. */
 export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelect: (documentId: string) => void }) {
   const { t } = useI18n()
@@ -72,6 +87,9 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
           // Refresh the captured well, never whichever well the user navigated to later.
           void queryClient.invalidateQueries({ queryKey: ['documents', item.scope.well_id] })
           if (!mounted.current) break
+          if (!matchesUploadScope(result, item.scope)) {
+            throw new UploadContextError(t('documents.batchContextMismatch'))
+          }
           setEntries((current) => current.map((entry) => entry.id === item.id
             ? { ...entry, phase: 'done', result, error: undefined } : entry))
           if (autoSelect) onSelect(result.document.id)
@@ -79,8 +97,12 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
           // A server-side ingestion failure or lost response may still have stored a document.
           void queryClient.invalidateQueries({ queryKey: ['documents', item.scope.well_id] })
           if (!mounted.current) break
-          setEntries((current) => current.map((entry) => entry.id === item.id
-            ? { ...entry, phase: 'error', error, result: undefined } : entry))
+          if (error instanceof UploadContextError) stopRequested.current = true
+          setEntries((current) => current.map((entry) => {
+            if (entry.id === item.id) return { ...entry, phase: 'error', error, result: undefined }
+            if (error instanceof UploadContextError && entry.phase === 'waiting') return { ...entry, phase: 'not_sent' }
+            return entry
+          }))
         }
       }
     } finally {

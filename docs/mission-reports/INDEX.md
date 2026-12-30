@@ -415,3 +415,4 @@ Historical records, not certification of the current checkout. See each report f
 - [WINDOWS-PHASE2-PACKAGE4-FA.md](WINDOWS-PHASE2-PACKAGE4-FA.md)
 - [WINDOWS-PHASE2-PACKAGE5-FA.md](WINDOWS-PHASE2-PACKAGE5-FA.md) — production-auth synthetic survey and explicit frame/time evidence.
 - [WINDOWS-PHASE2-PACKAGE6-FA.md](WINDOWS-PHASE2-PACKAGE6-FA.md) — explicit stop/resume of unsent uploads with real fault-stack evidence.
+- [WINDOWS-PHASE2-PACKAGE7-FA.md](WINDOWS-PHASE2-PACKAGE7-FA.md) — validate upload responses against supplied scope and pause ambiguous batches.

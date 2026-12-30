@@ -334,7 +334,7 @@ describe('DocumentWorkspace extracted-record review', () => {
       { id: 'wb_second', well_id: documentRow.well_id, name: 'Second bore' },
     ], total: 2 })
     apiMock.uploadDocument.mockRejectedValueOnce(new ApiError(0, 'network.timeout', 'timed out', {}, null, true, { kind: 'timeout' }))
-      .mockResolvedValueOnce({ document: { ...documentRow, id: 'doc_reused', title: 'retry.csv' }, job: { status: 'skipped_duplicate' } })
+      .mockResolvedValueOnce({ document: { ...documentRow, id: 'doc_reused', title: 'retry.csv', wellbore_id: 'wb_first' }, job: { status: 'skipped_duplicate' } })
     renderWorkspace()
     await screen.findByRole('option', { name: /First bore/ })
     await user.selectOptions(screen.getByTestId('document-upload-wellbore'), 'wb_first')
