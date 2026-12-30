@@ -72,3 +72,7 @@ See `mission-reports/WINDOWS-PHASE2-PACKAGE3-FA.md`. Real synthetic engineer and
 ## Current continuation — Phase 2 package 4
 
 See `mission-reports/WINDOWS-PHASE2-PACKAGE4-FA.md`. Processing reports no longer claim an empty exclusion list means all records were admitted; dry-run figures are labelled proposals and the non-prospective promoted counter is hidden. Local full browser 134/134 zero retries with verifier; local full frontend 461/461 before a final Persian test and label-only change, followed by 19/19 focused. Backend DDR/idempotency and selected guards 240/240. Native CI for this commit remains to be checked. Phase 1 and field validation remain open; the synthetic preview is not engineering validation.
+
+## Current continuation — Phase 1 package 17
+
+See `mission-reports/WINDOWS-PHASE1-PACKAGE17-FA.md`. Refreshed npm development dependencies; clean install and both npm audits pass locally. Supply gate reports all independent stages with bounded identifier-only failure annotations and retains nonzero failure status; local Pillow 13.0.0 CVE-2026-137940 remains unresolved. Node setup now checks supported toolchain versions, instead of claiming Node 20 works. Local frontend 474/474, browser 134/134 zero retry with verifier, selected backend guards 191/191; collected backend inventory 2088 (not a full execution). Native CI must be checked for this SHA. Field/OCR and Phase 1 gates remain open.

@@ -35,7 +35,7 @@ This guide provides exact, copy-pasteable instructions for running, testing, and
      git config --global core.longpaths true
      ```
 2. **Python 3.11 or 3.12 (64-bit)** from [python.org](https://www.python.org/downloads/windows/) or `winget install Python.Python.3.11` (ensure **"Add python.exe to PATH"** is checked).
-3. **Node.js 20 LTS or 22 LTS (64-bit)** from [nodejs.org](https://nodejs.org/) or `winget install OpenJS.NodeJS.LTS`.
+3. **Node.js 22.20+ or 24.12+ LTS, or 26+ (64-bit)** from [nodejs.org](https://nodejs.org/) or `winget install OpenJS.NodeJS.LTS`.
 4. **PowerShellExecutionPolicy**: allow local scripts in your current user session:
    ```powershell
    Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned

@@ -184,22 +184,57 @@ def verify_security_docs() -> None:
             raise RuntimeError(f"Required security documentation missing or incomplete: {rel}")
 
 
+# Only standardized identifiers are allowed from tool output into public CI annotations. Audit
+# output can contain registry-supplied text, paths, or credentials and is not safe as a workflow
+# command. Bounds avoid annotation flooding. Failure never becomes success if diagnostics are absent.
+AUDIT_ID_RE = re.compile(
+    r"\b(?:CVE-\d{4}-\d{4,}|PYSEC-\d{4}-\d+|GHSA-[23456789cfghjmpqrvwx]{4}-"
+    r"[23456789cfghjmpqrvwx]{4}-[23456789cfghjmpqrvwx]{4})\b",
+    re.IGNORECASE,
+)
+
+
 def main() -> int:
-    pinned = verify_workflow_sha_pinning()
-    scanned = verify_no_leaked_secrets()
-    verify_security_docs()
-    verify_pip_audit()
-    verify_npm_audit()
+    checks = (
+        ("workflow_pinning", verify_workflow_sha_pinning),
+        ("secret_scan", verify_no_leaked_secrets),
+        ("security_docs", verify_security_docs),
+        ("pip_audit", verify_pip_audit),
+        ("npm_audit", verify_npm_audit),
+    )
+    results: dict[str, str] = {}
+    observations: dict[str, object] = {}
+    failed = False
+    for name, check in checks:
+        try:
+            observations[name] = check()
+            results[name] = "pass"
+        except Exception as exc:
+            failed = True
+            results[name] = "fail"
+            # IDs only, never free-form subprocess output or exception messages in annotations.
+            identifiers = sorted(set(AUDIT_ID_RE.findall(str(exc))))[:20] if name in {"pip_audit", "npm_audit"} else []
+            detail = f"{name} failed ({type(exc).__name__})"
+            if identifiers:
+                detail += "; reported identifiers: " + ", ".join(identifiers)
+            print(detail, file=sys.stderr)
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                print(f"::error title=Supply-chain check failed::{detail}")
     summary = {
-        "status": "SUPPLY_CHAIN_AND_SECRET_SCAN_OK",
-        "pinned_actions_count": len(pinned),
-        "scanned_workspace_files": scanned,
-        "pip_audit": "pass",
-        "npm_audit_all_moderate": "pass",
-        "npm_audit_prod_high": "pass",
+        "status": "SUPPLY_CHAIN_AND_SECRET_SCAN_FAILED" if failed else "SUPPLY_CHAIN_AND_SECRET_SCAN_OK",
+        "checks": results,
     }
+    if results.get("workflow_pinning") == "pass":
+        summary["pinned_actions_count"] = len(observations["workflow_pinning"])
+    if results.get("secret_scan") == "pass":
+        summary["scanned_workspace_files"] = observations["secret_scan"]
+    if results.get("pip_audit") == "pass":
+        summary["pip_audit"] = "pass"
+    if results.get("npm_audit") == "pass":
+        summary["npm_audit_all_moderate"] = "pass"
+        summary["npm_audit_prod_high"] = "pass"
     print(json.dumps(summary, indent=2))
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

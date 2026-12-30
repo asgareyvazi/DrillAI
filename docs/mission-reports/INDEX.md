@@ -410,5 +410,6 @@ Historical records, not certification of the current checkout. See each report f
 - [WINDOWS-PHASE2-PACKAGE1-FA.md](WINDOWS-PHASE2-PACKAGE1-FA.md) — initial scoped sequential multi-file import; explicit duplicate/error/retry and page-lifetime limits.
 - [WINDOWS-PHASE2-PACKAGE2-FA.md](WINDOWS-PHASE2-PACKAGE2-FA.md) — bind processing results and errors to their original document, well and requested mode.
 - [WINDOWS-PHASE1-PACKAGE16-FA.md](WINDOWS-PHASE1-PACKAGE16-FA.md) — explicitly reviewed development-identity routing, production/auth separation and isolated synthetic telemetry tests.
+- [WINDOWS-PHASE1-PACKAGE17-FA.md](WINDOWS-PHASE1-PACKAGE17-FA.md) — updated tooling, independent audit diagnostics and unresolved Pillow advisory.
 - [WINDOWS-PHASE2-PACKAGE3-FA.md](WINDOWS-PHASE2-PACKAGE3-FA.md) — real-session synthetic DDR source import, reconciliation and independent supervisor approval on production frontend.
 - [WINDOWS-PHASE2-PACKAGE4-FA.md](WINDOWS-PHASE2-PACKAGE4-FA.md)
