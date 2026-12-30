@@ -47,6 +47,7 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
   const stopRequested = useRef(false)
   const mounted = useRef(false)
   const nextId = useRef(0)
+  const hasUnsent = entries.some((entry) => entry.phase === 'not_sent')
 
   useEffect(() => {
     mounted.current = true
@@ -54,14 +55,14 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
   }, [])
 
   useEffect(() => {
-    if (!busy) return
+    if (!busy && !hasUnsent) return
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault()
       event.returnValue = ''
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [busy])
+  }, [busy, hasUnsent])
 
   async function send(batch: UploadEntry[], autoSelect: boolean) {
     if (busyRef.current || batch.length === 0) return
@@ -181,17 +182,22 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
               </li>
             ))}
           </ul>
+          {!busy && hasUnsent && (
+            <p className="text-xs text-graphite-600 dark:text-graphite-300" role="note">
+              {t('documents.batchUnsentNavigationWarning')}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {busy && entries.some((entry) => entry.phase === 'waiting') && (
               <Button size="sm" onClick={stopQueued}>{t('documents.batchStopQueued')}</Button>
             )}
-            {!busy && entries.some((entry) => entry.phase === 'not_sent') && (
+            {!busy && hasUnsent && (
               <Button size="sm" onClick={() => void send(entries.filter((entry) => entry.phase === 'not_sent'), false)}>
                 {t('documents.batchResumeUnsent')}
               </Button>
             )}
             <Button size="sm" disabled={busy} onClick={() => setEntries([])}>
-              {t(entries.some((entry) => entry.phase === 'not_sent') ? 'documents.batchDiscardUnsent' : 'documents.batchClear')}
+              {t(hasUnsent ? 'documents.batchDiscardUnsent' : 'documents.batchClear')}
             </Button>
           </div>
         </div>

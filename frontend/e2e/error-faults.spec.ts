@@ -177,6 +177,18 @@ test.describe('failures the server must be asked to produce', () => {
     expect(before.ok()).toBeTruthy()
     const beforeItems = await before.json() as { items: Array<{ title: string }> }
     expect(beforeItems.items.filter((item) => names.includes(item.title)).map((item) => item.title)).toEqual([names[0]])
+    // The stopped queue must still protect against a browser reload, not just the in-flight upload.
+    // Cancel the actual Chromium dialog and confirm the memory-only queue is still present.
+    const dialogPromise = page.waitForEvent('dialog', { timeout: 15_000 })
+    // Schedule the browser's own reload; awaiting page.reload after a dismissed beforeunload would
+    // wait for a navigation that the user deliberately cancelled.
+    await page.evaluate(() => { window.setTimeout(() => window.location.reload(), 0) })
+    const dialog = await dialogPromise
+    expect(dialog.type()).toBe('beforeunload')
+    await dialog.dismiss()
+    await expect(page.getByText('Not sent. The current upload, if any, may still finish.')).toHaveCount(2)
+    await expect(page.getByText(/navigating within the app may leave without warning/)).toBeVisible()
+    expect(sent).toHaveLength(1)
     await disarm(request)
     await page.getByRole('button', { name: 'Upload unsent files' }).click()
     await expect(page.getByTestId('document-upload-batch')).toContainText('Processed 3 of 3 files')

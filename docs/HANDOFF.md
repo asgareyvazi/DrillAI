@@ -90,3 +90,7 @@ Package 6 follow-up: `a604c68` quickstart push 52718772296 failed the new fault 
 ## Current continuation — Phase 2 package 7
 
 See `mission-reports/WINDOWS-PHASE2-PACKAGE7-FA.md`. Uploaded document responses must match the selected well, type and every explicitly supplied scope; missing/invalid identity or mismatched context is not displayed as success or auto-selected, and unsent entries pause for explicit action. Inferred unrequested scope remains valid. Local frontend 488/488, browser 136/136 zero retries and verifier, 191 selected backend/Windows guards, lint/typecheck/shape passed. Native CI must be checked. A mismatch is not proof that the server did not store data; queue remains non-durable. Pillow, OCR, Windows intermittent issues and owner validation remain open.
+
+## Current continuation — Phase 2 package 8
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE8-FA.md`. The unload handler now stays installed while explicitly unsent files remain, not only during a live upload; bilingual text explicitly warns SPA navigation can still discard them. Browser test dismisses the genuine reload prompt and then resumes the real fault-stack batch. Local frontend 491/491 before one final assertion and focused 14/14 afterwards; full browser 136/136 zero retries with verifier, 191 backend/Windows guards, lint/typecheck/shape passed. Native CI must be checked. This is not a durable queue, navigation blocker, server rollback or field acceptance.

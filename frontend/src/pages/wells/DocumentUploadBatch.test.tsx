@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -60,6 +60,9 @@ describe('document upload response scope', () => {
     await screen.findByText(warning)
     expect(await screen.findByText('Not sent. The current upload, if any, may still finish.')).toBeInTheDocument()
     expect(screen.getByText('Processed 1 of 2 files')).toBeInTheDocument()
+    const pausedUnload = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(pausedUnload)
+    expect(pausedUnload.defaultPrevented).toBe(true)
     expect(api.uploadDocument).toHaveBeenCalledTimes(1)
     expect(select).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Upload unsent files' }))
@@ -79,6 +82,69 @@ describe('document upload response scope', () => {
     expect(await screen.findByText(/ممکن است فایل ذخیره شده باشد/)).toBeInTheDocument()
     expect(screen.queryByText('other-well')).not.toBeInTheDocument()
     expect(select).not.toHaveBeenCalled()
+  })
+
+  it('warns before unload while uploading and while unsent files remain, then stops after resume', async () => {
+    const user = userEvent.setup()
+    let finishFirst!: (value: unknown) => void
+    let finishSecond!: (value: unknown) => void
+    api.uploadDocument
+      .mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve }))
+      .mockReturnValueOnce(new Promise((resolve) => { finishSecond = resolve }))
+    const beforeUnloadIsBlocked = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    renderBatch()
+    expect(beforeUnloadIsBlocked()).toBe(false)
+    fireEvent.change(screen.getByTestId('document-upload-file'), { target: { files: [
+      new File(['a'], 'first.csv'), new File(['b'], 'second.csv'),
+    ] } })
+    await waitFor(() => expect(api.uploadDocument).toHaveBeenCalledTimes(1))
+    expect(beforeUnloadIsBlocked()).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Stop queued files' }))
+    await act(async () => { finishFirst({ document: matchingDocument, job: { status: 'completed' } }) })
+    expect(await screen.findByRole('button', { name: 'Upload unsent files' })).toBeInTheDocument()
+    expect(screen.getByText(/navigating within the app may leave without warning/)).toBeInTheDocument()
+    expect(beforeUnloadIsBlocked()).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Upload unsent files' }))
+    await waitFor(() => expect(api.uploadDocument).toHaveBeenCalledTimes(2))
+    expect(beforeUnloadIsBlocked()).toBe(true)
+    await act(async () => { finishSecond({ document: matchingDocument, job: { status: 'completed' } }) })
+    await screen.findByText('Processed 2 of 2 files')
+    expect(beforeUnloadIsBlocked()).toBe(false)
+  })
+
+  it('removes the unload warning after explicitly discarding paused files', async () => {
+    const user = userEvent.setup()
+    let finish!: (value: unknown) => void
+    api.uploadDocument.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    renderBatch()
+    fireEvent.change(screen.getByTestId('document-upload-file'), { target: { files: [
+      new File(['a'], 'first.csv'), new File(['b'], 'second.csv'),
+    ] } })
+    await user.click(await screen.findByRole('button', { name: 'Stop queued files' }))
+    await act(async () => { finish({ document: matchingDocument, job: { status: 'completed' } }) })
+    await user.click(await screen.findByRole('button', { name: 'Discard unsent files and clear results' }))
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    expect(api.uploadDocument).toHaveBeenCalledTimes(1)
+  })
+
+  it('warns in Persian about the limits of protection for paused files', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('drillai.locale', 'fa')
+    let finish!: (value: unknown) => void
+    api.uploadDocument.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    renderBatch()
+    fireEvent.change(screen.getByTestId('document-upload-file'), { target: { files: [
+      new File(['a'], 'first.csv'), new File(['b'], 'second.csv'),
+    ] } })
+    await user.click(await screen.findByRole('button', { name: 'توقف فایل‌های در صف' }))
+    await act(async () => { finish({ document: matchingDocument, job: { status: 'completed' } }) })
+    expect(await screen.findByText(/جابه‌جایی در برنامه ممکن است بدون هشدار/)).toBeInTheDocument()
   })
 
   it('accepts server-derived details that the user did not explicitly supply', async () => {

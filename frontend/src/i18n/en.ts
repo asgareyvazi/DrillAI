@@ -768,6 +768,7 @@ export const en = {
     batchScopeHint: 'Files are uploaded one at a time with the scope selected when chosen. Keep this page open until the batch finishes; leaving stops files not yet sent.',
     batchProgress: 'Processed {completed} of {total} files',
     batchContextMismatch: 'The upload response did not match the selected well, document type or supplied scope. The upload may have been saved. Check the document list before continuing; remaining files were not sent.',
+    batchUnsentNavigationWarning: 'Unsent files are only held on this page. Reloading or closing may prompt a browser warning; navigating within the app may leave without warning and discard them.',
     batchStopQueued: 'Stop queued files',
     batchNotSent: 'Not sent. The current upload, if any, may still finish.',
     batchResumeUnsent: 'Upload unsent files',
