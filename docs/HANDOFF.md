@@ -68,3 +68,7 @@ See `mission-reports/WINDOWS-PHASE1-PACKAGE16-FA.md`. The 13 existing developmen
 ## Phase 2 package 3 — authenticated production DDR import slice
 
 See `mission-reports/WINDOWS-PHASE2-PACKAGE3-FA.md`. Real synthetic engineer and supervisor HttpOnly/CSRF sessions exercise CSV upload, scoped extraction, source-backed DDR import, five explicit reconciliation decisions, submission, engineer's 403 for missing approve permission, and supervisor approval with different principals. The 403 is not evidence of self-approval denial for a principal who holds approval permission. Local 134/134 browser (13 dev-only) with verifier and zero retries, 41/41 production auth, 8/8 development error-matrix, 459/459 unit, 176 guards and typecheck/lint/inventory passed. Native CI must be reviewed on the implementation SHA; the remaining production parity, OCR, supply-chain and field evidence gaps are open.
+
+## Current continuation — Phase 2 package 4
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE4-FA.md`. Processing reports no longer claim an empty exclusion list means all records were admitted; dry-run figures are labelled proposals and the non-prospective promoted counter is hidden. Local full browser 134/134 zero retries with verifier; local full frontend 461/461 before a final Persian test and label-only change, followed by 19/19 focused. Backend DDR/idempotency and selected guards 240/240. Native CI for this commit remains to be checked. Phase 1 and field validation remain open; the synthetic preview is not engineering validation.

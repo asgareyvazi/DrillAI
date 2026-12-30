@@ -182,18 +182,66 @@ describe('Document processing context', () => {
     renderWorkspace()
     await user.click(await screen.findByRole('button', { name: 'Dry run' }))
     expect(apiMock.processDocument).toHaveBeenCalledWith(documentRow.id, { dry_run: true })
-    expect(await screen.findByText('Extracting and promoting…')).toBeInTheDocument()
+    expect(await screen.findByText('Preparing preview…')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Second report/ }))
-    expect(screen.queryByText('Extracting and promoting…')).not.toBeInTheDocument()
+    expect(screen.queryByText('Preparing preview…')).not.toBeInTheDocument()
     expect(screen.getByText(/Another document is still processing/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Dry run' })).toBeDisabled()
     await act(async () => { resolve({ processing: processingReport() }) })
     await waitFor(() => expect(screen.queryByText(/Another document is still processing/)).not.toBeInTheDocument())
-    expect(screen.queryByText('17 promoted')).not.toBeInTheDocument()
+    expect(screen.queryByText('17 records reported promoted')).not.toBeInTheDocument()
     expect(screen.getByText('Run a dry run or a real promotion to see the plan.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Daily drilling report/ }))
-    expect(await screen.findByText('17 promoted')).toBeInTheDocument()
+    expect(await screen.findByText('dry run')).toBeInTheDocument()
+    expect(screen.queryByText('17 records reported promoted')).not.toBeInTheDocument()
     expect(second.id).not.toBe(documentRow.id)
+  })
+
+  it('labels preview counts as proposals and never treats an empty exclusion list as success', async () => {
+    const user = userEvent.setup()
+    apiMock.processDocument.mockResolvedValue({ processing: processingReport({
+      counts: { operations: 2, operations_linked: 1, events: 1, events_updated: 0, twin_aspects: 1, trajectory_stations: 0, promoted: 17, needs_review: 0 },
+      warnings: ['document has no extracted records to promote'],
+      twin_aspects: [{ aspect: 'mud_program', state_kind: 'actual', dry_run: 'true' }],
+    }) })
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'Dry run' }))
+    expect(await screen.findByText('Preview only: no changes were saved. The server does not report a prospective total of promoted records; actual results can differ if the source or well changes.')).toBeInTheDocument()
+    expect(screen.getByText('Operations proposed')).toBeInTheDocument()
+    expect(screen.getByText('Events proposed')).toBeInTheDocument()
+    expect(screen.getByText(/Twin aspects that would change/)).toBeInTheDocument()
+    expect(screen.getByText('document has no extracted records to promote')).toBeInTheDocument()
+    expect(screen.getByText('No excluded records were listed in this preview. This does not mean any records would be promoted.')).toBeInTheDocument()
+    expect(screen.queryByText(/17 records reported promoted/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Every extracted record was admitted to the well record.')).not.toBeInTheDocument()
+  })
+
+  it('distinguishes an actual result with no exclusions from proof of promotion', async () => {
+    const user = userEvent.setup()
+    apiMock.processDocument.mockResolvedValue({ processing: processingReport({
+      dry_run: false,
+      warnings: ['document has no extracted records to promote'],
+      counts: { operations: 0, operations_linked: 0, events: 0, events_updated: 0, twin_aspects: 0, trajectory_stations: 0, promoted: 0, needs_review: 0 },
+    }) })
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'Extract engineering data' }))
+    expect(await screen.findByText('processing result')).toBeInTheDocument()
+    expect(screen.getByText('0 records reported promoted')).toBeInTheDocument()
+    expect(screen.getByText('Operations created')).toBeInTheDocument()
+    expect(screen.getByText('No unpromoted records were listed in this result. This does not mean any records were promoted.')).toBeInTheDocument()
+    expect(screen.getByText('document has no extracted records to promote')).toBeInTheDocument()
+    expect(screen.queryByText('Every extracted record was admitted to the well record.')).not.toBeInTheDocument()
+  })
+
+  it('explains the preview limitation in Persian', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('drillai.locale', 'fa')
+    apiMock.processDocument.mockResolvedValue({ processing: processingReport() })
+    renderWorkspace()
+    await user.click(await screen.findByRole('button', { name: 'اجرای آزمایشی' }))
+    expect(await screen.findByText(/فقط پیش‌نمایش است: تغییری ذخیره نشد/)).toBeInTheDocument()
+    expect(screen.getByText(/در این پیش‌نمایش رکورد مستثناشده‌ای فهرست نشده است/)).toBeInTheDocument()
+    expect(screen.queryByText(/17 رکورد بنا بر گزارش ارتقا یافت/)).not.toBeInTheDocument()
   })
 
   it('does not display an error for one document as an error for another', async () => {
@@ -220,7 +268,7 @@ describe('Document processing context', () => {
     renderWorkspace()
     await user.click(await screen.findByRole('button', { name: 'Dry run' }))
     expect(await screen.findByText(/Processing response does not match/)).toBeInTheDocument()
-    expect(screen.queryByText('17 promoted')).not.toBeInTheDocument()
+    expect(screen.queryByText('17 records reported promoted')).not.toBeInTheDocument()
   })
 })
 

@@ -43,29 +43,30 @@ function ProcessingReportView({ report }: { report: DdrProcessingReport }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <Badge tone={report.dry_run ? 'info' : 'ok'}>{report.dry_run ? 'dry run' : 'written'}</Badge>
+        <Badge tone={report.dry_run ? 'info' : 'neutral'}>{report.dry_run ? t('documents.previewBadge') : t('documents.resultBadge')}</Badge>
         <Badge tone="neutral">{report.doc_type}</Badge>
-        <Badge tone="ok">{report.counts.promoted} promoted</Badge>
+        {!report.dry_run && <Badge tone="neutral">{t('documents.recordCount', { count: report.counts.promoted })}</Badge>}
         {report.counts.operations_linked > 0 && (
-          <Badge tone="info">{report.counts.operations_linked} already recorded — linked</Badge>
+          <Badge tone="info">{t(report.dry_run ? 'documents.linksPreview' : 'documents.linksActual', { count: report.counts.operations_linked })}</Badge>
         )}
         {report.counts.needs_review > 0 && (
-          <Badge tone="warning">{report.counts.needs_review} need review</Badge>
+          <Badge tone="warning">{t('documents.reviewCount', { count: report.counts.needs_review })}</Badge>
         )}
       </div>
+      {report.dry_run && <p className="text-xs text-graphite-600 dark:text-graphite-300">{t('documents.previewExplanation')}</p>}
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
-          ['operations', report.counts.operations],
-          ['events', report.counts.events],
-          ['events reclassified', report.counts.events_updated],
-          ['survey stations', report.counts.trajectory_stations],
-          ['records promoted', report.counts.promoted],
-          ['operations hours', report.operations_hours],
-          ['NPT hours', report.npt_hours_classified],
+          [t(report.dry_run ? 'documents.operationsPreview' : 'documents.operationsActual'), report.counts.operations],
+          [t(report.dry_run ? 'documents.eventsPreview' : 'documents.eventsActual'), report.counts.events],
+          [t(report.dry_run ? 'documents.eventsUpdatedPreview' : 'documents.eventsUpdatedActual'), report.counts.events_updated],
+          [t(report.dry_run ? 'documents.surveysPreview' : 'documents.surveysActual'), report.counts.trajectory_stations],
+          ...(!report.dry_run ? [[t('documents.recordsActual'), report.counts.promoted]] : []),
+          [t('documents.operationsHours'), report.operations_hours],
+          [t('documents.nptHours'), report.npt_hours_classified],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-md border border-graphite-100 p-2 dark:border-graphite-800">
-            <dt className="text-[11px] text-graphite-500 uppercase">{humanise(String(label))}</dt>
+            <dt className="text-[11px] text-graphite-500 uppercase">{String(label)}</dt>
             <dd className="font-mono text-lg">{String(value)}</dd>
           </div>
         ))}
@@ -73,7 +74,7 @@ function ProcessingReportView({ report }: { report: DdrProcessingReport }) {
 
       {report.twin_aspects.length > 0 && (
         <p className="text-xs text-graphite-600 dark:text-graphite-300">
-          twin aspects {report.dry_run ? 'that would change' : 'updated'}:{' '}
+          {t(report.dry_run ? 'documents.twinsPreview' : 'documents.twinsActual')}:{' '}
           {report.twin_aspects.map((aspect) => aspect.aspect).join(', ')}
         </p>
       )}
@@ -91,7 +92,7 @@ function ProcessingReportView({ report }: { report: DdrProcessingReport }) {
 
       {report.not_promoted.length === 0 ? (
         <p className="text-xs text-graphite-500">
-          Every extracted record was admitted to the well record.
+          {t(report.dry_run ? 'documents.noExcludedPreview' : 'documents.noExcludedActual')}
         </p>
       ) : (
         <div>
@@ -658,7 +659,7 @@ export default function DocumentWorkspace() {
 
               {tab === 'processing' && (
                 <Card title={t('documents.processing')}>
-                  {processingForSelection && process.isPending && <Loading label="Extracting and promoting…" />}
+                  {processingForSelection && process.isPending && <Loading label={t(process.variables?.dryRun ? 'documents.previewLoading' : 'documents.processingLoading')} />}
                   {processingForSelection && process.error && (
                     <p className="text-sm text-danger">
                       {process.error instanceof Error ? process.error.message : String(process.error)}
@@ -667,7 +668,7 @@ export default function DocumentWorkspace() {
                   {!report && !(processingForSelection && process.isPending) && !(processingForSelection && process.error) && (
                     <EmptyState
                       message="Run a dry run or a real promotion to see the plan."
-                      hint="A dry run computes exactly the same plan and writes nothing."
+                      hint={t('documents.previewHint')}
                     />
                   )}
                   {report && <ProcessingReportView report={report} />}
