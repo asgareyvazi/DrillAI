@@ -136,6 +136,12 @@ test.describe('failures the server must be asked to produce', () => {
     const tag = Date.now().toString(36)
     const names = [`stop-first-${tag}.txt`, `stop-second-${tag}.txt`, `stop-third-${tag}.txt`]
     await page.goto(`/wells/${wellId}/documents`)
+    if (production) {
+      // The API login sets the HttpOnly cookie, but the page must also complete its own identity
+      // read to obtain its CSRF synchronizer before sending a state-changing request.
+      await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Supervisor')
+      await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+    }
     await expect(page.getByTestId('document-upload-file')).toBeEnabled()
     // A bounded server-side hold allows an operator to stop the queue while the first POST is
     // genuinely in flight. It is shorter than the fault client's deadline and intercepts nothing.
@@ -153,7 +159,17 @@ test.describe('failures the server must be asked to produce', () => {
     })))
     await page.getByRole('button', { name: 'Stop queued files' }).click()
     await expect(page.getByText('Not sent. The current upload, if any, may still finish.')).toHaveCount(2)
-    expect((await firstResponse).status()).toBe(201)
+    const first = await firstResponse
+    if (production) expect(first.request().headers()['x-csrf-token'], 'the browser must send its CSRF token').toBeTruthy()
+    if (first.status() !== 201) {
+      const payload: unknown = await first.json().catch(() => null)
+      const code = typeof payload === 'object' && payload !== null && 'error' in payload
+        && typeof payload.error === 'object' && payload.error !== null && 'code' in payload.error
+        && typeof payload.error.code === 'string' && /^[a-z0-9_.-]{1,80}$/.test(payload.error.code)
+        ? payload.error.code : 'unavailable'
+      expect(first.status(), `first upload failed with safe error code ${code}`).toBe(201)
+    }
+    expect(first.status()).toBe(201)
     await expect(page.getByTestId('document-upload-batch')).toContainText('Processed 1 of 3 files')
     await expect(page.getByRole('button', { name: 'Discard unsent files and clear results' })).toBeVisible()
     expect(sent).toHaveLength(1)
