@@ -261,6 +261,76 @@ test.describe('the error matrix: what the interface says when a request fails', 
     expectNoFailures(consoleErrors, failedResponses)
   })
 
+  test('a real engineer creates a scoped synthetic survey with explicit frames and no invented times', async ({
+    page, context, request, wellId, consoleErrors, failedResponses,
+  }) => {
+    const tag = Date.now().toString(36)
+    const project = await apiPost<{ id: string }>(request, '/projects', { name: `Synthetic survey auth ${tag}` }, 'wellManager')
+    const well = await apiPost<{ id: string }>(request, '/wells', {
+      project_id: project.id, name: `SYNTH-SURVEY-AUTH-${tag}`, well_type: 'development_producer',
+    }, 'supervisor')
+    const bore = await apiPost<{ id: string }>(request, `/wells/${well.id}/wellbores`, {
+      name: 'Main bore', purpose: 'original',
+    }, 'supervisor')
+    const login = await context.request.post('/api/v1/auth/login', {
+      data: { email: 'engineer@demo.drillai.local', password: 'DrillAI-Dev-Only-Pass!2026' },
+    })
+    expect(login.status()).toBe(200)
+    const loginData = await login.json() as { csrf_token: string }
+    expect(loginData.csrf_token).toBeTruthy()
+    expect((await context.cookies()).find((cookie) => cookie.name === 'drillai_session')?.httpOnly).toBe(true)
+    const identityResponse = await context.request.get('/api/v1/platform/identity')
+    expect(identityResponse.status()).toBe(200)
+    expect(await identityResponse.json()).toMatchObject({ auth_enabled: true, role_keys: expect.arrayContaining(['engineer']) })
+
+    const surveyName = `Synthetic frame survey ${tag}`
+    const frame = `SYNTHETIC-GRID-${tag}`
+    await page.goto(`/wells/${well.id}/surveys`)
+    await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Engineer')
+    await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+    await page.getByLabel('Select a wellbore').selectOption(bore.id)
+    await page.getByRole('button', { name: 'New manual trajectory' }).click()
+    await page.getByLabel('Series name').fill(surveyName)
+    await page.getByLabel('Trajectory kind').selectOption('actual')
+    await page.getByLabel('Vertical datum').selectOption('rkb')
+    await page.getByLabel('Reason for this revision').fill('Synthetic input for authenticated browser testing; not field acceptance.')
+    for (const [index, md, inclination, azimuth] of [[1, '0', '0', '0'], [2, '500', '5', '2']] as const) {
+      await page.getByLabel(`Measured depth ${index}`).fill(md)
+      await page.getByLabel(`Inclination ${index}`).fill(inclination)
+      await page.getByLabel(`Input azimuth ${index}`).fill(azimuth)
+      await page.getByLabel('Azimuth reference').nth(index - 1).selectOption('grid')
+      await page.getByLabel('Exact frame identity').nth(index - 1).fill(frame)
+    }
+    const savedResponse = page.waitForResponse((response) => response.request().method() === 'POST'
+      && new URL(response.url()).pathname === `/api/v1/wells/${well.id}/surveys`)
+    await page.getByRole('button', { name: 'Calculate and save revision' }).click()
+    expect((await savedResponse).status()).toBe(201)
+    await expect(page.getByText(/Trajectory revision saved/)).toBeVisible()
+
+    type Survey = { id: string; name: string; wellbore_id: string; kind: string; datum: string;
+      station_count: number; calculation_state: string; engineering_acceptance: string; source_document_id: string | null }
+    const list = await apiGet<{ items: Survey[] }>(request, `/wells/${well.id}/surveys`)
+    const survey = list.items.find((item) => item.name === surveyName)
+    expect(survey).toMatchObject({ wellbore_id: bore.id, kind: 'actual', datum: 'rkb', station_count: 2,
+      calculation_state: 'formula_derived', engineering_acceptance: 'not_established', source_document_id: null })
+    if (!survey) throw new Error('Authenticated synthetic survey was not persisted')
+    type Station = { md_si: number; inclination_deg: number; input_azimuth_deg: number;
+      input_azimuth_reference: string; input_azimuth_reference_id: string; measured_at: string | null }
+    const detail = await apiGet<{ trajectory: { engine_key: string; inputs_hash: string; outputs_hash: string }; stations: Station[] }>(
+      request, `/wells/${well.id}/surveys/${survey.id}`,
+    )
+    expect(detail.trajectory.engine_key).toBe('trajectory.minimum_curvature')
+    expect(detail.trajectory.inputs_hash).toMatch(/^[a-f0-9]{64}$/)
+    expect(detail.trajectory.outputs_hash).toMatch(/^[a-f0-9]{64}$/)
+    expect(detail.stations.map(({ md_si, inclination_deg, input_azimuth_deg }) => [md_si, inclination_deg, input_azimuth_deg]))
+      .toEqual([[0, 0, 0], [500, 5, 2]])
+    expect(detail.stations.every((station) => station.input_azimuth_reference === 'grid'
+      && station.input_azimuth_reference_id === frame && station.measured_at === null)).toBe(true)
+    const wrongWell = await request.get(`/api/v1/wells/${wellId}/surveys/${survey.id}`)
+    expect(wrongWell.status(), 'a survey must not be read through a different well').toBe(404)
+    expectNoFailures(consoleErrors, failedResponses)
+  })
+
   test('a real engineer imports a source-backed DDR and a different real supervisor approves it', async ({
     page, context, request, wellId, consoleErrors, failedResponses,
   }) => {

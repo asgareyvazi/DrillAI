@@ -413,3 +413,4 @@ Historical records, not certification of the current checkout. See each report f
 - [WINDOWS-PHASE1-PACKAGE17-FA.md](WINDOWS-PHASE1-PACKAGE17-FA.md) — updated tooling, independent audit diagnostics and unresolved Pillow advisory.
 - [WINDOWS-PHASE2-PACKAGE3-FA.md](WINDOWS-PHASE2-PACKAGE3-FA.md) — real-session synthetic DDR source import, reconciliation and independent supervisor approval on production frontend.
 - [WINDOWS-PHASE2-PACKAGE4-FA.md](WINDOWS-PHASE2-PACKAGE4-FA.md)
+- [WINDOWS-PHASE2-PACKAGE5-FA.md](WINDOWS-PHASE2-PACKAGE5-FA.md) — production-auth synthetic survey and explicit frame/time evidence.

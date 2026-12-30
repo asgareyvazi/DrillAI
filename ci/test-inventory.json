@@ -42,7 +42,7 @@
     }
   },
   "e2e": {
-    "total": 134,
+    "total": 135,
     "files": 24,
     "spec_files": [
       "a11y.spec.ts",
@@ -74,7 +74,7 @@
       "chromium": 76,
       "chromium-dev-identity": 13,
       "chromium-faults": 4,
-      "chromium-auth": 41
+      "chromium-auth": 42
     },
     "development_identity_tests": [
       {
