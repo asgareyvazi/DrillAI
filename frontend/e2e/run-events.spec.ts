@@ -1,6 +1,6 @@
 /**
- * The existing development-identity switch test is retained in the main suite. Production omits
- * that development control, so its production-bundle failure remains open rather than being hidden.
+ * The existing development-identity switch test is retained in the dedicated development-client project.
+ * Production omits that development control; the other journeys use real authenticated sessions.
  * The other four event-stream journeys use real sessions in run-events-auth.spec.ts.
  */
 
@@ -71,7 +71,7 @@ function envelopeEvents(request: ApiRequest, runId: string, role: Parameters<typ
   return apiGet<RunEnvelope>(request, `/runs/${runId}`, role)
 }
 
-test.describe('run monitor: live events over the real socket', () => {
+test.describe('run monitor: live events over the real socket', { tag: '@dev-identity' }, () => {
   test('changing identity replaces the socket rather than reusing another principal’s stream', async ({
     page,
     request,

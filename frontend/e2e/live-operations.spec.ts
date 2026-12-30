@@ -11,6 +11,7 @@ import {
   apiPost,
   expect,
   expectNoFailures,
+  fixtures,
   test,
   wellPath,
 } from './fixtures'
@@ -34,11 +35,23 @@ test.describe('CP10 live operational vertical slice (Journeys A–I)', () => {
   test('Journeys A, B, C, D, E & H: telemetry ingestion -> auto-alert -> T1 evidence integrity -> ack/conflict/clear -> advisor context', async ({
     page,
     request,
-    wellId,
     consoleErrors,
     failedResponses,
   }) => {
-    // 1. Register a deterministic high-SPP alert rule on the seeded well
+    // Other journeys write newer SPP samples to the shared seeded well. A past-dated T1 on that
+    // channel is correctly evaluated as out-of-order, so create this journey's own synthetic well.
+    const stamp = Date.now().toString(36)
+    const isolatedWell = await apiPost<{ id: string }>(request, '/wells', {
+      project_id: fixtures().project_id,
+      name: `SYNTH-CP10-ALERT-${stamp}`,
+      uwi: `SYNTH-CP10-ALERT-${stamp}`,
+      well_type: 'development_producer',
+    }, 'engineer')
+    const wellId = isolatedWell.id
+    const existing = await apiGet<{ items: ChannelDto[] }>(request, `/timeseries?well_id=${wellId}&channel_key=spp`, 'engineer')
+    expect(existing.items).toHaveLength(0)
+
+    // 1. Register a deterministic high-SPP alert rule on this synthetic well.
     const ruleKey = `e2e_spp_high_${Date.now()}`
     await apiPost(
       request,
@@ -60,9 +73,14 @@ test.describe('CP10 live operational vertical slice (Journeys A–I)', () => {
       'supervisor',
     )
 
-    // 2. Open the Well Cockpit Live Monitor tab
-    await page.goto(wellPath('/cockpit?tab=live'))
+    // 2. Open the same isolated well's Cockpit Live Monitor tab.
+    await page.goto(`/wells/${wellId}/cockpit?tab=live`)
     await expect(page.getByTestId('operational-monitor')).toBeVisible()
+    // On the main stack the API permits development identities, but the production client must
+    // never expose the development role switch. The development client intentionally does.
+    await expect(page.getByTestId('shell-role-switch')).toHaveCount(
+      process.env.DRILLAI_E2E_PRODUCTION === 'true' ? 0 : 1,
+    )
 
     // 3. Journey A & B: Commission synthetic telemetry with a breaching point at T1 (4200 psi)
     // WITHOUT calling /wells/{id}/alerts/evaluate manually.
@@ -237,9 +255,25 @@ test.describe('CP10 live operational vertical slice (Journeys A–I)', () => {
   test('Journeys F, G & I: cross-well stream isolation, missing/untrustworthy channel honesty, and Persian RTL token isolation', async ({
     page,
     request,
-    wellId,
     consoleErrors, failedResponses,
   }) => {
+    // This journey needs its own good SPP sample, rather than relying on the previous test's well.
+    const stamp = Date.now().toString(36)
+    const wellA = await apiPost<{ id: string }>(request, '/wells', {
+      project_id: fixtures().project_id,
+      name: `SYNTH-CP10-ISOLATION-${stamp}`,
+      uwi: `SYNTH-CP10-ISOLATION-${stamp}`,
+      well_type: 'development_producer',
+    }, 'engineer')
+    const wellId = wellA.id
+    const commission = await apiPost<{ well_id: string; report: { totals: { accepted: number } } }>(
+      request, `/wells/${wellId}/timeseries/commission-synthetic`, {
+        channels: [{ channel_key: 'spp', name: 'Synthetic SPP', dimension: 'pressure', unit: 'psi', values: [3500] }],
+      }, 'engineer',
+    )
+    expect(commission.well_id).toBe(wellId)
+    expect(commission.report.totals.accepted).toBe(1)
+
     // Journey G: Create a channel with no readings (missing) and a channel with a 'bad' quality point
     const missingKey = `rop_empty_${Date.now()}`
     await apiPost(
@@ -287,7 +321,7 @@ test.describe('CP10 live operational vertical slice (Journeys A–I)', () => {
       'engineer',
     )
 
-    await page.goto(wellPath('/cockpit?tab=live'))
+    await page.goto(`/wells/${wellId}/cockpit?tab=live`)
     await expect(page.getByTestId(`kpi-missing-${missingKey}`)).toHaveText(/No reading recorded/i)
     await expect(page.getByTestId(`kpi-untrustworthy-${badKey}`)).toHaveText(
       /Untrustworthy quality \(bad\)/i,

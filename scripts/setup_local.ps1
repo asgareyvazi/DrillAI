@@ -15,11 +15,11 @@ if (Get-Command python -ErrorAction SilentlyContinue) {
 }
 if ($LASTEXITCODE -ne 0) { throw 'Python 3.11 or newer is required.' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) {
-    throw 'Node.js 20 or newer and npm must be available on PATH.'
+    throw 'Node.js 22.20+, 24.12+, or 26+ and npm must be available on PATH.'
 }
-# Avoid embedded quotes: Windows PowerShell 5.1 can strip them from native command arguments.
-& node -e 'process.exit(parseInt(process.versions.node,10) >= 20 ? 0 : 1)'
-if ($LASTEXITCODE -ne 0) { throw 'Node.js 20 or newer is required.' }
+# The dependency-free version check runs before bootstrap/npm ci and works on PowerShell 5.1.
+& node (Join-Path $Frontend 'scripts/check-node-version.mjs')
+if ($LASTEXITCODE -ne 0) { throw 'Unsupported Node.js version; see the requirements above.' }
 
 & (Join-Path $PSScriptRoot 'bootstrap.ps1')
 Push-Location $Frontend

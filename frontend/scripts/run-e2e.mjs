@@ -36,6 +36,9 @@ const resolve = async (flag) => {
 const PORTS = [
   ['API', Number(process.env.DRILLAI_E2E_API_PORT ?? 8099)],
   ['web', Number(process.env.DRILLAI_E2E_WEB_PORT ?? 5199)],
+  // In the standard suite this port belongs to the explicitly isolated development client.
+  // Custom CP131/CP150 configs do not start it.
+  ...(!process.argv.some((arg) => arg.startsWith('--config')) ? [['development web', Number(process.env.DRILLAI_E2E_DEV_WEB_PORT ?? 5196)]] : []),
 ]
 
 function inUse(port) {

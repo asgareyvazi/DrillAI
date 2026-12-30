@@ -50,7 +50,7 @@ const ENGINE_INPUTS = {
   ],
 }
 
-test.describe('checkpoint 5, integrated', () => {
+test.describe('checkpoint 5, integrated', { tag: '@dev-identity' }, () => {
   test('a refusal is explained in the server’s own numbers, in the second locale, and changes in place', async ({
     page,
     request,

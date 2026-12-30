@@ -8,7 +8,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { drillingApi } from '../../api/endpoints'
@@ -36,35 +36,37 @@ import {
 } from '../../components/common'
 import { useI18n } from '../../i18n'
 import { formatDateTime, formatNumber, humanise } from '../../lib/format'
+import { DocumentUploadBatch } from './DocumentUploadBatch'
 
 function ProcessingReportView({ report }: { report: DdrProcessingReport }) {
   const { t } = useI18n()
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <Badge tone={report.dry_run ? 'info' : 'ok'}>{report.dry_run ? 'dry run' : 'written'}</Badge>
+        <Badge tone={report.dry_run ? 'info' : 'neutral'}>{report.dry_run ? t('documents.previewBadge') : t('documents.resultBadge')}</Badge>
         <Badge tone="neutral">{report.doc_type}</Badge>
-        <Badge tone="ok">{report.counts.promoted} promoted</Badge>
+        {!report.dry_run && <Badge tone="neutral">{t('documents.recordCount', { count: report.counts.promoted })}</Badge>}
         {report.counts.operations_linked > 0 && (
-          <Badge tone="info">{report.counts.operations_linked} already recorded — linked</Badge>
+          <Badge tone="info">{t(report.dry_run ? 'documents.linksPreview' : 'documents.linksActual', { count: report.counts.operations_linked })}</Badge>
         )}
         {report.counts.needs_review > 0 && (
-          <Badge tone="warning">{report.counts.needs_review} need review</Badge>
+          <Badge tone="warning">{t('documents.reviewCount', { count: report.counts.needs_review })}</Badge>
         )}
       </div>
+      {report.dry_run && <p className="text-xs text-graphite-600 dark:text-graphite-300">{t('documents.previewExplanation')}</p>}
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
-          ['operations', report.counts.operations],
-          ['events', report.counts.events],
-          ['events reclassified', report.counts.events_updated],
-          ['survey stations', report.counts.trajectory_stations],
-          ['records promoted', report.counts.promoted],
-          ['operations hours', report.operations_hours],
-          ['NPT hours', report.npt_hours_classified],
+          [t(report.dry_run ? 'documents.operationsPreview' : 'documents.operationsActual'), report.counts.operations],
+          [t(report.dry_run ? 'documents.eventsPreview' : 'documents.eventsActual'), report.counts.events],
+          [t(report.dry_run ? 'documents.eventsUpdatedPreview' : 'documents.eventsUpdatedActual'), report.counts.events_updated],
+          [t(report.dry_run ? 'documents.surveysPreview' : 'documents.surveysActual'), report.counts.trajectory_stations],
+          ...(!report.dry_run ? [[t('documents.recordsActual'), report.counts.promoted]] : []),
+          [t('documents.operationsHours'), report.operations_hours],
+          [t('documents.nptHours'), report.npt_hours_classified],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-md border border-graphite-100 p-2 dark:border-graphite-800">
-            <dt className="text-[11px] text-graphite-500 uppercase">{humanise(String(label))}</dt>
+            <dt className="text-[11px] text-graphite-500 uppercase">{String(label)}</dt>
             <dd className="font-mono text-lg">{String(value)}</dd>
           </div>
         ))}
@@ -72,7 +74,7 @@ function ProcessingReportView({ report }: { report: DdrProcessingReport }) {
 
       {report.twin_aspects.length > 0 && (
         <p className="text-xs text-graphite-600 dark:text-graphite-300">
-          twin aspects {report.dry_run ? 'that would change' : 'updated'}:{' '}
+          {t(report.dry_run ? 'documents.twinsPreview' : 'documents.twinsActual')}:{' '}
           {report.twin_aspects.map((aspect) => aspect.aspect).join(', ')}
         </p>
       )}
@@ -90,7 +92,7 @@ function ProcessingReportView({ report }: { report: DdrProcessingReport }) {
 
       {report.not_promoted.length === 0 ? (
         <p className="text-xs text-graphite-500">
-          Every extracted record was admitted to the well record.
+          {t(report.dry_run ? 'documents.noExcludedPreview' : 'documents.noExcludedActual')}
         </p>
       ) : (
         <div>
@@ -126,7 +128,6 @@ export default function DocumentWorkspace() {
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedId = searchParams.get('document')
   const [tab, setTab] = useState('overview')
-  const [report, setReport] = useState<DdrProcessingReport | null>(null)
   const [docType, setDocType] = useState('ddr')
   const [wellboreId, setWellboreId] = useState('')
   const [sectionId, setSectionId] = useState('')
@@ -137,10 +138,8 @@ export default function DocumentWorkspace() {
     setSectionId('')
     setOperationSelection({ wellId: id, operationId: '' })
   }, [id])
-  const [message, setMessage] = useState<string | null>(null)
   const [reviewRecordId, setReviewRecordId] = useState<string | null>(null)
   const closeReview = useCallback(() => setReviewRecordId(null), [])
-  const fileInput = useRef<HTMLInputElement>(null)
 
   const documents = useQuery({
     queryKey: ['documents', id],
@@ -223,42 +222,23 @@ export default function DocumentWorkspace() {
     enabled: Boolean(selectedId) && tab === 'evidence',
   })
 
-  const upload = useMutation({
-    mutationFn: (file: File) =>
-      drillingApi.uploadDocument(file, {
-        well_id: id,
-        ...(wellboreId ? { wellbore_id: wellboreId } : {}),
-        ...(sectionId ? { section_id: sectionId } : {}),
-        ...(operationId ? { operation_id: operationId } : {}),
-        doc_type: docType,
-      }),
-    onSuccess: (result) => {
-      // Identical bytes are one document: the pipeline reuses the existing one and records a
-      // `skipped_duplicate` job. Saying "ingestion started" there would be false, so it does not.
-      const status = result.job?.status ?? 'no ingestion job'
-      setMessage(
-        result.job?.status === 'skipped_duplicate'
-          ? `Identical content was already ingested — reused ${result.document.title} (no new document)`
-          : `Uploaded ${result.document.title} · ingestion ${status}`,
-      )
-      setSearchParams({ document: result.document.id })
-      queryClient.invalidateQueries({ queryKey: ['documents', id] })
-    },
-    // The failure is rendered as a classified error state, not folded into the same string channel as
-    // the success notice: "the uploaded file is empty" and "the backend is unreachable" are different
-    // statements and the operator has to be able to tell them apart.
-  })
-
   const process = useMutation({
-    mutationFn: ({ documentId, dryRun }: { documentId: string; dryRun: boolean }) =>
-      drillingApi.processDocument(documentId, { dry_run: dryRun }),
-    onSuccess: (result) => {
-      setReport(result.processing)
-      setTab('processing')
-      queryClient.invalidateQueries({ queryKey: ['well-state', id] })
-      queryClient.invalidateQueries({ queryKey: ['well-timeline', id] })
+    mutationFn: async ({ documentId, wellId, dryRun }: { documentId: string; wellId: string; dryRun: boolean }) => {
+      const result = await drillingApi.processDocument(documentId, { dry_run: dryRun })
+      // Never present a response as another document's plan, even if a server or proxy misroutes it.
+      if (result?.processing?.document_id !== documentId || result.processing.well_id !== wellId || result.processing.dry_run !== dryRun) {
+        throw new Error(t('documents.processingContextMismatch'))
+      }
+      return result
+    },
+    onSettled: (_result, _error, input) => {
+      // A failed or interrupted response can still have written changes. Refresh the original well.
+      void queryClient.invalidateQueries({ queryKey: ['well-state', input.wellId] })
+      void queryClient.invalidateQueries({ queryKey: ['well-timeline', input.wellId] })
     },
   })
+  const processingForSelection = process.variables?.documentId === selectedId && process.variables?.wellId === id
+  const report = processingForSelection ? process.data?.processing : undefined
 
   const recordReview = useMutation({
     mutationFn: (input: {
@@ -278,7 +258,6 @@ export default function DocumentWorkspace() {
   const onSelect = useCallback(
     (documentId: string) => {
       setSearchParams({ document: documentId })
-      setReport(null)
       setReviewRecordId(null)
     },
     [setSearchParams],
@@ -400,20 +379,17 @@ export default function DocumentWorkspace() {
             </Field>
             {operations.isPending && <Loading label={t('documents.operationLoading')} />}
             {operations.error && <ErrorState error={operations.error} />}
-            <input
-              ref={fileInput}
-              type="file"
-              data-testid="document-upload-file"
-              accept=".pdf,.docx,.xlsx,.xlsm,.csv,.tsv,.txt,.md,.log"
-              className="w-full rounded border border-graphite-300 p-1.5 text-xs dark:border-graphite-700"
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                if (file) upload.mutate(file)
+            <DocumentUploadBatch
+              key={id}
+              scope={{
+                well_id: id,
+                ...(wellboreId ? { wellbore_id: wellboreId } : {}),
+                ...(sectionId ? { section_id: sectionId } : {}),
+                ...(operationId ? { operation_id: operationId } : {}),
+                doc_type: docType,
               }}
+              onSelect={onSelect}
             />
-            {upload.isPending && <Loading label="Uploading and ingesting…" />}
-            {upload.error && <ErrorState error={upload.error} />}
-            {message && <p className="text-[11px] text-graphite-600 dark:text-graphite-300">{message}</p>}
           </div>
 
           <div className="mt-4 border-t border-graphite-100 pt-3 dark:border-graphite-800">
@@ -487,7 +463,7 @@ export default function DocumentWorkspace() {
                   <>
                     <Button
                       size="sm"
-                      onClick={() => process.mutate({ documentId: selected.id, dryRun: true })}
+                      onClick={() => { setTab('processing'); process.mutate({ documentId: selected.id, wellId: id, dryRun: true }) }}
                       disabled={process.isPending}
                     >
                       {t('documents.processDryRun')}
@@ -495,7 +471,7 @@ export default function DocumentWorkspace() {
                     <Button
                       size="sm"
                       variant="primary"
-                      onClick={() => process.mutate({ documentId: selected.id, dryRun: false })}
+                      onClick={() => { setTab('processing'); process.mutate({ documentId: selected.id, wellId: id, dryRun: false }) }}
                       disabled={process.isPending}
                     >
                       {t('documents.process')}
@@ -503,6 +479,11 @@ export default function DocumentWorkspace() {
                   </>
                 }
               >
+                {process.isPending && !processingForSelection && (
+                  <p role="status" className="mb-3 rounded border border-warning/40 bg-amber-50/50 p-2 text-xs dark:bg-amber-950/20">
+                    {t('documents.processingOtherDocument')}
+                  </p>
+                )}
                 {selected.is_demo_fixture && (
                   <p className="mb-3 rounded border border-signal/30 bg-signal/5 p-2 text-[11px]">
                     {t('documents.demoFixture')}
@@ -678,16 +659,16 @@ export default function DocumentWorkspace() {
 
               {tab === 'processing' && (
                 <Card title={t('documents.processing')}>
-                  {process.isPending && <Loading label="Extracting and promoting…" />}
-                  {process.error && (
+                  {processingForSelection && process.isPending && <Loading label={t(process.variables?.dryRun ? 'documents.previewLoading' : 'documents.processingLoading')} />}
+                  {processingForSelection && process.error && (
                     <p className="text-sm text-danger">
                       {process.error instanceof Error ? process.error.message : String(process.error)}
                     </p>
                   )}
-                  {!report && !process.isPending && (
+                  {!report && !(processingForSelection && process.isPending) && !(processingForSelection && process.error) && (
                     <EmptyState
                       message="Run a dry run or a real promotion to see the plan."
-                      hint="A dry run computes exactly the same plan and writes nothing."
+                      hint={t('documents.previewHint')}
                     />
                   )}
                   {report && <ProcessingReportView report={report} />}

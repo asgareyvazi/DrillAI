@@ -1,7 +1,7 @@
 {
   "version": 1,
   "backend": {
-    "collected": 2080,
+    "collected": 2088,
     "postgres_files": 15,
     "postgres": [
       "tests/api/test_circulation_design_api.py::test_postgres_competing_fluid_revisions_have_one_winner",
@@ -24,17 +24,17 @@
       "tests/workflow/test_notification_worker.py::test_competing_notification_worker_claims_skip_locked_rows_on_postgres"
     ],
     "default": {
-      "passed": 2062,
+      "passed": 2070,
       "skipped": 18,
       "deselected": 0
     },
     "linux": {
-      "passed": 2080,
+      "passed": 2088,
       "skipped": 0,
       "deselected": 0
     },
     "windows": {
-      "passed": 2061,
+      "passed": 2069,
       "skipped": 1,
       "deselected": 18,
       "expected_skip_path": "tests/ingestion/test_ocr.py",
@@ -42,12 +42,13 @@
     }
   },
   "e2e": {
-    "total": 131,
-    "files": 23,
+    "total": 136,
+    "files": 24,
     "spec_files": [
       "a11y.spec.ts",
       "checkpoint5.spec.ts",
       "circulation-auth.spec.ts",
+      "connectors-auth.spec.ts",
       "connectors-platform.spec.ts",
       "context-deeplinks.spec.ts",
       "cp131-synthetic-pilot.spec.ts",
@@ -70,9 +71,64 @@
       "workflow-studio.spec.ts"
     ],
     "projects": {
-      "chromium": 91,
-      "chromium-faults": 4,
-      "chromium-auth": 36
-    }
+      "chromium": 76,
+      "chromium-dev-identity": 13,
+      "chromium-faults": 5,
+      "chromium-auth": 42
+    },
+    "development_identity_tests": [
+      {
+        "file": "checkpoint5.spec.ts",
+        "title": "a refusal is explained in the server’s own numbers, in the second locale, and changes in place"
+      },
+      {
+        "file": "connectors-platform.spec.ts",
+        "title": "Journey 36 (CP13 Scenario 13): Viewer role read-only enforcement on /connectors with ETP 1.2 Binary Avro connector selected"
+      },
+      {
+        "file": "cp131-synthetic-pilot.spec.ts",
+        "title": "CP131 synthetic-well pilot persists Survey → DDR → Operations/NPT → Engineering → RAG/Advisor → Reports/Export"
+      },
+      {
+        "file": "daily-reports-workspace.spec.ts",
+        "title": "imports and reconciles rows against an actual extracted CSV source"
+      },
+      {
+        "file": "daily-reports-workspace.spec.ts",
+        "title": "preserves explicit provenance, reviewer separation, history, corrections and withdrawal"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "a ceiling refusal is reported as a ceiling, and the server refuses it the same way"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "a permission refusal is reported as a permission, and the server refuses it the same way"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "an identity the server permits runs a real engine, and the run is recorded"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "switching identity closes the previous identity's event stream and opens one for the new identity"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "switching identity replaces the previous identity's answers in place, without reloading"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "the ceiling the shell reports is the ceiling the server resolves, for every catalogued role"
+      },
+      {
+        "file": "identity-permissions.spec.ts",
+        "title": "the switcher offers exactly the roles the server catalogues, and every one is usable"
+      },
+      {
+        "file": "run-events.spec.ts",
+        "title": "changing identity replaces the socket rather than reusing another principal’s stream"
+      }
+    ]
   }
 }

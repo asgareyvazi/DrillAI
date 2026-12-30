@@ -129,6 +129,79 @@ test.describe('failures the server must be asked to produce', () => {
     await disarm(request)
   })
 
+  test('stopping a batch leaves only the in-flight upload sent until the user resumes', async ({
+    page, request, consoleErrors, failedResponses,
+  }) => {
+    const { wellId } = await faultSeededIds(request)
+    const tag = Date.now().toString(36)
+    const names = [`stop-first-${tag}.txt`, `stop-second-${tag}.txt`, `stop-third-${tag}.txt`]
+    await page.goto(`/wells/${wellId}/documents`)
+    if (production) {
+      // The API login sets the HttpOnly cookie, but the page must also complete its own identity
+      // read to obtain its CSRF synchronizer before sending a state-changing request.
+      await expect(page.getByTestId('shell-auth-principal')).toContainText('Demo Drilling Supervisor')
+      await expect(page.getByTestId('shell-role-switch')).toHaveCount(0)
+    }
+    await expect(page.getByTestId('document-upload-file')).toBeEnabled()
+    // A bounded server-side hold allows an operator to stop the queue while the first POST is
+    // genuinely in flight. It is shorter than the fault client's deadline and intercepts nothing.
+    await arm(request, { method: 'POST', path: '/api/v1/documents', mode: 'slow', delay_ms: 1_500 })
+    const sent: string[] = []
+    page.on('request', (sentRequest) => {
+      if (sentRequest.method() === 'POST' && new URL(sentRequest.url()).pathname === '/api/v1/documents') {
+        sent.push(sentRequest.url())
+      }
+    })
+    const firstResponse = page.waitForResponse((response) => response.request().method() === 'POST'
+      && new URL(response.url()).pathname === '/api/v1/documents')
+    await page.getByTestId('document-upload-file').setInputFiles(names.map((name) => ({
+      name, mimeType: 'text/plain', buffer: Buffer.from(`Synthetic upload ${name}\n`),
+    })))
+    await page.getByRole('button', { name: 'Stop queued files' }).click()
+    await expect(page.getByText('Not sent. The current upload, if any, may still finish.')).toHaveCount(2)
+    const first = await firstResponse
+    if (production) expect(first.request().headers()['x-csrf-token'], 'the browser must send its CSRF token').toBeTruthy()
+    if (first.status() !== 201) {
+      const payload: unknown = await first.json().catch(() => null)
+      const code = typeof payload === 'object' && payload !== null && 'error' in payload
+        && typeof payload.error === 'object' && payload.error !== null && 'code' in payload.error
+        && typeof payload.error.code === 'string' && /^[a-z0-9_.-]{1,80}$/.test(payload.error.code)
+        ? payload.error.code : 'unavailable'
+      expect(first.status(), `first upload failed with safe error code ${code}`).toBe(201)
+    }
+    expect(first.status()).toBe(201)
+    await expect(page.getByTestId('document-upload-batch')).toContainText('Processed 1 of 3 files')
+    await expect(page.getByRole('button', { name: 'Discard unsent files and clear results' })).toBeVisible()
+    expect(sent).toHaveLength(1)
+    const before = await request.get(`/api/v1/documents?well_id=${wellId}`)
+    expect(before.ok()).toBeTruthy()
+    const beforeItems = await before.json() as { items: Array<{ title: string }> }
+    expect(beforeItems.items.filter((item) => names.includes(item.title)).map((item) => item.title)).toEqual([names[0]])
+    // The stopped queue must still protect against a browser reload, not just the in-flight upload.
+    // Cancel the actual Chromium dialog and confirm the memory-only queue is still present.
+    const dialogPromise = page.waitForEvent('dialog', { timeout: 15_000 })
+    // Schedule the browser's own reload; awaiting page.reload after a dismissed beforeunload would
+    // wait for a navigation that the user deliberately cancelled.
+    await page.evaluate(() => { window.setTimeout(() => window.location.reload(), 0) })
+    const dialog = await dialogPromise
+    expect(dialog.type()).toBe('beforeunload')
+    await dialog.dismiss()
+    await expect(page.getByText('Not sent. The current upload, if any, may still finish.')).toHaveCount(2)
+    await expect(page.getByText(/navigating within the app may leave without warning/)).toBeVisible()
+    expect(sent).toHaveLength(1)
+    await disarm(request)
+    await page.getByRole('button', { name: 'Upload unsent files' }).click()
+    await expect(page.getByTestId('document-upload-batch')).toContainText('Processed 3 of 3 files')
+    expect(sent).toHaveLength(3)
+    const after = await request.get(`/api/v1/documents?well_id=${wellId}`)
+    expect(after.ok()).toBeTruthy()
+    const afterItems = await after.json() as { items: Array<{ title: string; well_id: string }> }
+    const uploaded = afterItems.items.filter((item) => names.includes(item.title))
+    expect(uploaded.map((item) => item.title).sort()).toEqual([...names].sort())
+    expect(uploaded.every((item) => item.well_id === wellId)).toBe(true)
+    expectNoFailures(consoleErrors, failedResponses)
+  })
+
   test('a deadline the server is still holding reads as "timed out", and the request was really cancelled', async ({
     page,
     request,

@@ -44,3 +44,53 @@ See `mission-reports/WINDOWS-PHASE1-PACKAGE13-FA.md`. Five error-matrix journeys
 ## Current continuation — package 14 and PR merge
 
 See `mission-reports/WINDOWS-PHASE1-PACKAGE14-FA.md`. PR 11 was merged on explicit user instruction as `04ae572466dfd6fb7efcf6a7604f49f337f80cab` despite failing CI. On `b9586167eed5509c468f9972a5c031cfdcd7d0e7`, local auth 35/35, default SQLite 2056 passed/18 PostgreSQL skips, and 161 focused guards passed. Windows push quickstart 49489066679 passed, while PR-event quickstart 49489077469 failed at authenticated engineering roles; log download returned EOF and root cause remains unknown. Full CI 49489066570 failed Linux OCR and browser both platforms. Additional bounded failure diagnostics have been added to the role step; these do not prove a fix. Continue work on the current session branch, never assume a merge validates the product. OCR and engineering evidence remain outstanding.
+
+## Current continuation — package 15 workflow permissions
+
+See `mission-reports/WINDOWS-PHASE1-PACKAGE15-FA.md`. PR 13 was merged as `d0cc2d5bde9530641fc5a3fab9f06a894c92d877`; both native Windows quickstarts passed on `c089f0715f413c7a3fa541977c5f2aa68ad14f73`, but full CI 49539141172 failed Linux OCR and browser on both OS. The next change moves the publication-role journey to real engineer and supervisor sessions, with L2/L3 server refusal and successful supervisor publish; local focused development/production 2/2, remaining dev workflow 7/7, production auth 37/37 and 167 guards passed. The in-place development identity switch remains in checkpoint5. Native evidence for this next change must be checked separately. CI is not green and field OCR/engineering validation is outstanding.
+
+## Windows failure diagnostics continuation
+
+`5f0618c6080b4559385b0c7d6e294c925845a8b4`: both Windows quickstarts 49736791909 and 49736801418 failed, respectively unprovoked `ERR_NO_BUFFER_SPACE` and an unexplained missing-document deep link whose annotation was truncated and log archive unavailable (EOF). Full CI 49736791915 failed Linux OCR and both browser suites, while supply-chain checks passed on both systems. The current continuation introduces bounded, sanitized Playwright JSON annotations for nine quickstart steps, retaining the original nonzero exit. Local diagnostic tests, lint/typecheck/shape, 167 guards, and a real production focused 2/2 JSON report passed. This is diagnostic instrumentation, not a proven reliability or OCR fix; check the subsequent exact-SHA Windows and CI runs before claiming any outcome.
+
+## Phase 2 started in parallel — document batch package 1
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE1-FA.md`. Phase 1 remains open. A browser-local sequential batch now captures scope at selection, records per-file duplicate/error results, offers only explicit retry for retryable errors with ambiguous-outcome warning, and stops unsent files on workspace exit; it is not a durable queue or field OCR validation. Local production/dev error-matrix 6/6, production auth 39/39, 173 focused guards, frontend 450/450 before the last focused assertion, and 8/8 component tests afterward passed. Native Windows and full CI for the implementation must be checked on its exact SHA. Existing OCR/browser and intermittent transport issues are not fixed by this change.
+
+## Phase 2 package 2 — processing context isolation
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE2-FA.md`. A document processing result/error is displayed only with the initiating document and well; the response's document, well and dry-run mode are checked before rendering, and a late response does not switch the user's tab. Selection from the batch uses the same review-reset path as the document list. Local production authenticated browser suite 40/40, full frontend 455/455 before the last status message, 16 focused tests after it, and 173 backend guards passed. Native Windows and full CI must be checked for the implementation SHA; no phase or field-validation completion is implied.
+
+## Phase 1 package 16 — explicit development-identity routing
+
+See `mission-reports/WINDOWS-PHASE1-PACKAGE16-FA.md`. The 13 existing development-switch journeys run in an explicit development-client project against the same seeded development API, while 76 main journeys use the production client and 40 auth journeys use production with real sessions; 4 fault journeys remain separate. Reviewed exact file/title routing is enforced at both collection and execution without changing 133 total, skip/retry gates or test assertions. Parts of the 13 long journeys no longer run with the production client; authenticated equivalents do not cover every CP131 and DDR step, so this remains an explicit coverage gap. Synthetic alert and RTL journeys now own isolated wells and do not rely on prior telemetry. Local full run 133/133, verifier success with zero retries; local unit 459/459 and 176 relevant backend guards passed. Native Windows and full CI must be reviewed on the implementation SHA; OCR/supply-chain and owner validation remain open.
+
+## Phase 2 package 3 — authenticated production DDR import slice
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE3-FA.md`. Real synthetic engineer and supervisor HttpOnly/CSRF sessions exercise CSV upload, scoped extraction, source-backed DDR import, five explicit reconciliation decisions, submission, engineer's 403 for missing approve permission, and supervisor approval with different principals. The 403 is not evidence of self-approval denial for a principal who holds approval permission. Local 134/134 browser (13 dev-only) with verifier and zero retries, 41/41 production auth, 8/8 development error-matrix, 459/459 unit, 176 guards and typecheck/lint/inventory passed. Native CI must be reviewed on the implementation SHA; the remaining production parity, OCR, supply-chain and field evidence gaps are open.
+
+## Current continuation — Phase 2 package 4
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE4-FA.md`. Processing reports no longer claim an empty exclusion list means all records were admitted; dry-run figures are labelled proposals and the non-prospective promoted counter is hidden. Local full browser 134/134 zero retries with verifier; local full frontend 461/461 before a final Persian test and label-only change, followed by 19/19 focused. Backend DDR/idempotency and selected guards 240/240. Native CI for this commit remains to be checked. Phase 1 and field validation remain open; the synthetic preview is not engineering validation.
+
+## Current continuation — Phase 1 package 17
+
+See `mission-reports/WINDOWS-PHASE1-PACKAGE17-FA.md`. Refreshed npm development dependencies; clean install and both npm audits pass locally. Supply gate reports all independent stages with bounded identifier-only failure annotations and retains nonzero failure status; local Pillow 13.0.0 CVE-2026-137940 remains unresolved. Node setup now checks supported toolchain versions, instead of claiming Node 20 works. Local frontend 474/474, browser 134/134 zero retry with verifier, selected backend guards 191/191; collected backend inventory 2088 (not a full execution). Native CI must be checked for this SHA. Field/OCR and Phase 1 gates remain open.
+
+## Current continuation — Phase 2 package 5
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE5-FA.md`. Added an actual authenticated engineer survey journey on the production bundle, verifying explicit grid frames, source inputs, absent measurement times, non-established engineering acceptance and cross-well 404. Local browser 135/135 zero retries with verifier, frontend 474/474, guards 191/191, typecheck/lint/shape pass. The 13 development-identity paths and CP131 dev test remain; this does not prove production parity. On previous SHA d142baf, full CI failed Pillow CVE-2026-137940, Linux OCR, and Windows browser `ERR_NO_BUFFER_SPACE` on a CP131 dev daily-reports request. Windows quickstart passed. Check native CI for this commit; do not call the transport issue fixed. Owner data and field validation remain outstanding.
+
+## Current continuation — Phase 2 package 6
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE6-FA.md`. Users can stop unsent upload entries and explicitly resume them with captured scope; the in-flight request is not aborted and ambiguous failures are not silently retried. Memory-only queue and SPA navigation limitations remain. Local frontend 477/477, browser 136/136 zero retries with verifier including one new fault-stack server-side delay journey, 191 backend/Windows guards and lint/typecheck/shape passed. Native CI for this commit must be checked; prior 52713042212 passed both browser runs but failed Pillow and Linux OCR. No field or production certification.
+
+Package 6 follow-up: `a604c68` quickstart push 52718772296 failed the new fault upload with 403, while PR 52718778577 passed; logs unavailable (EOF), so root cause unknown. Test now waits for browser identity/CSRF readiness and checks the request header, with bounded safe failure-code diagnostics; local production fault file 5/5 and dev focused 1/1 pass. Full CI 52718772332 browser both OS 136/136 zero retry, backend Linux 2088 and Windows 2069/1 skip/18 deselected, but Pillow and Linux OCR fail. Await native runs for the follow-up SHA; do not call the 403 or historical transport issue resolved without evidence.
+
+## Current continuation — Phase 2 package 7
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE7-FA.md`. Uploaded document responses must match the selected well, type and every explicitly supplied scope; missing/invalid identity or mismatched context is not displayed as success or auto-selected, and unsent entries pause for explicit action. Inferred unrequested scope remains valid. Local frontend 488/488, browser 136/136 zero retries and verifier, 191 selected backend/Windows guards, lint/typecheck/shape passed. Native CI must be checked. A mismatch is not proof that the server did not store data; queue remains non-durable. Pillow, OCR, Windows intermittent issues and owner validation remain open.
+
+## Current continuation — Phase 2 package 8
+
+See `mission-reports/WINDOWS-PHASE2-PACKAGE8-FA.md`. The unload handler now stays installed while explicitly unsent files remain, not only during a live upload; bilingual text explicitly warns SPA navigation can still discard them. Browser test dismisses the genuine reload prompt and then resumes the real fault-stack batch. Local frontend 491/491 before one final assertion and focused 14/14 afterwards; full browser 136/136 zero retries with verifier, 191 backend/Windows guards, lint/typecheck/shape passed. Native CI must be checked. This is not a durable queue, navigation blocker, server rollback or field acceptance.

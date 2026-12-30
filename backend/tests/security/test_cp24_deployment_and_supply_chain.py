@@ -121,3 +121,55 @@ def test_cp24_04_github_actions_sha_pinning_and_supply_chain_gate() -> None:
     assert "Reporting a Vulnerability" in security_md
     assert "docs/SECURITY_MODEL.md" in security_md
     assert "Proprietary" in security_md
+
+
+def test_cp24_supply_chain_main_reports_independent_failures_without_leaking(monkeypatch, capsys) -> None:
+    """One failed audit must not conceal other checks or expose untrusted output in annotations."""
+    script_path = REPO_ROOT / "scripts" / "verify_supply_chain_and_secrets.py"
+    spec = importlib.util.spec_from_file_location("supply_chain_diagnostics", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    called = []
+
+    def check(name, value=None, error=None):
+        def invoke():
+            called.append(name)
+            if error:
+                raise error
+            return value
+        return invoke
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setattr(mod, "verify_workflow_sha_pinning", check("pinning", ["pinned"]))
+    monkeypatch.setattr(mod, "verify_no_leaked_secrets", check("secrets", error=RuntimeError("sensitive path")))
+    monkeypatch.setattr(mod, "verify_security_docs", check("docs"))
+    monkeypatch.setattr(mod, "verify_pip_audit", check("pip", error=RuntimeError("CVE-2026-12345\n::notice::sensitive registry output")))
+    monkeypatch.setattr(mod, "verify_npm_audit", check("npm", error=TimeoutError("sensitive token")))
+    assert mod.main() == 1
+    assert called == ["pinning", "secrets", "docs", "pip", "npm"]
+    captured = capsys.readouterr()
+    assert captured.out.count("::error title=Supply-chain check failed::") == 3
+    assert "CVE-2026-12345" in captured.out
+    assert '"security_docs": "pass"' in captured.out
+    assert '"npm_audit": "fail"' in captured.out
+    assert "sensitive" not in captured.out + captured.err
+    assert "::notice::" not in captured.out + captured.err
+
+
+def test_cp24_supply_chain_main_pass_requires_every_check(monkeypatch, capsys) -> None:
+    script_path = REPO_ROOT / "scripts" / "verify_supply_chain_and_secrets.py"
+    spec = importlib.util.spec_from_file_location("supply_chain_success", script_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    monkeypatch.setattr(mod, "verify_workflow_sha_pinning", lambda: ["pinned"])
+    monkeypatch.setattr(mod, "verify_no_leaked_secrets", lambda: 123)
+    monkeypatch.setattr(mod, "verify_security_docs", lambda: None)
+    monkeypatch.setattr(mod, "verify_pip_audit", lambda: None)
+    monkeypatch.setattr(mod, "verify_npm_audit", lambda: None)
+    assert mod.main() == 0
+    captured = capsys.readouterr()
+    assert '"status": "SUPPLY_CHAIN_AND_SECRET_SCAN_OK"' in captured.out
+    assert '"scanned_workspace_files": 123' in captured.out
+    assert not captured.err

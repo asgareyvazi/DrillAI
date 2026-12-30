@@ -14,12 +14,10 @@
  * configuration is otherwise valid, so the only error in the graph is the one being demonstrated.
  */
 
-import { holdsPermission } from '../src/lib/permissions'
 import {
   apiGet,
   apiPost,
   expectNoFailures,
-  selectRole,
   test,
   expect,
   type ApiRequest,
@@ -213,57 +211,6 @@ test.describe('workflow studio: create, edit, validate, save, publish', () => {
     await expect(page.getByTestId('studio-message')).toContainText('Saved as v2')
     expect((await detail(request, workflow.id)).version.version).toBe(2)
     await expect(page.getByText('saved', { exact: true })).toBeVisible()
-
-    expectNoFailures(consoleErrors, failedResponses)
-  })
-
-  test('publishing is offered only to an identity the server would accept it from', async ({
-    page,
-    request,
-    consoleErrors,
-    failedResponses,
-  }) => {
-    const workflow = await createWorkflow(request, `permissions-${Date.now()}`)
-    await page.goto(`/workflows?workflow=${workflow.id}`)
-    await expect(page.getByText(/no saved version yet/i)).toBeVisible()
-
-    // The default identity of the suite holds well/engineer/admin, which does not include
-    // 'workflow.publish': the button is disabled and the reason is stated rather than implied.
-    const engineerIdentity = await apiGet<{ role_keys: string[]; permissions: string[] }>(
-      request,
-      '/platform/identity',
-    )
-    expect(engineerIdentity.permissions, 'the engineer identity must not hold publish').not.toContain(
-      'workflow.publish',
-    )
-    const publish = page.getByRole('button', { name: /^publish$/i })
-    await expect(publish).toBeDisabled()
-    await expect(publish).toHaveAttribute('title', /workflow\.publish/)
-
-    // The server refuses it too — a disabled button is a convenience, never the control.
-    const refused = await request.post(`/api/v1/workflows/${workflow.id}/publish`, {
-      headers: { 'X-Dev-Roles': 'engineer' },
-    })
-    expect(refused.status(), 'the server must refuse the publish for this identity').toBe(403)
-
-    // Switching to the supervisor identity offers the same action, and it succeeds.
-    await selectRole(page, 'supervisor')
-    await expect(page.getByRole('button', { name: /^publish$/i })).toBeEnabled()
-
-    await page.getByRole('button', { name: /load engineering context/i }).first().click()
-    await page.getByRole('button', { name: /save graph/i }).click()
-    await expect(page.getByTestId('studio-message')).toContainText(/Saved as v\d+/)
-
-    // The identity endpoint reports the role's *patterns* ('workflow.*'), not an expanded list, so
-    // the pattern set is matched with the same rules the interface uses. The behavioural half of the
-    // assertion is the publish below: if the matcher and the server disagreed, that call would fail.
-    const supervisorIdentity = await apiGet<{ permissions: string[] }>(request, '/platform/identity', 'supervisor')
-    expect(holdsPermission(supervisorIdentity.permissions, 'workflow.publish')).toBe(true)
-
-    await page.getByRole('button', { name: /^publish$/i }).click()
-    await expect(page.getByTestId('studio-message')).toContainText(/Published v\d+/)
-    const detail = await apiGet<WorkflowDetail>(request, `/workflows/${workflow.id}`, 'supervisor')
-    expect(detail.version.published_at).not.toBeNull()
 
     expectNoFailures(consoleErrors, failedResponses)
   })

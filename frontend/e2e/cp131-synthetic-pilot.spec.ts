@@ -302,7 +302,7 @@ function reportPath(wellId: string, reportId: string): string {
   return `/wells/${wellId}/daily-reports/${reportId}`
 }
 
-test('CP131 synthetic-well pilot persists Survey → DDR → Operations/NPT → Engineering → RAG/Advisor → Reports/Export', async ({
+test('CP131 synthetic-well pilot persists Survey → DDR → Operations/NPT → Engineering → RAG/Advisor → Reports/Export', { tag: '@dev-identity' }, async ({
   page,
   request,
   consoleErrors,
@@ -438,7 +438,7 @@ test('CP131 synthetic-well pilot persists Survey → DDR → Operations/NPT → 
   expect(processing.npt_hours_classified).toBe(2)
   expect(processing.operations_created.length).toBeGreaterThanOrEqual(2)
   expect(processing.events_created.length).toBeGreaterThanOrEqual(1)
-  await expect(page.getByText('written', { exact: true })).toBeVisible()
+  await expect(page.getByText('processing result', { exact: true })).toBeVisible()
   await expect(page.getByText('NPT hours', { exact: true })).toBeVisible()
 
   // Operations/NPT: read the exact promoted rows back from the operational APIs and UI. In particular,

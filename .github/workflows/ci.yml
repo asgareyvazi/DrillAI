@@ -438,7 +438,7 @@ jobs:
           notice_verdict="${notice_verdict//,/%2C}"
           echo "::notice title=Real-browser execution verified::$notice_verdict"
           {
-            echo '### Real-browser E2E suite (main, faults and auth stacks)'
+            echo '### Real-browser E2E suite (production main, development identity, faults and auth stacks)'
             echo '```'
             echo "$verdict"
             echo '```'

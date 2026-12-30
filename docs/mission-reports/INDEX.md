@@ -406,3 +406,14 @@ Historical records, not certification of the current checkout. See each report f
 - [WINDOWS-PHASE1-PACKAGE12-FA.md](WINDOWS-PHASE1-PACKAGE12-FA.md) — authenticated deep links and exact-SHA CI evidence.
 - [WINDOWS-PHASE1-PACKAGE13-FA.md](WINDOWS-PHASE1-PACKAGE13-FA.md) — authenticated error matrix and exact-SHA CI evidence.
 - [WINDOWS-PHASE1-PACKAGE14-FA.md](WINDOWS-PHASE1-PACKAGE14-FA.md) — authenticated context and circulation, native CI evidence, and merge status.
+- [WINDOWS-PHASE1-PACKAGE15-FA.md](WINDOWS-PHASE1-PACKAGE15-FA.md) — authenticated workflow lifecycle and publication roles, local and native evidence.
+- [WINDOWS-PHASE2-PACKAGE1-FA.md](WINDOWS-PHASE2-PACKAGE1-FA.md) — initial scoped sequential multi-file import; explicit duplicate/error/retry and page-lifetime limits.
+- [WINDOWS-PHASE2-PACKAGE2-FA.md](WINDOWS-PHASE2-PACKAGE2-FA.md) — bind processing results and errors to their original document, well and requested mode.
+- [WINDOWS-PHASE1-PACKAGE16-FA.md](WINDOWS-PHASE1-PACKAGE16-FA.md) — explicitly reviewed development-identity routing, production/auth separation and isolated synthetic telemetry tests.
+- [WINDOWS-PHASE1-PACKAGE17-FA.md](WINDOWS-PHASE1-PACKAGE17-FA.md) — updated tooling, independent audit diagnostics and unresolved Pillow advisory.
+- [WINDOWS-PHASE2-PACKAGE3-FA.md](WINDOWS-PHASE2-PACKAGE3-FA.md) — real-session synthetic DDR source import, reconciliation and independent supervisor approval on production frontend.
+- [WINDOWS-PHASE2-PACKAGE4-FA.md](WINDOWS-PHASE2-PACKAGE4-FA.md)
+- [WINDOWS-PHASE2-PACKAGE5-FA.md](WINDOWS-PHASE2-PACKAGE5-FA.md) — production-auth synthetic survey and explicit frame/time evidence.
+- [WINDOWS-PHASE2-PACKAGE6-FA.md](WINDOWS-PHASE2-PACKAGE6-FA.md) — explicit stop/resume of unsent uploads with real fault-stack evidence.
+- [WINDOWS-PHASE2-PACKAGE7-FA.md](WINDOWS-PHASE2-PACKAGE7-FA.md) — validate upload responses against supplied scope and pause ambiguous batches.
+- [WINDOWS-PHASE2-PACKAGE8-FA.md](WINDOWS-PHASE2-PACKAGE8-FA.md) — paused-upload unload warning and explicit SPA limitation.

@@ -125,7 +125,7 @@ async function enterReason(page: import('./fixtures').Page, reason: string) {
 }
 
 test.describe('daily-report lifecycle in a real browser', () => {
-  test('imports and reconciles rows against an actual extracted CSV source', async ({
+  test('imports and reconciles rows against an actual extracted CSV source', { tag: '@dev-identity' }, async ({
     page,
     request,
     consoleErrors,
@@ -590,7 +590,7 @@ test.describe('daily-report lifecycle in a real browser', () => {
     expectNoFailures(consoleErrors, failedResponses)
   })
 
-  test('preserves explicit provenance, reviewer separation, history, corrections and withdrawal', async ({
+  test('preserves explicit provenance, reviewer separation, history, corrections and withdrawal', { tag: '@dev-identity' }, async ({
     page,
     request,
     consoleErrors,
