@@ -17,7 +17,7 @@ type UploadEntry = {
   id: number
   file: File
   scope: Scope
-  phase: 'waiting' | 'uploading' | 'done' | 'error'
+  phase: 'waiting' | 'uploading' | 'done' | 'error' | 'not_sent'
   result?: UploadResult
   error?: unknown
 }
@@ -29,6 +29,7 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
   const [entries, setEntries] = useState<UploadEntry[]>([])
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
+  const stopRequested = useRef(false)
   const mounted = useRef(false)
   const nextId = useRef(0)
 
@@ -50,11 +51,20 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
   async function send(batch: UploadEntry[], autoSelect: boolean) {
     if (busyRef.current || batch.length === 0) return
     busyRef.current = true
+    stopRequested.current = false
     setBusy(true)
+    // A resumed batch can contain only files explicitly marked not sent. Restore their waiting
+    // state before the first request; failed or completed entries are never retried implicitly.
+    const resumedIds = new Set(batch.filter((entry) => entry.phase === 'not_sent').map((entry) => entry.id))
+    if (resumedIds.size) {
+      setEntries((current) => current.map((entry) => resumedIds.has(entry.id)
+        ? { ...entry, phase: 'waiting' } : entry))
+    }
     try {
       for (const item of batch) {
-        // Stop queued files after leaving the workspace. The request already sent may have committed.
-        if (!mounted.current) break
+        // Stop queued files after leaving the workspace or on user request. The current request is
+        // never aborted: it may already have been committed, even if the response is lost.
+        if (!mounted.current || stopRequested.current) break
         setEntries((current) => current.map((entry) => entry.id === item.id
           ? { ...entry, phase: 'uploading', error: undefined } : entry))
         try {
@@ -77,6 +87,13 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
       busyRef.current = false
       if (mounted.current) setBusy(false)
     }
+  }
+
+  function stopQueued() {
+    if (!busyRef.current) return
+    stopRequested.current = true
+    setEntries((current) => current.map((entry) => entry.phase === 'waiting'
+      ? { ...entry, phase: 'not_sent' } : entry))
   }
 
   function choose(files: FileList | null) {
@@ -119,6 +136,7 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
                 <p className="break-all font-medium">{entry.file.name}</p>
                 {entry.phase === 'waiting' && <p>{t('documents.batchWaiting')}</p>}
                 {entry.phase === 'uploading' && <p>{t('documents.batchUploading')}</p>}
+                {entry.phase === 'not_sent' && <p>{t('documents.batchNotSent')}</p>}
                 {entry.phase === 'done' && entry.result && (
                   <>
                     <p>{entry.result.job?.status === 'skipped_duplicate'
@@ -141,7 +159,19 @@ export function DocumentUploadBatch({ scope, onSelect }: { scope: Scope; onSelec
               </li>
             ))}
           </ul>
-          <Button size="sm" disabled={busy} onClick={() => setEntries([])}>{t('documents.batchClear')}</Button>
+          <div className="flex flex-wrap gap-2">
+            {busy && entries.some((entry) => entry.phase === 'waiting') && (
+              <Button size="sm" onClick={stopQueued}>{t('documents.batchStopQueued')}</Button>
+            )}
+            {!busy && entries.some((entry) => entry.phase === 'not_sent') && (
+              <Button size="sm" onClick={() => void send(entries.filter((entry) => entry.phase === 'not_sent'), false)}>
+                {t('documents.batchResumeUnsent')}
+              </Button>
+            )}
+            <Button size="sm" disabled={busy} onClick={() => setEntries([])}>
+              {t(entries.some((entry) => entry.phase === 'not_sent') ? 'documents.batchDiscardUnsent' : 'documents.batchClear')}
+            </Button>
+          </div>
         </div>
       )}
     </div>

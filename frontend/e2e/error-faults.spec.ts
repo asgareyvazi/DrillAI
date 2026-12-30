@@ -129,6 +129,51 @@ test.describe('failures the server must be asked to produce', () => {
     await disarm(request)
   })
 
+  test('stopping a batch leaves only the in-flight upload sent until the user resumes', async ({
+    page, request, consoleErrors, failedResponses,
+  }) => {
+    const { wellId } = await faultSeededIds(request)
+    const tag = Date.now().toString(36)
+    const names = [`stop-first-${tag}.txt`, `stop-second-${tag}.txt`, `stop-third-${tag}.txt`]
+    await page.goto(`/wells/${wellId}/documents`)
+    await expect(page.getByTestId('document-upload-file')).toBeEnabled()
+    // A bounded server-side hold allows an operator to stop the queue while the first POST is
+    // genuinely in flight. It is shorter than the fault client's deadline and intercepts nothing.
+    await arm(request, { method: 'POST', path: '/api/v1/documents', mode: 'slow', delay_ms: 1_500 })
+    const sent: string[] = []
+    page.on('request', (sentRequest) => {
+      if (sentRequest.method() === 'POST' && new URL(sentRequest.url()).pathname === '/api/v1/documents') {
+        sent.push(sentRequest.url())
+      }
+    })
+    const firstResponse = page.waitForResponse((response) => response.request().method() === 'POST'
+      && new URL(response.url()).pathname === '/api/v1/documents')
+    await page.getByTestId('document-upload-file').setInputFiles(names.map((name) => ({
+      name, mimeType: 'text/plain', buffer: Buffer.from(`Synthetic upload ${name}\n`),
+    })))
+    await page.getByRole('button', { name: 'Stop queued files' }).click()
+    await expect(page.getByText('Not sent. The current upload, if any, may still finish.')).toHaveCount(2)
+    expect((await firstResponse).status()).toBe(201)
+    await expect(page.getByTestId('document-upload-batch')).toContainText('Processed 1 of 3 files')
+    await expect(page.getByRole('button', { name: 'Discard unsent files and clear results' })).toBeVisible()
+    expect(sent).toHaveLength(1)
+    const before = await request.get(`/api/v1/documents?well_id=${wellId}`)
+    expect(before.ok()).toBeTruthy()
+    const beforeItems = await before.json() as { items: Array<{ title: string }> }
+    expect(beforeItems.items.filter((item) => names.includes(item.title)).map((item) => item.title)).toEqual([names[0]])
+    await disarm(request)
+    await page.getByRole('button', { name: 'Upload unsent files' }).click()
+    await expect(page.getByTestId('document-upload-batch')).toContainText('Processed 3 of 3 files')
+    expect(sent).toHaveLength(3)
+    const after = await request.get(`/api/v1/documents?well_id=${wellId}`)
+    expect(after.ok()).toBeTruthy()
+    const afterItems = await after.json() as { items: Array<{ title: string; well_id: string }> }
+    const uploaded = afterItems.items.filter((item) => names.includes(item.title))
+    expect(uploaded.map((item) => item.title).sort()).toEqual([...names].sort())
+    expect(uploaded.every((item) => item.well_id === wellId)).toBe(true)
+    expectNoFailures(consoleErrors, failedResponses)
+  })
+
   test('a deadline the server is still holding reads as "timed out", and the request was really cancelled', async ({
     page,
     request,

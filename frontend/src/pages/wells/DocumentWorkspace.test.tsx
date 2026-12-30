@@ -352,6 +352,82 @@ describe('DocumentWorkspace extracted-record review', () => {
     expect(apiMock.uploadDocument.mock.calls[1]![1].wellbore_id).toBe('wb_first')
   })
 
+  it('stops only unsent files and resumes them explicitly with their original scope', async () => {
+    const user = userEvent.setup()
+    apiMock.listWellbores.mockResolvedValue({ items: [
+      { id: 'wb_first', well_id: documentRow.well_id, name: 'First bore' },
+      { id: 'wb_second', well_id: documentRow.well_id, name: 'Second bore' },
+    ], total: 2 })
+    let finishFirst!: (value: unknown) => void
+    let finishSecond!: (value: unknown) => void
+    apiMock.uploadDocument
+      .mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve }))
+      .mockReturnValueOnce(new Promise((resolve) => { finishSecond = resolve }))
+      .mockResolvedValueOnce({ document: { ...documentRow, id: 'doc_third', title: 'third.csv' }, job: { status: 'completed' } })
+    renderWorkspace()
+    await screen.findByRole('option', { name: /First bore/ })
+    await user.selectOptions(screen.getByTestId('document-upload-wellbore'), 'wb_first')
+    const files = ['first.csv', 'second.csv', 'third.csv'].map((name) => new File([name], name))
+    fireEvent.change(await screen.findByTestId('document-upload-file'), { target: { files } })
+    await waitFor(() => expect(apiMock.uploadDocument).toHaveBeenCalledTimes(1))
+    await user.click(screen.getByRole('button', { name: 'Stop queued files' }))
+    expect(screen.getAllByText('Not sent. The current upload, if any, may still finish.')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Upload unsent files' })).not.toBeInTheDocument()
+    expect(apiMock.uploadDocument).toHaveBeenCalledTimes(1)
+    finishFirst({ document: { ...documentRow, id: 'doc_first', title: 'first.csv' }, job: { status: 'completed' } })
+    const resume = await screen.findByRole('button', { name: 'Upload unsent files' })
+    expect(screen.getByText('Processed 1 of 3 files')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Discard unsent files and clear results' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByTestId('document-upload-wellbore'), 'wb_second')
+    expect(apiMock.uploadDocument).toHaveBeenCalledTimes(1)
+    await user.click(resume)
+    await waitFor(() => expect(apiMock.uploadDocument).toHaveBeenCalledTimes(2))
+    await user.click(screen.getByRole('button', { name: 'Stop queued files' }))
+    expect(screen.getAllByText('Not sent. The current upload, if any, may still finish.')).toHaveLength(1)
+    finishSecond({ document: { ...documentRow, id: 'doc_second', title: 'second.csv' }, job: { status: 'completed' } })
+    await user.click(await screen.findByRole('button', { name: 'Upload unsent files' }))
+    await screen.findByText('Processed 3 of 3 files')
+    expect(apiMock.uploadDocument.mock.calls.map((call) => call[0])).toEqual(files)
+    expect(apiMock.uploadDocument.mock.calls.every((call) => call[1].wellbore_id === 'wb_first')).toBe(true)
+    expect(screen.queryByText('Not sent. The current upload, if any, may still finish.')).not.toBeInTheDocument()
+  })
+
+  it('does not retry an ambiguous in-flight failure when unsent files are resumed', async () => {
+    const user = userEvent.setup()
+    let rejectFirst!: (reason: Error) => void
+    apiMock.uploadDocument
+      .mockReturnValueOnce(new Promise((_resolve, reject) => { rejectFirst = reject }))
+      .mockResolvedValueOnce({ document: { ...documentRow, id: 'doc_second', title: 'second.csv' }, job: { status: 'completed' } })
+    renderWorkspace()
+    const files = [new File(['a'], 'first.csv'), new File(['b'], 'second.csv')]
+    fireEvent.change(await screen.findByTestId('document-upload-file'), { target: { files } })
+    await user.click(await screen.findByRole('button', { name: 'Stop queued files' }))
+    rejectFirst(new ApiError(0, 'network.timeout', 'timed out', {}, null, true, { kind: 'timeout' }))
+    await screen.findByRole('button', { name: 'Retry this file' })
+    expect(screen.getByText(/earlier request may have reached the server/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Upload unsent files' }))
+    await screen.findByText('Processed 2 of 2 files')
+    expect(apiMock.uploadDocument.mock.calls.map((call) => call[0])).toEqual(files)
+    expect(screen.getByRole('button', { name: 'Retry this file' })).toBeInTheDocument()
+  })
+
+  it('explains stopped and resumable files in Persian', async () => {
+    const user = userEvent.setup()
+    window.localStorage.setItem('drillai.locale', 'fa')
+    let finish!: (value: unknown) => void
+    apiMock.uploadDocument.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    renderWorkspace()
+    fireEvent.change(await screen.findByTestId('document-upload-file'), { target: { files: [
+      new File(['a'], 'first.csv'), new File(['b'], 'second.csv'),
+    ] } })
+    await user.click(await screen.findByRole('button', { name: 'توقف فایل‌های در صف' }))
+    expect(screen.getByText(/ارسال نشده است/)).toBeInTheDocument()
+    finish({ document: { ...documentRow, id: 'doc_first', title: 'first.csv' }, job: { status: 'completed' } })
+    expect(await screen.findByRole('button', { name: 'بارگذاری فایل‌های ارسال‌نشده' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'حذف فایل‌های ارسال‌نشده و پاک‌کردن نتایج' })).toBeInTheDocument()
+    expect(apiMock.uploadDocument).toHaveBeenCalledTimes(1)
+  })
+
   it('does not send queued files after leaving the workspace', async () => {
     let finishFirst!: (value: unknown) => void
     apiMock.uploadDocument.mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve }))
